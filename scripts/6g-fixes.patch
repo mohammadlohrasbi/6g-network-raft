@@ -1,0 +1,630 @@
+diff --git a/README.md b/README.md
+index e36a146..c6f46bb 100644
+--- a/README.md
++++ b/README.md
+@@ -551,7 +551,11 @@ VERIFY_ONLY=1 ./seed-network.sh            # فقط بررسی
+ - بسیاری از قراردادهای «LocationBased» قبلاً فقط فاصله تا مبدأ را حساب می‌کردند؛ حالا با مدل واقعی اصلاح شده‌اند.
+ 
+ ### محدودیت‌ها
+-- قراردادها فقط ثبت می‌کنند، نه اجرا.
++- قراردادها لایهٔ تصمیم و ثبت‌اند، نه مسیر داده: قرارداد مکانی سلول
++  سرویس‌دهنده را انتخاب می‌کند، SINR و ظرفیت را حساب می‌کند و درخواست را
++  می‌پذیرد یا رد می‌کند، ولی بستهٔ رادیویی واقعی جابه‌جا نمی‌شود. (پیش از
++  بازنویسی مکانی، قراردادها واقعاً فقط ثبت می‌کردند؛ این جمله از آن دوره
++  مانده بود.)
+ - فضای حالت مستقل chaincodeها → بدون یکپارچگی ارجاعی.
+ - صفحه Simulation هنوز ممکن است چیدمان متفاوتی نشان دهد (قابل رفع با خواندن NetworkStatus).
+ - نیاز به منابع سخت‌افزاری نسبتاً بالا برای ۲۰ کانال کامل.
+diff --git a/RUNBOOK.md b/RUNBOOK.md
+index caeafb2..e662bd7 100644
+--- a/RUNBOOK.md
++++ b/RUNBOOK.md
+@@ -26,9 +26,24 @@
+ apt-get update && apt-get install -y \
+     docker.io docker-compose-v2 golang nodejs npm git jq apache2-utils openssl
+ 
+-git clone https://github.com/mohammadlohrasbi/6g-network.git /root/6g-network-raft
++git clone https://github.com/mohammadlohrasbi/6g-network-raft.git /root/6g-network-raft
++```
++
++### معماری پردازنده
++
++روی x86_64 و arm64 (aarch64) هر دو کار می‌کند، ولی باینری‌های فابریک روی
++میزبان باید هم‌معماری سرور باشند. این را پیش از شروع بررسی کنید:
++
++```bash
++uname -m
++configtxgen --version | grep OS/Arch
++go env GOARCH
+ ```
+ 
++هر سه باید یکی باشند. اگر `configtxgen` با «exec format error» می‌افتد،
++باینری‌های معماری دیگری نصب شده‌اند و باید نسخهٔ درست فابریک ۲.۵ را
++بگذارید. تصویرهای داکر و کامپایل چین‌کد خودشان معماری را تشخیص می‌دهند.
++
+ ### مسیر نصب
+ 
+ همهٔ اسکریپت‌ها `/root/6g-network-raft` را پیش‌فرض می‌گیرند. اگر جای دیگری
+@@ -98,7 +113,7 @@ chmod +x scripts/*.sh server/*.sh
+ پوشهٔ مقصد خالی است، اول مخزن را بگذارید:
+ 
+ ```bash
+-git clone https://github.com/mohammadlohrasbi/6g-network.git /root/6g-network-raft
++git clone https://github.com/mohammadlohrasbi/6g-network-raft.git /root/6g-network-raft
+ ```
+ 
+ یا اگر شبکه‌ای در مسیر دیگری دارید و می‌خواهید نسخهٔ تازه‌ای بسازید:
+@@ -185,7 +200,7 @@ NODES=3 CHANNELS="datachannel" ./bootstrap-secure.sh
+ چند اسکریپت مخزن مسیر پروژه را **ثابت** در خود دارند:
+ 
+ ```bash
+-source /root/6g-network/scripts/channel_contract_map.sh
++source /root/6g-network-raft/scripts/channel_contract_map.sh
+ ```
+ 
+ اگر پروژه جای دیگری باشد، این خط به فایلی اشاره می‌کند که وجود ندارد. و
+@@ -433,15 +448,18 @@ docker exec -e CORE_PEER_LOCALMSPID=org1MSP \
+ 
+ ### A9 — سرور و ابزارها
+ 
++⚠ **سه دستور اول از ریشهٔ پروژه اجرا می‌شوند، نه از `scripts/`.** گام قبلی
++شما را در `scripts/` گذاشته، پس `cd` لازم است — وگرنه `node` دنبال
++`scripts/scripts/update-fn-map.js` می‌گردد و `patch-index.sh` پیدا نمی‌شود.
++
+ ```bash
++cd /root/6g-network-raft
+ node scripts/update-fn-map.js
+ bash server/patch-index.sh
+-systemctl restart dashboard
+ 
+ cd scripts
+ ./install-test-tools.sh
+-./patch-tls-detect.sh          # ← این سه پیش از خطوط بعد
+-./patch-tls-paths.sh
++./patch-tls-detect.sh          # ← پیش از خطوط بعد
+ node gen-caliper-network.js    # با TLS به grpcs:// می‌رود
+ ./fix-tape-policy.sh
+ ./fix-tape-tls.sh              # گواهی در کانفیگ‌های Tape
+@@ -467,6 +485,40 @@ grep -c grpcs ../test-tools/caliper-workspace/networks/connection-profile-org1.j
+ grep tls_ca_cert ../test-tools/tape-configs/config-datachannel.yaml
+ ```
+ 
++**سرویس داشبورد روی سرور تازه وجود ندارد.** تا پیش از این فقط
++`secure-dashboard.sh` آن را می‌ساخت (گام A10)، و آن اسکریپت nginx و احراز
++هویت و فایروال هم راه می‌اندازد. پس هر `systemctl restart dashboard` پیش از
++A10 با `Unit dashboard.service not found` رد می‌شد و هیچ مسیر `/api/bench`
++جواب نمی‌داد. `bootstrap-secure.sh` حالا یونیت را خودش می‌سازد. اگر
++گام‌به‌گام می‌روید، یک بار:
++
++```bash
++cat > /etc/systemd/system/dashboard.service <<'UNIT'
++[Unit]
++Description=6G Network Dashboard Server
++After=network.target
++
++[Service]
++Type=simple
++User=root
++WorkingDirectory=/root/6g-network-raft/server
++Environment="NODE_ENV=production"
++Environment="CRYPTO_BASE=/root/6g-network-raft/config/crypto-config"
++Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/go/bin:/root/go/bin"
++ExecStart=/usr/bin/node index.js
++Restart=on-failure
++RestartSec=10
++
++[Install]
++WantedBy=multi-user.target
++UNIT
++systemctl daemon-reload && systemctl enable --now dashboard
++systemctl is-active dashboard && curl -s localhost:3000/api/bench/catalog | head -c 120
++```
++
++`PATH` صریح است چون در محیط systemd نه `/usr/local/bin` (جای Caliper) و نه
++`/root/go/bin` (جای Tape) به‌طور پیش‌فرض هستند.
++
+ اولی باید بیش از صفر بدهد؛ دومی مسیر یک فایل موجود. مسیر درست گواهی
+ سازمان اوردرر این است:
+ 
+@@ -474,7 +526,7 @@ grep tls_ca_cert ../test-tools/tape-configs/config-datachannel.yaml
+ config/crypto-config/ordererOrganizations/example.com/msp/tlscacerts/ca-cert.pem
+ ```
+ 
+-**`patch-tls-paths.sh` مسئلهٔ دوم را حل می‌کند:** `config.js` مسیر گواهی را
++**`fix-tape-tls.sh` مسئلهٔ دوم را حل می‌کند:** `config.js` مسیر گواهی را
+ با نام‌گذاری `cryptogen` می‌سازد
+ (`.../orderers/orderer.example.com/msp/tlscacerts/tlsca.example.com-cert.pem`)
+ ولی `network.sh` از `fabric-ca` استفاده می‌کند و ساختار دیگری می‌سازد
+@@ -491,6 +543,26 @@ TLS خاموش بود این مسیر خوانده نمی‌شد؛ حالا Tape
+ systemctl restart dashboard
+ ```
+ 
++`secure-dashboard.sh` نگینکس با گواهی خودامضا، احراز هویت پایه، fail2ban و
++UFW راه می‌اندازد و داشبورد را روی `https://IP-سرور` می‌گذارد. **یونیت
++systemd را هم از نو می‌سازد** — اگر آن را دستی ساخته بودید، نسخهٔ این
++اسکریپت جایش را می‌گیرد. drop-in مربوط به TLS در
++`dashboard.service.d/tls.conf` دست‌نخورده می‌ماند.
++
++⚠ **`harden-docker-ports.sh` پورت‌ها را به `127.0.0.1` مقید می‌کند ولی
++خودش اعمال نمی‌کند** — باید کانتینرها را از نو بالا بیاورید. اسکریپت دستور
++درست را با `--profile` می‌دهد؛ اگر شبکه Raft است و بدون profile بالا
++بیاورید، compose اوردررهای دوم و سوم را مدیریت نمی‌کند:
++
++```bash
++cd /root/6g-network-raft/config
++docker compose --profile raft up -d
++docker logs orderer.example.com 2>&1 | grep -i leader | tail -3
++```
++
++تا پیش از اعمال، پورت‌های ۷۰۵۰ تا ۱۴۰۵۱ از بیرون سرور باز می‌مانند، چون
++داکر قوانین iptables خودش را می‌نویسد و از UFW عبور می‌کند.
++
+ ---
+ 
+ ## مسیر B — به‌روزرسانی شبکهٔ موجود
+@@ -503,7 +575,7 @@ bash generateChaincodes_spatial.sh     # تا build OK
+ ./upgrade-spatial.sh datachannel       # sequence را از شبکه می‌خواند
+ ./seed-network.sh datachannel
+ ./patch-tls-detect.sh
+-./patch-tls-paths.sh
++./fix-tape-tls.sh
+ node gen-caliper-assets.js --force
+ node update-fn-map.js
+ bash ../server/patch-index.sh
+@@ -597,6 +669,55 @@ cd ../scripts && ./deploy-staged.sh channel datachannel && ./seed-network.sh dat
+ هر هدف، بیش از سه هدف هم‌زمان روی سرور شما احتمالاً OOM می‌دهد. با دو شروع
+ کنید و `free -m` را نگاه کنید.
+ 
++### از خط فرمان
++
++رابط وب به nginx و احراز هویت گام A10 نیاز دارد. تا پیش از آن — یا برای
++اجرای خودکار — همان کارها از `/api/bench` روی پورت ۳۰۰۰ انجام می‌شود.
++سرویس داشبورد باید بالا باشد (گام A9).
++
++```bash
++curl -s localhost:3000/api/bench/catalog | head -c 200     # سلامت سرویس
++
++# برآورد پیش از اجرا: چند هدف و چند دقیقه
++curl -s -X POST localhost:3000/api/bench/preview \
++  -H 'Content-Type: application/json' \
++  -d '{"tool":"caliper","selection":{"mode":"channel","channel":"datachannel"},
++       "tps":20,"txNumber":500,"repeat":3}'
++
++# اجرا — شناسهٔ کار را برمی‌گرداند
++curl -s -X POST localhost:3000/api/bench/run \
++  -H 'Content-Type: application/json' \
++  -d '{"tool":"caliper","selection":{"mode":"channel","channel":"datachannel"},
++       "tps":20,"txNumber":500,"repeat":3}'
++
++curl -s localhost:3000/api/bench/jobs            # فهرست کارها
++curl -s localhost:3000/api/bench/job/<id>        # وضعیت و نتیجه
++curl -s localhost:3000/api/bench/job/<id>/csv    # خروجی CSV
++curl -s -X POST localhost:3000/api/bench/job/<id>/cancel
++```
++
++فیلدهای `selection` همان پنج حالت دامنهٔ رابط وب‌اند:
++
++| `mode` | فیلد همراه | معنا |
++|---|---|---|
++| `contract` | `channel` و `contract` | یک قرارداد |
++| `channel` | `channel` | یک کانال |
++| `channels` | `channels: []` | چند کانال |
++| `targets` | `targets: [{channel,contract}]` | دستچین |
++| `all` | — | کل شبکه |
++
++و `includeMarket: true` یا `marketOnly: true` برای عملیات بازار.
++
++گزینه‌های بار، همه اختیاری با همین پیش‌فرض‌ها: `tps` (۲۰)، `txNumber`
++(وگرنه `tps × duration` با `duration` سی ثانیه)، `repeat` (۱، سقف ۱۰)،
++`concurrency` (۱، سقف ۳۲)، `workers` (۲ برای Caliper)، `org` یا
++`orgs: []` (۱)، `policy` (`any` یا `majority`)، `connections` (۸)،
++`clientsPerConn` (۱۰)، `timeoutMs` (۶۰۰۰۰۰).
++
++**`repeat` را دست‌کم سه بگذارید.** با یک اجرا انحراف معیار ندارید و
++اختلاف‌های کوچک — مثل آن ۴۵ میلی‌ثانیه تأخیر اضافهٔ مدل رادیویی — قابل
++دفاع نیستند.
++
+ ### ترتیب پیشنهادی برای اولین اعداد
+ 
+ ```
+@@ -685,6 +806,13 @@ cd ../scripts && ./deploy-staged.sh channel datachannel && ./seed-network.sh dat
+ | فقط یک پوشهٔ orderer ساخته شد | `ORDERER_NODES` منتقل نشده | `NETWORK_TLS=true ORDERER_NODES=3 ./network.sh` |
+ | پوشهٔ `tls/` خالی است | `network.sh` قدیمی است | `grep -c _issue_tls scripts/network.sh` باید بیش از صفر باشد |
+ | `mount ... not a directory` | داکر به‌جای فایل گم‌شده پوشه ساخته | آن مسیر را `rm -rf` کنید |
++| `no matching manifest for linux/arm64/v8` هنگام صدور گواهی TLS | `network.sh` قدیمی تصویر `fabric-ca-tools` را به کار می‌برد که فقط amd64 است | نسخهٔ جدید `network.sh` — `fabric-ca:1.5` چندمعماری |
++| `exec format error` از باینری میزبان | باینری‌های فابریک برای معماری دیگری نصب شده‌اند | خروجی `configtxgen --version` را با `uname -m` بسنجید |
++| قرارداد نصب و approve می‌شود ولی کانتینرش بالا نمی‌آید | چین‌کد برای معماری دیگری کامپایل شده | نسخهٔ جدید `deploy_functions.sh` معماری را از داکر می‌خواند |
++| `_tape_tls: command not found` ده‌ها بار | تابع داخل heredoc نقل‌قولی بود، پس به‌جای اجرا، متن خام در `config.yaml` می‌شد | نسخهٔ جدید `install-test-tools.sh` |
++| `Unit dashboard.service not found` | یونیت فقط در گام A10 ساخته می‌شد | یونیت را بسازید — A9 بالا |
++| `rca-main بالا نیامد — network.sh خودش تلاش می‌کند` | پیام بی‌ضرر؛ bootstrap اول CA را امتحان می‌کند و بعد به network.sh می‌سپارد | کاری لازم نیست |
++| `Expect block, but got status: SERVICE_UNAVAILABLE` چند بار پیش از `Received block: 0` | خوشهٔ Raft چند ثانیه برای آماده شدن رهبر وقت می‌خواهد | کاری لازم نیست — تلاش مجدد خودکار است |
+ 
+ **تشخیص سریع پیش از هر اجرا:**
+ 
+@@ -732,7 +860,7 @@ ls scripts/set-tls.sh scripts/setup-raft.sh       # هر دو
+ | `DeadlineExceeded ... RST_STREAM` هنگام approve | مهلت ۳۰ ثانیه با Raft و TLS کم است | `./set-tls.sh on` مهلت را ۳۰۰ ثانیه می‌کند |
+ | CLI بی‌پاسخ | فلگ TLS ندارد | `./set-tls.sh on` دوباره |
+ | Caliper ۰ موفق از N، بدون خطای گواهی | پروفایل با `grpc://` و بدون `tlsCACerts` ساخته شده | `./patch-tls-detect.sh` سپس `node gen-caliper-network.js` |
+-| Tape: `fail to load TLS CA Cert ... tlsca.example.com-cert.pem` | `config.js` نام‌گذاری cryptogen دارد ولی شبکه با fabric-ca ساخته شده | `./patch-tls-paths.sh` سپس `./fix-tape-policy.sh` |
++| Tape: `fail to load TLS CA Cert ... tlsca.example.com-cert.pem` | `config.js` نام‌گذاری cryptogen دارد ولی شبکه با fabric-ca ساخته شده | `./fix-tape-tls.sh` سپس `./fix-tape-policy.sh` |
+ | کانفیگ‌های Tape `tls_ca_cert: ""` دارند | `install-test-tools.sh` آنها را برای شبکهٔ plaintext ساخته | `./fix-tape-tls.sh` — بدون نصب دوبارهٔ ابزارها |
+ | اسکریپت دستی پیکربندی بدون TLS می‌سازد ولی سرویس درست کار می‌کند | `CORE_PEER_TLS_ENABLED` فقط در محیط سرویس ست است | `./patch-tls-detect.sh` — `config.js` را وادار می‌کند `.env` را بخواند |
+ 
+@@ -743,6 +871,10 @@ ls scripts/set-tls.sh scripts/setup-raft.sh       # هر دو
+ | `403 Forbidden` | `.htpasswd` نیست | `htpasswd -c /etc/nginx/auth/.htpasswd USER` |
+ | ریدایرکت به `localhost` | nginx از `$server_name` استفاده می‌کند | به `$host` عوض کنید |
+ | `/api/bench` خطای ۵۰۰ | js-yaml نصب نیست | `cd server && npm install js-yaml` |
++| `داشبورد بالا نیامد` در پایان bootstrap، ولی بعداً دستی بالا می‌آید | `js-yaml` در `server/node_modules` نبود و `index.js` همان لحظه مرد. bind شدن Caliper `node_modules` را بازسازی می‌کند و آن را می‌برد | حالا `js-yaml` در `server/package.json` است و bootstrap پیش از راه‌اندازی بررسی می‌کند |
++| `npm ERR! ETARGET ... @babel/code-frame` هنگام نصب ابزارها | رجیستری نسخهٔ یک وابستگی فرعی `eslint` را حل نمی‌کند | بی‌اثر بر شبکه و بنچمارک — فقط تست واحد. نسخهٔ جدید `install-test-tools.sh` ادامه می‌دهد |
++| `Unit dashboard.service not found` | روی سرور تازه یونیت ساخته نشده | یونیت را بسازید (گام A9) یا `bootstrap-secure.sh` را اجرا کنید |
++| سرویس بالاست ولی Caliper یا Tape پیدا نمی‌شود | `PATH` در محیط systemd `/usr/local/bin` و `~/go/bin` را ندارد | خط `Environment="PATH=..."` در یونیت |
+ 
+ ### بنچمارک
+ 
+@@ -798,24 +930,32 @@ cd /root/6g-network-raft && git add -A && git commit -m "working state"
+ 
+ ## اسناد مرجع
+ 
++در مخزن:
++
+ | سند | محتوا |
+ |---|---|
+-| `docs/benchmark-guide.md` | Caliper و Tape: نحوهٔ کار، ساختار، یازده آزمایش با پیش‌بینی |
+-| `docs/market-guide.md` | بازار داد و ستد: چهار بازار، تقسیم موجودی، توپولوژی پول |
+-| `docs/resource-management.md` | طیف، انرژی، توان، بازاستفاده فرکانسی |
+-| `docs/network-roles.md` | نقش هر قرارداد و کانال در شبکه |
+-| `docs/architecture-guide.md` | معماری، خانواده‌های داده، دلالت‌های ارزیابی |
+-| `docs/contract-inventory.md` | فهرست هشتاد و شش قرارداد |
++| `README.md` | مستندات کامل: معماری، مدل رادیویی، بازار، هر بیست کانال |
++| `6g-network-contracts-detailed.md` | تشریح قراردادها |
+ | `reference/radio.go` | هستهٔ رادیویی با توضیح هر تصمیم طراحی |
++| `reference/radio-mirror.js` | آینهٔ جاوااسکریپت برای اعتبارسنجی اعداد رادیویی |
++| `reference/analyse-contracts.js` | تحلیل ساختاری قراردادها |
++
++⚠ **پوشهٔ `docs/` در این مخزن نیست.** اسناد تفصیلی
++(`benchmark-guide.md`، `market-guide.md`، `resource-management.md`،
++`network-roles.md`، `architecture-guide.md`، `contract-inventory.md`) در
++بسته‌های تحویلی ساخته شده‌اند و اگر لازم‌شان دارید باید از آن بسته‌ها
++کنار این مخزن گذاشته شوند. ارجاع‌های `docs/...` در `README.md` هم به
++همین اسناد است.
+ 
+ ---
+ 
+ ## دو هشدار صادقانه
+ 
+-**اسکریپت‌های TLS و Raft روی فابریک واقعی آزموده نشده‌اند.** ساختار
+-فایل‌ها، رفت‌وبرگشت پیکربندی و ترتیب اجرا کامل آزموده شده، ولی اینکه خوشهٔ
+-Raft با این گواهی‌ها رهبر انتخاب کند فقط روی سرور شما معلوم می‌شود. گام A6
+-نقطهٔ حقیقت است.
++**زنجیرهٔ TLS و Raft روی فابریک واقعی کار می‌کند — روی x86_64 و arm64 هر دو.**
++مسیر کامل تأیید شده است: CA دو سطحی، گواهی TLS، خوشهٔ Raft سه‌نودی با
++انتخاب رهبر، ساخت کانال، استقرار قرارداد و بذرکاری. ولی هر بار که چیزی در
++محیط عوض می‌شود — معماری پردازنده، نسخهٔ داکر، مقدار حافظه — گام A6 همان
++نقطهٔ حقیقت می‌ماند: تا خط رهبری را در لاگ نبینید جلو نروید.
+ 
+ **`deploy-staged.sh` حتی با صفر قرارداد commit شده «موفق» اعلام می‌کند.**
+ این باگ در اسکریپت خودِ مخزن است. `./deploy-staged.sh list` را بعد از هر
+diff --git a/scripts/bootstrap-secure.sh b/scripts/bootstrap-secure.sh
+index 5e09484..eee1973 100644
+--- a/scripts/bootstrap-secure.sh
++++ b/scripts/bootstrap-secure.sh
+@@ -269,9 +269,59 @@ if [ "$DRY_RUN" != "1" ]; then
+         && ok "تشخیص TLS از .env"
+     node gen-caliper-network.js >/dev/null 2>&1 && ok "پروفایل‌های Caliper (grpcs://)"
+     ./fix-tape-policy.sh >/dev/null 2>&1 && ok "سیاست Tape"
++    # کانفیگ‌های Tape هم گواهی می‌خواهند. این گام جا افتاده بود و باید
++    # دستی اجرا می‌شد؛ بدون آن Tape با «fail to load TLS CA Cert» می‌ایستد.
++    [ -f ./fix-tape-tls.sh ] && ./fix-tape-tls.sh >/dev/null 2>&1 \
++        && ok "گواهی در کانفیگ‌های Tape"
+     node update-fn-map.js >/dev/null 2>&1 && ok "نگاشت توابع"
+     bash "$ROOT_DIR/server/patch-index.sh" >/dev/null 2>&1 && ok "سرور پچ شد"
+-    systemctl restart dashboard 2>/dev/null && ok "داشبورد ری‌استارت شد"
++
++    # سرویس داشبورد. تا پیش از این فقط secure-dashboard.sh آن را می‌ساخت و
++    # آن اسکریپت nginx و احراز هویت و فایروال هم راه می‌اندازد. روی سرور
++    # تازه نتیجه این بود که restart با «Unit dashboard.service not found»
++    # رد می‌شد و هیچ‌کدام از مسیرهای /api/bench جواب نمی‌داد.
++    # PATH صریح است چون در محیط systemd نه /usr/local/bin (جای Caliper)
++    # و نه ~/go/bin (جای Tape) به‌طور پیش‌فرض نیستند.
++    # bench-runner به js-yaml نیاز دارد. اگر نباشد، index.js همان لحظهٔ
++    # بالا آمدن می‌میرد و سرویس «بالا نیامد» گزارش می‌شود بدون اینکه علت
++    # روشن باشد. دو چیز آن را پاک می‌کند: نصب تازه، و bind شدن Caliper که
++    # node_modules سرور را بازسازی می‌کند.
++    if ! (cd "$ROOT_DIR/server" && node -e "require('js-yaml')" 2>/dev/null); then
++        (cd "$ROOT_DIR/server" && npm install --no-audit --no-fund js-yaml >/dev/null 2>&1) \
++            && ok "js-yaml نصب شد" || warn "js-yaml نصب نشد — /api/bench کار نمی‌کند"
++    fi
++
++    if [ ! -f /etc/systemd/system/dashboard.service ]; then
++        cat > /etc/systemd/system/dashboard.service <<UNIT
++[Unit]
++Description=6G Network Dashboard Server
++After=network.target
++
++[Service]
++Type=simple
++User=root
++WorkingDirectory=$ROOT_DIR/server
++Environment="NODE_ENV=production"
++Environment="CRYPTO_BASE=$ROOT_DIR/config/crypto-config"
++Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/go/bin:/root/go/bin"
++ExecStart=/usr/bin/node index.js
++Restart=on-failure
++RestartSec=10
++
++[Install]
++WantedBy=multi-user.target
++UNIT
++        systemctl daemon-reload 2>/dev/null
++        systemctl enable dashboard 2>/dev/null
++        ok "سرویس داشبورد ساخته شد"
++    fi
++    systemctl restart dashboard 2>/dev/null && sleep 2
++    if systemctl is-active --quiet dashboard 2>/dev/null; then
++        ok "داشبورد فعال است (پورت ۳۰۰۰)"
++    else
++        warn "داشبورد بالا نیامد — journalctl -u dashboard -n 30"
++        warn "محتمل‌ترین علت: وابستگی ناقص در server/ — cd $ROOT_DIR/server && npm install"
++    fi
+ fi
+ 
+ echo ""
+diff --git a/scripts/deploy_functions.sh b/scripts/deploy_functions.sh
+index 253eaae..480660d 100644
+--- a/scripts/deploy_functions.sh
++++ b/scripts/deploy_functions.sh
+@@ -228,11 +228,27 @@ manual_package_one() {
+   [ ! -d "$src_dir" ] && { echo "ERROR: directory not found: $src_dir"; return 1; }
+   [ ! -f "$src_dir/go.mod" ] && { echo "ERROR: go.mod not found in $src_dir"; return 1; }
+ 
+-  echo "  [build] Compiling $name for linux/amd64..."
++  # معماری باینری باید با معماری کانتینر peer یکی باشد. تا پیش از این
++  # amd64 ثابت بود و روی سرور arm64 نتیجه‌اش این می‌شد که نصب و approve
++  # موفق گزارش می‌شد ولی کانتینر chaincode با «exec format error» بالا
++  # نمی‌آمد. معماری را از خود داکر می‌پرسیم چون peer آنجا اجرا می‌شود.
++  local cc_arch="${CC_GOARCH:-}"
++  if [ -z "$cc_arch" ]; then
++    local _raw
++    _raw=$(docker version -f '{{.Server.Arch}}' 2>/dev/null | tr -d '[:space:]')
++    [ -n "$_raw" ] || _raw=$(uname -m)
++    case "$_raw" in
++      x86_64|amd64)  cc_arch=amd64 ;;
++      aarch64|arm64) cc_arch=arm64 ;;
++      *)             cc_arch=$(go env GOARCH 2>/dev/null) ;;
++    esac
++  fi
++  [ -n "$cc_arch" ] || { echo "ERROR: معماری هدف تشخیص داده نشد — CC_GOARCH را ست کنید"; return 1; }
++  echo "  [build] Compiling $name for linux/$cc_arch..."
+   local build_args=()
+   [ -d "$src_dir/vendor" ] && build_args+=("-mod=vendor")
+ 
+-  if ! (cd "$src_dir" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
++  if ! (cd "$src_dir" && CGO_ENABLED=0 GOOS=linux GOARCH="$cc_arch" \
+         go build "${build_args[@]}" -ldflags="-s -w" -o "$bin_out" . 2>&1); then
+     echo "ERROR: go build failed for $name"
+     return 1
+diff --git a/scripts/harden-docker-ports.sh b/scripts/harden-docker-ports.sh
+index 4f38f64..504626e 100644
+--- a/scripts/harden-docker-ports.sh
++++ b/scripts/harden-docker-ports.sh
+@@ -40,9 +40,18 @@ fi
+ 
+ if [ "$CHANGED" -eq 1 ]; then
+     echo ""
++    # اوردررهای Raft با profile تعریف شده‌اند. اگر بدون profile بالا بیاورید،
++    # compose آنها را مدیریت نمی‌کند و خوشه با پیکربندی نیم‌بند می‌ماند.
++    PROFILE_ARG=""
++    if grep -q 'etcdraft' "${CONFIG_DIR}/configtx.yaml" 2>/dev/null; then
++        NRAFT=$(grep -cE '^\s*-\s*Host:' "${CONFIG_DIR}/configtx.yaml" 2>/dev/null || echo 0)
++        [ "$NRAFT" -ge 5 ] && PROFILE_ARG="--profile raft5" || PROFILE_ARG="--profile raft"
++    fi
+     echo "برای اعمال بدون از دست دادن لجر (volume ها حفظ می‌شوند):"
+     echo "  cd ${CONFIG_DIR}"
+-    echo "  docker compose up -d      # (v2؛ نسخه v1 در recreate باگ ContainerConfig دارد)"
++    echo "  docker compose ${PROFILE_ARG} up -d   # (v2؛ v1 در recreate باگ ContainerConfig دارد)"
++    [ -n "$PROFILE_ARG" ] && \
++        echo "  ↑ profile لازم است — configtx شبکه را etcdraft اعلام کرده"
+     echo ""
+     echo "بعد از اعمال، از بیرونِ سرور پورت 7051 نباید در دسترس باشد ولی"
+     echo "همه ابزارهای روی هاست (server/tape/caliper/CLI) مثل قبل کار می‌کنند."
+diff --git a/scripts/install-test-tools.sh b/scripts/install-test-tools.sh
+index 3b2f34a..ded51b8 100644
+--- a/scripts/install-test-tools.sh
++++ b/scripts/install-test-tools.sh
+@@ -560,10 +560,11 @@ echo -e "\n${YELLOW}Installing Tape...${NC}"
+ 
+ if ! command -v go &> /dev/null; then
+     echo -e "${YELLOW}Go not found. Installing Go 1.21.0...${NC}"
+-    wget https://go.dev/dl/go1.21.0.linux-amd64.tar.gz
++    case "$(uname -m)" in aarch64|arm64) GO_ARCH=arm64 ;; *) GO_ARCH=amd64 ;; esac
++    wget "https://go.dev/dl/go1.21.0.linux-${GO_ARCH}.tar.gz"
+     rm -rf /usr/local/go
+-    tar -C /usr/local -xzf go1.21.0.linux-amd64.tar.gz
+-    rm go1.21.0.linux-amd64.tar.gz
++    tar -C /usr/local -xzf "go1.21.0.linux-${GO_ARCH}.tar.gz"
++    rm "go1.21.0.linux-${GO_ARCH}.tar.gz"
+ 
+     export PATH=$PATH:/usr/local/go/bin
+     echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.bashrc
+@@ -648,10 +649,9 @@ fi
+ 
+ TAPE_CONFIG="${TAPE_CONFIG_DIR}/config.yaml"
+ 
+-cat > "${TAPE_CONFIG}" << 'EOF'
+-# Tape Configuration for 8-Organization Fabric Network
+-# TLS is DISABLED (grpc://)
+-
++# ⚠ این بلوک باید بیرون از heredoc بماند. یک بار داخلش بود و چون heredoc
++# نقل‌قولی است، بدنهٔ تابع به‌جای اجرا شدن، متن خام داخل config.yaml
++# می‌شد و هر فراخوانی «_tape_tls: command not found» می‌داد.
+ # ── گواهی TLS برای Tape ──
+ # تا وقتی شبکه plaintext بود، tls_ca_cert خالی درست بود. با TLS روشن، Tape
+ # بدون آن اصلاً وصل نمی‌شود. مسیرها از روی دیسک خوانده می‌شوند چون
+@@ -668,6 +668,11 @@ _tape_tls() {   # $1 = org (خالی یعنی اوردرر)
+ }
+ _ORD_TLS="$(_tape_tls)"
+ 
++cat > "${TAPE_CONFIG}" << 'EOF'
++# Tape Configuration for 8-Organization Fabric Network
++# آدرس‌ها و گواهی‌ها بر پایهٔ NETWORK_TLS در config/.env پر می‌شوند
++
++
+ endorsers:
+ EOF
+ 
+@@ -767,7 +772,19 @@ done
+ echo -e "\n${YELLOW}Installing Node.js test dependencies...${NC}"
+ 
+ cd "${SERVER_DIR}"
+-npm install --save-dev mocha@10 chai@4 chai-http@4 supertest@6 nyc@15 eslint@8 rimraf@5
++# اینها فقط برای تست واحدند و برای شبکه و بنچمارک لازم نیستند. اگر رجیستری
++# نسخه‌ای را حل نکند (ETARGET روی یک وابستگی فرعی)، نباید بقیهٔ نصب بایستد.
++if ! npm install --save-dev --no-audit --no-fund \
++        mocha@10 chai@4 chai-http@4 supertest@6 nyc@15 eslint@8 rimraf@5; then
++    echo -e "${YELLOW}⚠ وابستگی‌های تست واحد نصب نشدند — بی‌اثر بر شبکه و بنچمارک${NC}"
++    echo -e "${YELLOW}  بعداً: cd ${SERVER_DIR} && npm install --save-dev mocha chai${NC}"
++fi
++
++# js-yaml وابستگی واقعی سرور است (bench-runner)، نه وابستگی تست. bind شدن
++# Caliper گاهی node_modules را بازسازی می‌کند و آن را می‌برد.
++node -e "require('js-yaml')" 2>/dev/null \
++    || npm install --no-audit --no-fund js-yaml >/dev/null 2>&1 \
++    || echo -e "${YELLOW}⚠ js-yaml نصب نشد — /api/bench کار نمی‌کند${NC}"
+ 
+ if [ -f package.json ]; then
+     echo -e "${YELLOW}Updating package.json with test scripts...${NC}"
+diff --git a/scripts/network.sh b/scripts/network.sh
+index 3364cc9..49c8bf0 100644
+--- a/scripts/network.sh
++++ b/scripts/network.sh
+@@ -11,6 +11,15 @@ fi
+ ROOT_DIR="${ROOT_DIR:-/root/6g-network-raft}"
+ CONFIG_DIR="$ROOT_DIR/config"
+ CRYPTO_DIR="$CONFIG_DIR/crypto-config"
++
++# تصویر کلاینت CA. تا پیش از این hyperledger/fabric-ca-tools بود: نسخهٔ ۱.۲ که
++# فقط برای amd64 و s390x منتشر شده، پس روی سرور arm64 با خطای
++# «no matching manifest for linux/arm64/v8» از کار می‌افتد. تصویر fabric-ca:1.5
++# همان fabric-ca-client را دارد و چندمعماری است؛ همان تصویری هم هست که
++# docker-compose-root-ca.yml برای خود CA استفاده می‌کند، پس چیز تازه‌ای
++# دانلود نمی‌شود. بدنه‌ها با sh اجرا می‌شوند تا به وجود bash در تصویر
++# وابسته نباشند — دستورهای داخلشان همه POSIX هستند.
++CA_CLIENT_IMAGE="${CA_CLIENT_IMAGE:-hyperledger/fabric-ca:1.5}"
+ CHANNEL_DIR="$CONFIG_DIR/channel-artifacts"
+ PROJECT_DIR="$CONFIG_DIR"
+ SCRIPTS_DIR="$ROOT_DIR/scripts"
+@@ -121,8 +130,8 @@ EOF
+   docker run --rm \
+     --network 6g-network \
+     -v "$CRYPTO_DIR":/crypto-config \
+-    hyperledger/fabric-ca-tools:latest \
+-    /bin/bash -c '
++    "$CA_CLIENT_IMAGE" \
++    /bin/sh -c '
+       set -e
+       export FABRIC_CA_CLIENT_HOME=/tmp/tls-enroll
+       fabric-ca-client enroll \
+@@ -298,8 +307,8 @@ EOF
+   docker run --rm \
+     --network 6g-network \
+     -v "$CRYPTO_DIR":/crypto-config \
+-    hyperledger/fabric-ca-tools:latest \
+-    /bin/bash -c '
++    "$CA_CLIENT_IMAGE" \
++    /bin/sh -c '
+       set -e
+       TLS_CERT="/crypto-config/intermediate-ca/tls/ca.crt"
+ 
+@@ -330,8 +339,8 @@ EOF
+     docker run --rm \
+       --network 6g-network \
+       -v "$CRYPTO_DIR":/crypto-config \
+-      hyperledger/fabric-ca-tools:latest \
+-      /bin/bash -c "
++      "$CA_CLIENT_IMAGE" \
++      /bin/sh -c "
+         set -e
+         TLS_CERT=\"/crypto-config/intermediate-ca/tls/ca.crt\"
+ 
+@@ -485,8 +494,8 @@ EOF
+     mkdir -p "$out"
+     docker run --rm --network 6g-network \
+       -v "$CRYPTO_DIR":/crypto-config \
+-      hyperledger/fabric-ca-tools:latest \
+-      /bin/bash -c "
++      "$CA_CLIENT_IMAGE" \
++      /bin/sh -c "
+         set -e
+         fabric-ca-client enroll \
+           -u https://${cn}:${secret}@rca-main:7054 \
+diff --git a/scripts/secure-dashboard.sh b/scripts/secure-dashboard.sh
+index f1e2701..93a1e6b 100644
+--- a/scripts/secure-dashboard.sh
++++ b/scripts/secure-dashboard.sh
+@@ -28,7 +28,7 @@ SSL_UNIT="Network-Lab"
+ NGINX_DIR="/etc/nginx"
+ SSL_DIR="${NGINX_DIR}/ssl"
+ AUTH_DIR="${NGINX_DIR}/auth"
+-DASHBOARD_DIR="/root/6g-network"
++DASHBOARD_DIR="${ROOT_DIR:-/root/6g-network-raft}"
+ 
+ # ── اعتبارنامه از متغیر محیطی یا پرسش تعاملی — هرگز رمز را در این فایل hardcode نکنید
+ # (این فایل در مخزن عمومی است؛ رمز قبلیِ داخل تاریخچه git لو رفته تلقی می‌شود و نباید دوباره استفاده شود)
+@@ -275,6 +275,7 @@ User=root
+ WorkingDirectory=${DASHBOARD_DIR}/server
+ Environment="NODE_ENV=production"
+ Environment="CRYPTO_BASE=${DASHBOARD_DIR}/config/crypto-config"
++Environment="PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/local/go/bin:/root/go/bin"
+ ExecStart=/usr/bin/node index.js
+ Restart=on-failure
+ RestartSec=10
+diff --git a/scripts/setup-raft.sh b/scripts/setup-raft.sh
+index fa861ff..b8aa214 100644
+--- a/scripts/setup-raft.sh
++++ b/scripts/setup-raft.sh
+@@ -120,10 +120,21 @@ if [ "$MODE" != "solo" ]; then
+     for i in $(seq 2 "$NODES"); do
+         make_orderer_msp "$i" || exit 1
+     done
+-    warn "این نودها هنوز گواهی TLS ندارند"
+-    echo "     network.sh با ORDERER_NODES=$NODES آنها را می‌سازد؛ اگر پیش از"
+-    echo "     این اسکریپت اجرا شده، دوباره بزنید:"
+-    echo "       NETWORK_TLS=true ORDERER_NODES=$NODES ./network.sh"
++    # این هشدار یک بار بی‌قید چاپ می‌شد و در bootstrap گمراه‌کننده بود:
++    # network.sh در گام پیش از این، گواهی هر ORDERER_NODES نود را ساخته
++    # است. پس واقعاً نگاه می‌کنیم که server.crt هست یا نه.
++    _missing=""
++    for i in $(seq 2 "$NODES"); do
++        [ -s "$OORG/orderers/orderer${i}.example.com/tls/server.crt" ] \
++            || _missing="$_missing orderer${i}"
++    done
++    if [ -n "$_missing" ]; then
++        warn "این نودها گواهی TLS ندارند:$_missing"
++        echo "     با این دستور ساخته می‌شوند:"
++        echo "       NETWORK_TLS=true ORDERER_NODES=$NODES ./network.sh"
++    elif [ "$DRY_RUN" != "1" ]; then
++        ok "گواهی TLS همهٔ نودهای خوشه موجود است"
++    fi
+ fi
+ 
+ # ══ ۲) configtx.yaml ═════════════════════════════════════════════════
+diff --git a/server/package.json b/server/package.json
+index 12d4f09..91ff082 100644
+--- a/server/package.json
++++ b/server/package.json
+@@ -12,11 +12,12 @@
+     "node": ">=18.0.0"
+   },
+   "dependencies": {
+-    "express": "4.18.2",
++    "@grpc/grpc-js": "1.9.15",
++    "@hyperledger/fabric-gateway": "1.4.0",
+     "cors": "2.8.5",
+     "dotenv": "16.3.1",
+-    "@grpc/grpc-js": "1.9.15",
+-    "@hyperledger/fabric-gateway": "1.4.0"
++    "express": "4.18.2",
++    "js-yaml": "4.1.0"
+   },
+   "devDependencies": {
+     "nodemon": "3.0.1"
