@@ -1037,11 +1037,36 @@ function cancelJob(id) {
   return job;
 }
 
+function getAllJobs() {
+  return listJobs().map((job) => {
+    const results = job.results || [];
+    const summary = job.summary || {};
+    const mean = (values) => values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+    const latencies = results.map((r) => r.latencyAvg).filter(Number.isFinite);
+    const orderedLatency = latencies.slice().sort((a, b) => a - b);
+    const percentile = (p) => orderedLatency.length
+      ? orderedLatency[Math.min(orderedLatency.length - 1, Math.ceil(p * orderedLatency.length) - 1)] : 0;
+    const status = job.status === 'finished' ? 'COMPLETED' : String(job.status || 'PENDING').toUpperCase();
+    const result = results[results.length - 1] || {};
+    return {
+      id: job.id, tool: job.tool, channel: result.channel || '', contract: result.contract || '', status,
+      sendTps: Number.isFinite(summary.tpsMean) ? summary.tpsMean : mean(results.map((r) => r.tps).filter(Number.isFinite)),
+      maxTps: Number.isFinite(summary.tpsMax) ? summary.tpsMax : 0,
+      avgLatencyMs: Number.isFinite(summary.latencyMean) ? summary.latencyMean : mean(latencies),
+      p95LatencyMs: percentile(0.95), p99LatencyMs: percentile(0.99),
+      errorRate: results.length ? (results.filter((r) => !r.ok).length / results.length) : 0,
+      totalTxCount: Number(summary.committed) || results.reduce((n, r) => n + (r.successCount || 0), 0),
+      duration: results.reduce((n, r) => n + (Number(r.durationSec) || 0), 0) * 1000,
+    };
+  });
+}
+
 module.exports = {
   startJob,
   cancelJob,
   getJob: (id) => jobs.get(id) || null,
   listJobs: () => [...jobs.values()].map(publicJob).reverse(),
+  getAllJobs,
   publicJob,
   resultsToCsv,
   ensurePolicyFile,
