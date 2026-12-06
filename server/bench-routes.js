@@ -141,4 +141,31 @@ router.get('/job/:id/csv', (req, res) => {
   res.send(runner.resultsToCsv(job));
 });
 
+router.get('/status', (req, res) => {
+  const jobs = runner.listJobs();
+  const running = jobs.filter((j) => j.status === 'running').length;
+  const completed = jobs.filter((j) => ['finished', 'completed'].includes(j.status)).length;
+  const failed = jobs.filter((j) => j.status === 'failed').length;
+  res.json({ running, completed, failed, total: jobs.length, jobs });
+});
+
+router.get('/export', (req, res) => {
+  const jobs = typeof runner.getAllJobs === 'function'
+    ? runner.getAllJobs() : runner.listJobs();
+  if (req.query.format === 'csv') {
+    const fields = ['id', 'tool', 'channel', 'contract', 'status', 'sendTps', 'maxTps',
+      'avgLatencyMs', 'p95LatencyMs', 'p99LatencyMs', 'errorRate', 'totalTxCount', 'duration'];
+    const esc = (value) => {
+      const text = value == null ? '' : String(value);
+      return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    };
+    const csv = [fields.join(','), ...jobs.map((job) => fields.map((field) => esc(job[field])).join(','))].join('\r\n');
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', 'attachment; filename="bench-export.csv"');
+    return res.send('\uFEFF' + csv);
+  }
+  res.setHeader('Content-Disposition', 'attachment; filename="bench-export.json"');
+  res.json(jobs);
+});
+
 module.exports = router;
