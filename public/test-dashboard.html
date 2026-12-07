@@ -1,132 +1,338 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>داشبورد بنچمارک شبکه ۶G</title>
-<script src="/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
-:root{--n-50:hsl(220,10%,97%);--n-100:hsl(220,10%,93%);--n-200:hsl(220,10%,85%);--n-300:hsl(220,10%,75%);--n-400:hsl(220,9%,62%);--n-500:hsl(220,9%,50%);--n-600:hsl(220,10%,40%);--n-700:hsl(220,11%,31%);--n-800:hsl(220,12%,23%);--n-900:hsl(220,13%,17%);--n-950:hsl(220,13%,13%);--a-100:hsl(185,65%,90%);--a-300:hsl(185,65%,65%);--a-500:hsl(185,65%,40%);--a-700:hsl(185,65%,30%);--a-900:hsl(185,65%,20%);--color-bg:var(--n-50);--color-surface:white;--color-border:var(--n-200);--color-text:var(--n-900);--color-muted:var(--n-600);--color-accent:var(--a-500);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px;--fs-sm:.875rem;--fs-base:1rem;--fs-lg:1.25rem;--fs-xl:1.75rem;--line:1.65}
-@media(prefers-color-scheme:dark){:root{--color-bg:var(--n-950);--color-surface:var(--n-900);--color-border:var(--n-700);--color-text:var(--n-50);--color-muted:var(--n-300);--color-accent:var(--a-300)}}
-*{box-sizing:border-box}body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:Tahoma,Arial,sans-serif;line-height:var(--line);font-size:var(--fs-base)}.wrap{max-width:1440px;margin:auto;padding:var(--space-5)}header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-6)}h1{font-size:var(--fs-xl);margin:0}h2{font-size:var(--fs-lg);margin:0 0 var(--space-4)}.subtitle{color:var(--color-muted);margin:var(--space-1) 0}.panel,.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;padding:var(--space-5);box-shadow:0 3px 12px #0000000c;margin-bottom:var(--space-5)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4)}.stat-label{color:var(--color-muted)}.stat-value{font-size:var(--fs-xl);font-weight:bold}.buttons{display:flex;flex-wrap:wrap;gap:var(--space-2)}button{font:inherit;border:0;border-radius:8px;padding:10px 16px;background:var(--color-accent);color:var(--n-950);cursor:pointer;transition:filter .2s,transform .2s}button:hover{filter:brightness(.92);transform:translateY(-1px)}.secondary{background:var(--n-700)}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1100px}th,td{padding:10px 8px;border-bottom:1px solid var(--color-border);text-align:right;white-space:nowrap}th{background:var(--n-100);color:var(--n-900)}@media(prefers-color-scheme:dark){th{background:var(--n-800);color:var(--n-50)}}.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:var(--fs-sm);font-weight:bold}.COMPLETED{background:#dcfce7;color:#166534}.RUNNING{background:#dbeafe;color:#1d4ed8}.FAILED{background:#fee2e2;color:#b91c1c}.PENDING{background:var(--n-200);color:var(--n-800)}.charts{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5)}.chartbox{position:relative;height:340px}.empty{text-align:center;color:var(--color-muted);padding:var(--space-6)}.notice{color:var(--color-muted);min-height:1.5em}.auto{font-size:var(--fs-sm);color:var(--color-muted)}footer{text-align:center;color:var(--color-muted);padding:var(--space-5)}
-@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
-@media(max-width:640px){.wrap{padding:var(--space-3)}header{display:block}.grid{gap:var(--space-2)}.card,.panel{padding:var(--space-4)}.stat-value{font-size:var(--fs-lg)}h1{font-size:1.4rem}.chartbox{height:280px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
-@media print{body{background:white!important;color:black!important}.wrap{max-width:none;padding:0}header nav,.export-panel,.auto-controls,button,footer{display:none!important}.panel,.card{box-shadow:none;border:1px solid #aaa;background:white!important;color:black!important;break-inside:avoid}.section{break-before:page}.section:first-of-type{break-before:auto}table{min-width:0;font-size:8pt}th,td{padding:4px;white-space:normal}.table-wrap{overflow:visible}.charts{grid-template-columns:1fr 1fr}.chartbox{height:250px}}
-</style></head>
-<body><main class="wrap">
-<header><div><h1>داشبورد بنچمارک شبکه ۶G</h1><p class="subtitle">پایش عملکرد شبکه، قراردادهای هوشمند و اجرای آزمون‌ها</p></div><nav class="auto-controls"><span id="refreshState" class="auto">به‌روزرسانی خودکار: فعال</span></nav></header>
-<section class="section grid" aria-label="آمار شبکه"><article class="card"><div class="stat-label">سازمان‌ها</div><div class="stat-value" id="orgCount">—</div></article><article class="card"><div class="stat-label">کانال‌ها</div><div class="stat-value" id="channelCount">—</div></article><article class="card"><div class="stat-label">کارهای در حال اجرا</div><div class="stat-value" id="runningCount">0</div></article><article class="card"><div class="stat-label">کارهای تکمیل‌شده</div><div class="stat-value" id="completedCount">0</div></article></section>
-<section class="panel export-panel"><h2>دریافت و ذخیره گزارش</h2><div class="buttons"><button onclick="exportData('json')">دانلود JSON</button><button onclick="exportData('csv')">دانلود CSV (اکسل)</button><button class="secondary" onclick="window.print()">چاپ / خروجی PDF</button><button class="secondary" onclick="saveCharts()">ذخیره نمودارها (PNG)</button></div><p id="message" class="notice" role="status"></p></section>
-<section class="panel section"><h2>فهرست اجراها</h2><div class="table-wrap"><table><thead><tr><th>ردیف</th><th>ابزار</th><th>کانال</th><th>چین‌کد</th><th>وضعیت</th><th>TPS ارسال</th><th>TPS حداکثر</th><th>تأخیر میانگین(ms)</th><th>P95(ms)</th><th>P99(ms)</th><th>نرخ خطا</th><th>تراکنش‌ها</th><th>مدت(s)</th></tr></thead><tbody id="jobsBody"></tbody></table></div><div id="emptyState" class="empty" hidden>هنوز اجرای بنچمارکی ثبت نشده است.</div></section>
-<section class="section"><h2>نمودارهای عملکرد</h2><div class="charts"><article class="panel"><h2>توان عملیاتی (TPS ارسال)</h2><div class="chartbox"><canvas id="tpsChart" aria-label="نمودار TPS"></canvas></div></article><article class="panel"><h2>تأخیر تراکنش‌ها</h2><div class="chartbox"><canvas id="latencyChart" aria-label="نمودار تأخیر"></canvas></div></article></div></section>
-<footer>داشبورد بنچمارک شبکه ۶G · داده‌ها از سامانهٔ آزمایش دریافت می‌شوند</footer></main>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:oklch(96% .01 250);--surface:oklch(99% .005 250);--surface-raised:oklch(97% .008 250);
+  --border:oklch(88% .012 250);--text:oklch(18% .02 250);--muted:oklch(52% .02 250);
+  --accent:oklch(52% .18 250);--accent-light:oklch(94% .05 250);
+  --ok:oklch(88% .12 145);--ok-fg:oklch(32% .18 145);
+  --run:oklch(88% .12 180);--run-fg:oklch(32% .18 180);
+  --fail:oklch(90% .12 25);--fail-fg:oklch(36% .2 25);
+  --warn:oklch(90% .1 80);--warn-fg:oklch(40% .15 80);
+  --cancel:oklch(90% .05 250);--cancel-fg:oklch(42% .06 250);
+  --shadow:0 1px 3px oklch(0% 0 0/.07),0 1px 2px oklch(0% 0 0/.04);
+  --r:8px;--r-sm:5px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:oklch(14% .01 250);--surface:oklch(18% .012 250);--surface-raised:oklch(21% .012 250);
+  --border:oklch(27% .012 250);--text:oklch(93% .01 250);--muted:oklch(60% .02 250);
+  --accent:oklch(66% .18 250);--accent-light:oklch(24% .06 250);
+  --ok:oklch(28% .1 145);--ok-fg:oklch(78% .15 145);
+  --run:oklch(26% .1 180);--run-fg:oklch(76% .14 180);
+  --fail:oklch(28% .1 25);--fail-fg:oklch(80% .16 25);
+  --warn:oklch(28% .08 80);--warn-fg:oklch(80% .12 80);
+  --cancel:oklch(26% .04 250);--cancel-fg:oklch(70% .05 250);
+}}
+body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;direction:rtl}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+#refreshState{font-size:.78rem;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:18px 20px 4px}
+@media(max-width:680px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow)}
+.card-label{font-size:.72rem;color:var(--muted);margin-bottom:5px}
+.card-value{font-size:1.55rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.toolbar{display:flex;gap:8px;padding:14px 20px 6px;flex-wrap:wrap}
+.btn{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:5px 14px;cursor:pointer;font-size:.82rem;color:var(--text);transition:background .12s,border-color .12s;font-family:inherit}
+.btn:hover{background:var(--accent-light);border-color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#message{min-height:20px;padding:2px 20px 8px;font-size:.82rem;color:oklch(46% .2 25)}
+.table-wrap{padding:0 20px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);min-width:860px}
+thead th{background:var(--surface-raised);font-weight:600;font-size:.75rem;color:var(--muted);padding:9px 8px;text-align:center;position:sticky;top:0;border-bottom:2px solid var(--border);white-space:nowrap}
+tbody td{padding:8px 8px;text-align:center;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;font-size:.8rem}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--surface-raised)}
+#emptyState{color:var(--muted);padding:36px;font-size:.88rem;text-align:center}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.72rem;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.badge.RUNNING{background:var(--run);color:var(--run-fg)}
+.badge.COMPLETED{background:var(--ok);color:var(--ok-fg)}
+.badge.FAILED{background:var(--fail);color:var(--fail-fg)}
+.badge.CANCELLED{background:var(--cancel);color:var(--cancel-fg)}
+.badge.PENDING{background:var(--warn);color:var(--warn-fg)}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px 20px}
+@media(max-width:680px){.charts{grid-template-columns:1fr}}
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.chart-box h2{font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:10px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>داشبورد بنچمارک شبکه ۶G</h1>
+  <span id="refreshState"></span>
+</header>
+
+<div class="cards">
+  <div class="card"><div class="card-label">سازمان‌ها</div><div class="card-value" id="orgCount">—</div></div>
+  <div class="card"><div class="card-label">کانال‌ها</div><div class="card-value" id="channelCount">—</div></div>
+  <div class="card"><div class="card-label">کارهای در حال اجرا</div><div class="card-value" id="runningCount">—</div></div>
+  <div class="card"><div class="card-label">کارهای تکمیل‌شده</div><div class="card-value" id="completedCount">—</div></div>
+</div>
+
+<div class="toolbar">
+  <button class="btn" onclick="exportData('json')">خروجی JSON</button>
+  <button class="btn" onclick="exportData('csv')">خروجی CSV</button>
+  <button class="btn" onclick="window.print()">چاپ</button>
+  <button class="btn" onclick="saveCharts()">ذخیره نمودارها</button>
+</div>
+<div id="message"></div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>ردیف</th><th>ابزار</th><th>کانال</th><th>چین‌کد</th><th>وضعیت</th>
+        <th>TPS ارسال</th><th>TPS حداکثر</th><th>تأخیر میانگین</th>
+        <th>P95</th><th>P99</th><th>نرخ خطا</th><th>تراکنش‌ها</th><th>مدت</th>
+      </tr>
+    </thead>
+    <tbody id="jobsBody">
+      <tr><td colspan="13" id="emptyState">در حال بارگذاری…</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="charts">
+  <div class="chart-box"><h2>TPS (میانگین)</h2><canvas id="tpsChart"></canvas></div>
+  <div class="chart-box"><h2>تأخیر (ms)</h2><canvas id="latencyChart"></canvas></div>
+</div>
+
 <script>
-'use strict';
-let tpsChart=null,latencyChart=null,refreshTimer=null;
-const STATUS_MAP={running:'RUNNING',finished:'COMPLETED',completed:'COMPLETED',cancelled:'FAILED',failed:'FAILED',pending:'PENDING'};
-const faNum=v=>v===null||v===undefined||v===''?'—':Number.isFinite(Number(v))?Number(v).toLocaleString('fa-IR',{maximumFractionDigits:2}):String(v);
-function showError(message){document.getElementById('message').textContent=message;}
-function normalizeStatus(status){return STATUS_MAP[String(status||'pending').toLowerCase()]||'PENDING';}
-function metric(j,key,fallback){return j?.summary?.[key]??j?.metrics?.[key]??j?.[key]??fallback??null;}
-async function request(url,options={}){
-  const controller=new AbortController();
-  const timer=setTimeout(()=>controller.abort(),5000);
-  try{return await fetch(url,{...options,signal:controller.signal});}
-  finally{clearTimeout(timer);}
+let tpsChart, latencyChart, refreshTimer;
+let currentJobs = [];
+
+const STATUS_MAP = {
+  running: 'RUNNING',
+  finished: 'COMPLETED',
+  cancelled: 'CANCELLED',
+  canceled: 'CANCELLED',
+  failed: 'FAILED',
+  pending: 'PENDING'
+};
+
+function normalizeStatus(s) {
+  return STATUS_MAP[String(s || '').toLowerCase()] || 'PENDING';
 }
-async function api(url,options={}){
-  const r=await request(url,{headers:{Accept:'application/json',...(options.headers||{})},...options});
-  if(!r.ok)throw new Error(`HTTP ${r.status}`);
-  return r.json();
+
+function faNum(v) {
+  if (v == null || v === '' || (typeof v === 'number' && isNaN(v))) return '—';
+  return Number(v).toLocaleString('fa-IR', { maximumFractionDigits: 2 });
 }
-function resultChannels(j){return (Array.isArray(j?.results)?j.results:[]).map(r=>r?.channel).filter(Boolean);}
-function jobChannel(j){return j?.selection?.channel||resultChannels(j)[0]||'—';}
-function jobChaincode(j){return j?.selection?.chaincode||j?.options?.chaincode||j?.results?.[0]?.contract||'—';}
-function jobErrorRate(j){
-  const total=Number(j?.total)||0;
-  const failed=(Array.isArray(j?.results)?j.results:[]).reduce((sum,r)=>sum+(Number(r?.failedCount)||0),0);
-  return total?failed/total*100:null;
+
+function showError(msg) {
+  document.getElementById('message').textContent = msg || '';
 }
-function jobDuration(j){
-  if(!j?.startedAt||!j?.finishedAt)return null;
-  const seconds=(new Date(j.finishedAt)-new Date(j.startedAt))/1000;
-  return Number.isFinite(seconds)&&seconds>=0?seconds:null;
-}
-function renderJobs(jobs){
-  const body=document.getElementById('jobsBody');body.replaceChildren();
-  document.getElementById('emptyState').hidden=jobs.length>0;
-  for(let i=0;i<jobs.length;i++){
-    const j=jobs[i],status=normalizeStatus(j.status),tr=document.createElement('tr');
-    const tps=metric(j,'tpsMean');
-    const vals=[i+1,j.tool||'—',jobChannel(j),jobChaincode(j),status,tps,tps,metric(j,'latencyMean'),null,null,jobErrorRate(j),j.total,jobDuration(j)];
-    vals.forEach((v,index)=>{
-      const td=document.createElement('td');
-      if(index===4){const b=document.createElement('span');b.className='badge '+status;b.textContent=String(v);td.appendChild(b);}
-      else if(index===10)td.textContent=v==null?'—':faNum(v)+'٪';
-      else td.textContent=(v==null||v==='')?'—':faNum(v);
-      tr.appendChild(td);
-    });
-    body.appendChild(tr);
+
+async function api(url) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const r = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } finally {
+    clearTimeout(tid);
   }
 }
-function cssColor(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
-function renderCharts(jobs){
-  if(!window.Chart)return;
-  const labels=jobs.map((j,i)=>`${i+1} · ${jobChannel(j)==='—'?(j.id||'').slice(0,8):jobChannel(j)}`);
-  const common={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}};
-  const accent=cssColor('--color-accent'),muted=cssColor('--color-muted'),border=cssColor('--color-border');
-  common.scales.x={grid:{color:border}};common.scales.y.grid={color:border};
-  const tctx=document.getElementById('tpsChart');if(tpsChart)tpsChart.destroy();
-  tpsChart=new Chart(tctx,{type:'bar',data:{labels,datasets:[{label:'TPS ارسال',data:jobs.map(j=>metric(j,'tpsMean')),backgroundColor:accent}]},options:common});
-  const lctx=document.getElementById('latencyChart');if(latencyChart)latencyChart.destroy();
-  latencyChart=new Chart(lctx,{type:'line',data:{labels,datasets:[
-    {label:'میانگین',data:jobs.map(j=>metric(j,'latencyMean')),borderColor:accent,backgroundColor:accent,spanGaps:true},
-    {label:'P95',data:jobs.map(()=>null),borderColor:muted,backgroundColor:muted,spanGaps:true},
-    {label:'P99',data:jobs.map(()=>null),borderColor:muted,backgroundColor:muted,spanGaps:true}
-  ]},options:common});
+
+function deriveChannel(j) {
+  return j.results?.[0]?.channel || j.selection?.channel || '—';
 }
-function channelCount(jobs){
-  const channels=new Set();
-  jobs.forEach(j=>{if(j?.selection?.channel)channels.add(j.selection.channel);resultChannels(j).forEach(c=>channels.add(c));});
-  return channels.size;
+
+function deriveContract(j) {
+  return j.results?.[0]?.contract || j.selection?.chaincode || j.options?.chaincode || '—';
 }
-async function fetchDashboard(){
-  try{
-    showError('');
-    const payload=await api('/api/bench/jobs');
-    const list=Array.isArray(payload)?payload:(Array.isArray(payload?.jobs)?payload.jobs:[]);
-    document.getElementById('orgCount').textContent=faNum(8);
-    document.getElementById('channelCount').textContent=faNum(channelCount(list));
-    document.getElementById('runningCount').textContent=faNum(list.filter(j=>normalizeStatus(j.status)==='RUNNING').length);
-    document.getElementById('completedCount').textContent=faNum(list.filter(j=>normalizeStatus(j.status)==='COMPLETED').length);
-    renderJobs(list);renderCharts(list);scheduleRefresh(list.some(j=>normalizeStatus(j.status)==='RUNNING'));
-    window.dashboardJobs=list;
-  }catch(e){showError(e.name==='AbortError'?'مهلت دریافت اطلاعات داشبورد تمام شد.':'خطا در دریافت اطلاعات داشبورد. اتصال به سرور را بررسی کنید.');scheduleRefresh(true);}
+
+function deriveDuration(j) {
+  if (j.startedAt && j.finishedAt) {
+    const ms = new Date(j.finishedAt) - new Date(j.startedAt);
+    if (!isNaN(ms)) return faNum(ms / 1000) + 's';
+  }
+  const r = j.results?.[0];
+  if (r?.duration != null) return faNum(Number(r.duration) / 1000) + 's';
+  return '—';
 }
-function scheduleRefresh(active){
-  if(refreshTimer)clearTimeout(refreshTimer);
-  document.getElementById('refreshState').textContent=active?'به‌روزرسانی خودکار: هر ۱۰ ثانیه':'به‌روزرسانی خودکار: آماده';
-  if(active)refreshTimer=setTimeout(fetchDashboard,10000);
+
+function deriveErrorRate(j) {
+  if (j.summary?.successRate != null) {
+    return faNum((1 - j.summary.successRate) * 100) + '%';
+  }
+  const r = j.results?.[0];
+  if (r != null && (r.successCount != null || r.failedCount != null)) {
+    const total = (r.successCount || 0) + (r.failedCount || 0);
+    if (total > 0) return faNum((r.failedCount || 0) / total * 100) + '%';
+  }
+  return '—';
 }
-function downloadBlob(blob,name){const link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(blob);document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
-async function exportData(format){
-  const jobs=Array.isArray(window.dashboardJobs)?window.dashboardJobs:[];
-  try{
-    if(format==='json'){
-      downloadBlob(new Blob([JSON.stringify(jobs,null,2)],{type:'application/json;charset=utf-8'}),'benchmark-jobs.json');
-      showError('فایل JSON آمادهٔ دانلود شد.');
-    }else if(format==='csv'){
-      if(!jobs.length){showError('اجرایی برای دریافت CSV وجود ندارد.');return;}
-      for(const job of jobs){
-        const response=await request(`/api/bench/job/${encodeURIComponent(job.id)}/csv`,{headers:{Accept:'text/csv'}});
-        if(!response.ok)throw new Error(`HTTP ${response.status}`);
-        downloadBlob(await response.blob(),`bench-${job.id}.csv`);
-        await new Promise(resolve=>setTimeout(resolve,100));
-      }
-      showError('CSV هر اجرا آمادهٔ دانلود شد.');
+
+function renderJobs(jobs) {
+  const tbody = document.getElementById('jobsBody');
+  if (!jobs.length) {
+    tbody.innerHTML = '<tr><td colspan="13" id="emptyState">هیچ کاری یافت نشد</td></tr>';
+    return;
+  }
+  tbody.innerHTML = jobs.map((j, i) => {
+    const ns = normalizeStatus(j.status);
+    const tpsMean  = j.summary?.tpsMean;
+    const tpsMax   = j.summary?.tpsMax;
+    const latMean  = j.summary?.latencyMean;
+    const p95      = j.summary?.latencyP95 ?? j.results?.[0]?.latencyP95;
+    const p99      = j.summary?.latencyP99 ?? j.results?.[0]?.latencyP99;
+    const txCount  = j.completed ?? j.total;
+    return `<tr>
+      <td>${i + 1}</td>
+      <td>${j.tool || '—'}</td>
+      <td>${deriveChannel(j)}</td>
+      <td>${deriveContract(j)}</td>
+      <td><span class="badge ${ns}">${ns}</span></td>
+      <td>${faNum(tpsMean)}</td>
+      <td>${faNum(tpsMax)}</td>
+      <td>${faNum(latMean)}</td>
+      <td>${faNum(p95)}</td>
+      <td>${faNum(p99)}</td>
+      <td>${deriveErrorRate(j)}</td>
+      <td>${faNum(txCount)}</td>
+      <td>${deriveDuration(j)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderCharts(jobs) {
+  if (!window.Chart) return;
+  const labels   = jobs.map((j, i) => `#${i + 1} ${j.tool || ''}`);
+  const tpsData  = jobs.map(j => j.summary?.tpsMean  ?? 0);
+  const latData  = jobs.map(j => j.summary?.latencyMean ?? 0);
+  const p95Data  = jobs.map(j => j.summary?.latencyP95 ?? j.results?.[0]?.latencyP95 ?? 0);
+  const p99Data  = jobs.map(j => j.summary?.latencyP99 ?? j.results?.[0]?.latencyP99 ?? 0);
+
+  const C1 = 'oklch(52% .18 250)';
+  const C2 = 'oklch(55% .16 160)';
+  const C3 = 'oklch(55% .2 25)';
+
+  if (tpsChart) tpsChart.destroy();
+  tpsChart = new Chart(document.getElementById('tpsChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'TPS میانگین', data: tpsData,
+        backgroundColor: C1, borderRadius: 4, borderSkipped: false }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { rtl: true, labels: { font: { size: 11 } } } },
+      scales: { x: { ticks: { font: { size: 10 } } }, y: { beginAtZero: true } }
     }
-  }catch(e){showError('دریافت فایل گزارش ممکن نشد.');}
+  });
+
+  if (latencyChart) latencyChart.destroy();
+  latencyChart = new Chart(document.getElementById('latencyChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: 'میانگین', data: latData,
+          borderColor: C1, tension: .35, pointRadius: 4, fill: false },
+        { label: 'P95', data: p95Data,
+          borderColor: C2, tension: .35, pointRadius: 4, fill: false, borderDash: [4, 3] },
+        { label: 'P99', data: p99Data,
+          borderColor: C3, tension: .35, pointRadius: 4, fill: false, borderDash: [2, 3] }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { rtl: true, labels: { font: { size: 11 } } } },
+      scales: { x: { ticks: { font: { size: 10 } } }, y: { beginAtZero: true } }
+    }
+  });
 }
-function saveCharts(){document.querySelectorAll('canvas').forEach((canvas,index)=>{try{const link=document.createElement('a');link.download=`benchmark-chart-${index+1}.png`;link.href=canvas.toDataURL('image/png');link.click();}catch(e){showError('ذخیرهٔ نمودار ممکن نشد.');}});}
-window.dashboardJobs=[];fetchDashboard();
-</script></body></html>
+
+async function fetchDashboard() {
+  document.getElementById('refreshState').textContent = 'در حال بروزرسانی…';
+  try {
+    let catalog = null;
+    try { catalog = await api('/api/bench/catalog'); } catch (_) {}
+
+    const resp = await api('/api/bench/jobs');
+    const jobs = Array.isArray(resp) ? resp : (resp.jobs || []);
+    currentJobs = jobs;
+    showError('');
+
+    const running   = jobs.filter(j => normalizeStatus(j.status) === 'RUNNING').length;
+    const completed = jobs.filter(j => normalizeStatus(j.status) === 'COMPLETED').length;
+
+    const channels = new Set(jobs.map(deriveChannel).filter(c => c !== '—'));
+    const orgCount =
+      catalog?.organizations?.length ??
+      catalog?.orgs?.length ??
+      catalog?.members?.length ??
+      '—';
+
+    document.getElementById('orgCount').textContent      = orgCount === '—' ? '—' : faNum(orgCount);
+    document.getElementById('channelCount').textContent  = faNum(channels.size);
+    document.getElementById('runningCount').textContent  = faNum(running);
+    document.getElementById('completedCount').textContent= faNum(completed);
+
+    renderJobs(jobs);
+    renderCharts(jobs);
+
+    const hasRunning = jobs.some(j => normalizeStatus(j.status) === 'RUNNING');
+    scheduleRefresh(hasRunning);
+    document.getElementById('refreshState').textContent =
+      'آخرین بروزرسانی: ' + new Date().toLocaleTimeString('fa-IR');
+  } catch (e) {
+    showError('خطا در دریافت اطلاعات داشبورد: ' +
+      (e.name === 'AbortError' ? 'وقفه اتصال' : e.message));
+    document.getElementById('refreshState').textContent = 'خطا';
+    scheduleRefresh(false);
+  }
+}
+
+function scheduleRefresh(active) {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(fetchDashboard, active ? 10000 : 30000);
+}
+
+function exportData(format) {
+  if (format === 'json') {
+    const blob = new Blob([JSON.stringify(currentJobs, null, 2)],
+      { type: 'application/json' });
+    const a = Object.assign(document.createElement('a'),
+      { href: URL.createObjectURL(blob), download: 'bench-jobs.json' });
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return;
+  }
+  if (format === 'csv') {
+    const target = currentJobs.find(j => normalizeStatus(j.status) === 'COMPLETED');
+    if (!target) {
+      showError('هیچ کار تکمیل‌شده‌ای برای خروجی CSV یافت نشد');
+      return;
+    }
+    location.href = '/api/bench/job/' + target.id + '/csv';
+  }
+}
+
+function saveCharts() {
+  [['tpsChart', 'tps'], ['latencyChart', 'latency']].forEach(([id, name]) => {
+    try {
+      const a = Object.assign(document.createElement('a'), {
+        href: document.getElementById(id).toDataURL('image/png'),
+        download: 'chart-' + name + '.png'
+      });
+      a.click();
+    } catch (_) {}
+  });
+}
+
+fetchDashboard();
+</script>
+</body>
+</html>
