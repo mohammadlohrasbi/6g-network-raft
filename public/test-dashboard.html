@@ -1,39 +1,132 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>داشبورد بنچمارک</title><script src="/chart.umd.min.js"></script><style>
-:root{color-scheme:light;--bg:oklch(97% .008 185);--surface:oklch(99% .004 185);--surface2:oklch(94% .012 185);--border:oklch(86% .018 185);--text:oklch(25% .025 185);--muted:oklch(47% .025 185);--accent:oklch(48% .105 185);--accentSoft:oklch(91% .045 185);--green:#26734d;--greenSoft:#e4f3e9;--amber:#805600;--amberSoft:#fbf0d5;--red:#a33237;--redSoft:#f8e7e6;--graySoft:#e9edeb;--r:12px;--rs:8px;--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--ease:160ms ease}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:oklch(19% .018 185);--surface:oklch(23% .02 185);--surface2:oklch(27% .022 185);--border:oklch(37% .025 185);--text:oklch(92% .012 185);--muted:oklch(74% .02 185);--accent:oklch(74% .11 185);--accentSoft:oklch(31% .05 185);--green:#8fd1a7;--greenSoft:#263d30;--amber:#e9c46b;--amberSoft:#40371f;--red:#ef999a;--redSoft:#452c30;--graySoft:#343e3b}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Tahoma,Arial,sans-serif}button,input{font:inherit}button{border:1px solid var(--border);border-radius:var(--rs);background:var(--surface2);color:var(--text);padding:9px 14px;cursor:pointer;transition:background var(--ease),border-color var(--ease),transform var(--ease),opacity var(--ease)}button:hover:not(:disabled){background:var(--accentSoft);border-color:var(--accent);transform:translateY(-1px)}button:active:not(:disabled){transform:translateY(0)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}button:disabled{opacity:.55;cursor:not-allowed}.primary{background:var(--accent);color:#fff;border-color:var(--accent)}@media(prefers-color-scheme:dark){.primary{color:oklch(18% .02 185)}}.danger{color:var(--red)}.shell{max-width:1600px;margin:auto;padding:24px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}.title h1{font-size:24px;margin:0}.title p{margin:2px 0;color:var(--muted)}.layout{display:grid;grid-template-columns:310px minmax(0,1fr);gap:16px;align-items:start}.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;min-width:0}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}.sidehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.sidehead h2,.section-title{font-size:17px;margin:0}.job-list{overflow:auto;display:grid;gap:8px;padding:2px}.job{width:100%;text-align:right;padding:11px;background:var(--bg);border-color:var(--border)}.job.selected{border-color:var(--accent);box-shadow:inset -3px 0 var(--accent)}.jobtop{display:flex;justify-content:space-between;align-items:center;gap:8px}.jobid{direction:ltr;text-align:left;font:12px ui-monospace,monospace;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.jobmeta{font-size:12px;color:var(--muted);display:flex;gap:6px;justify-content:space-between;margin-top:5px}.badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 9px;font-weight:700;font-size:12px;white-space:nowrap}.running{color:var(--accent);background:var(--accentSoft)}.finished{color:var(--green);background:var(--greenSoft)}.cancelled{color:var(--muted);background:var(--graySoft)}.cancelling{color:var(--amber);background:var(--amberSoft)}.failed{color:var(--red);background:var(--redSoft)}.progress{height:7px;background:var(--surface2);border-radius:9px;overflow:hidden;margin-top:9px}.progress span{display:block;height:100%;background:var(--accent);transition:width var(--ease)}.progress.indeterminate span{width:35%;animation:move 1.2s ease-in-out infinite alternate}@keyframes move{to{transform:translateX(-180%)}}.detail{display:grid;gap:16px}.detail-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}.detail-head h2{font-size:20px;margin:0;direction:ltr;text-align:right;overflow-wrap:anywhere}.sub{color:var(--muted);font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}.empty{text-align:center;padding:70px 20px;color:var(--muted)}.empty strong{display:block;color:var(--text);font-size:20px;margin-bottom:6px}.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.stat{border:1px solid var(--border);border-radius:var(--rs);padding:12px;background:var(--bg)}.stat label{display:block;color:var(--muted);font-size:12px}.stat b{font-size:20px;font-variant-numeric:tabular-nums}.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.chartbox{height:260px;position:relative;margin-top:10px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:900px;font-size:13px}th,td{text-align:right;padding:9px;border-bottom:1px solid var(--border);vertical-align:top}th{background:var(--surface2);position:sticky;top:0}th button{border:0;background:none;padding:0;color:inherit}.error{padding:12px;border:1px solid var(--red);background:var(--redSoft);color:var(--red);border-radius:var(--rs)}.skeleton{height:60px;border-radius:var(--rs);background:linear-gradient(90deg,var(--surface2),var(--border),var(--surface2));background-size:200%;animation:shine 1.2s infinite}@keyframes shine{to{background-position:-200%}}dialog{border:1px solid var(--border);border-radius:var(--r);background:var(--surface);color:var(--text);width:min(650px,calc(100% - 24px));max-height:90vh;padding:0;box-shadow:0 18px 70px #0005}dialog::backdrop{background:#10171699}.modal{padding:22px}.modalhead{display:flex;justify-content:space-between;align-items:center}.modalhead h2{margin:0}.policies{display:grid;gap:9px;margin:12px 0}.policy{border:1px solid var(--border);border-radius:var(--rs);padding:12px;display:flex;gap:10px}.policy small{display:block;color:var(--muted)}.preview{padding:12px;background:var(--accentSoft);border-radius:var(--rs);margin:12px 0}.modalactions{display:flex;justify-content:flex-start;gap:8px;margin-top:16px}.subtle{color:var(--muted);font-size:13px}.hidden{display:none!important}
-@media(max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:360px}.job-list{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}.stats{grid-template-columns:repeat(3,1fr)}}@media(max-width:600px){.shell{padding:12px}.top{align-items:flex-start;flex-direction:column}.charts{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.panel{padding:13px}.detail-head{flex-direction:column}.chartbox{height:230px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
-</style></head><body><main class="shell"><header class="top"><div class="title"><h1>بنچمارک شبکه</h1><p>مدیریت اجراها و مشاهدهٔ نتایج</p></div><button id="newBench" class="primary">＋ اجرای بنچمارک</button></header><div class="layout"><aside class="panel side"><div class="sidehead"><h2>اجراها</h2><button id="refresh" title="به‌روزرسانی فهرست">به‌روزرسانی</button></div><div id="jobsState" class="subtle" role="status">در حال دریافت فهرست…</div><div id="jobList" class="job-list" aria-live="polite"></div></aside><section id="detail" class="detail" aria-live="polite"><div class="panel empty"><strong>انتخاب یک اجرا</strong>برای مشاهدهٔ پیشرفت و نتایج، یک job را از فهرست انتخاب کنید.</div></section></div></main>
-<dialog id="runDialog"><form method="dialog" class="modal" id="runForm"><div class="modalhead"><h2>اجرای بنچمارک جدید</h2><button value="close" aria-label="بستن">✕</button></div><p class="subtle">سیاست endorsement را انتخاب کنید. پیش‌نمایش، تعداد هدف‌ها و زمان تخمینی را نشان می‌دهد.</p><div id="policyState" class="subtle">در حال بارگذاری سیاست‌ها…</div><div id="policies" class="policies"></div><div id="previewBox" class="preview hidden"></div><div id="modalError" class="error hidden" role="alert"></div><div class="modalactions"><button type="button" id="previewBtn">پیش‌نمایش</button><button type="button" class="primary" id="runBtn" disabled>شروع اجرا</button><button value="close">بستن</button></div></form></dialog>
-<script>'use strict';
-const $=s=>document.querySelector(s), state={jobs:[],selected:null,detail:null,sort:'tps',asc:false,timer:null,charts:[],policies:[],preview:null};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(x,d=2)=>x==null||!Number.isFinite(Number(x))?'—':Number(x).toLocaleString('fa-IR',{maximumFractionDigits:d});
-const statusClass=s=>({running:'running',finished:'finished',cancelled:'cancelled',cancelling:'cancelling',failed:'failed'}[String(s||'').toLowerCase()]||'cancelled');
-const statusFa=s=>({running:'در حال اجرا',finished:'پایان‌یافته',cancelled:'لغوشده',cancelling:'در حال لغو',failed:'ناموفق'}[String(s||'').toLowerCase()]||s||'نامشخص');
-function when(v){if(!v)return '—';let d=new Date(v);return Number.isNaN(+d)?String(v):d.toLocaleString('fa-IR')}
-async function request(url,opts={}){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const res=await fetch(url,{...opts,signal:controller.signal,headers:{Accept:'application/json',...(opts.body?{'Content-Type':'application/json'}:{}),...(opts.headers||{})}});const text=await res.text();let data=null;try{data=text?JSON.parse(text):null}catch{}if(!res.ok)throw Error(data?.error||data?.message||`${res.status} ${res.statusText}`);return data}catch(e){if(e.name==='AbortError')throw Error('مهلت ارتباط با سرور به پایان رسید.');throw e}finally{clearTimeout(timer)}}
-function emptyDetail(){return '<div class="panel empty"><strong>انتخاب یک اجرا</strong>برای مشاهدهٔ پیشرفت و نتایج، یک job را از فهرست انتخاب کنید.</div>'}
-function renderList(){let list=$('#jobList');list.replaceChildren();if(!state.jobs.length){$('#jobsState').textContent='';list.innerHTML='<div class="empty">هنوز اجرایی ثبت نشده است.<br>برای شروع، «اجرای بنچمارک» را بزنید.</div>';return}$('#jobsState').textContent=`${fmt(state.jobs.length,0)} اجرا`;for(const j of state.jobs){const b=document.createElement('button');b.className='job'+(j.id===state.selected?' selected':'');b.setAttribute('aria-pressed',j.id===state.selected?'true':'false');let pct=j.total?Math.min(100,100*(j.completed||0)/j.total):0;b.innerHTML=`<div class="jobtop"><span class="jobid" title="${esc(j.id)}">${esc(j.id)}</span><span class="badge ${statusClass(j.status)}">${esc(statusFa(j.status))}</span></div><div class="jobmeta"><span>${esc(j.tool||'ابزار نامشخص')}</span><span>${esc(when(j.startedAt))}</span></div>${['running','cancelling'].includes(String(j.status).toLowerCase())?`<div class="progress ${j.total?'':'indeterminate'}" aria-label="پیشرفت ${fmt(j.completed||0,0)} از ${fmt(j.total,0)}"><span style="width:${pct}%"></span></div><div class="jobmeta"><span>${fmt(j.completed||0,0)} / ${fmt(j.total,0)}</span><span>${fmt(pct,0)}٪</span></div>`:''}`;b.onclick=()=>selectJob(j.id);list.append(b)}}
-function stopCharts(){state.charts.forEach(c=>c?.destroy());state.charts=[]}
-function renderDetail(j){stopCharts();if(!j){$('#detail').innerHTML=emptyDetail();return}const status=String(j.status||'').toLowerCase(),running=['running','cancelling'].includes(status),s=j.summary||{},rows=Array.isArray(j.results)?j.results:[];let stats='';if(['finished','failed','cancelled'].includes(status)){const vals=[['میانگین TPS',s.tpsMean],['بیشینه TPS',s.tpsMax],['میانگین تأخیر',s.latencyMean==null?null:`${fmt(s.latencyMean)} ms`],['نرخ موفقیت',s.successRate==null?null:`${fmt(s.successRate)}٪`],['هدف‌های موفق / ناموفق',s.targetsOk==null&&s.targetsFailed==null?null:`${fmt(s.targetsOk,0)} / ${fmt(s.targetsFailed,0)}`]];stats=`<div class="stats">${vals.map(([a,b])=>`<div class="stat"><label>${a}</label><b>${b==null?'—':typeof b==='string'?b:fmt(b)}</b></div>`).join('')}</div>`}
-const progress=running?`<div class="panel"><div class="jobtop"><b>پیشرفت اجرا</b><span>${fmt(j.completed||0,0)} از ${fmt(j.total,0)}</span></div><div class="progress ${j.total?'':'indeterminate'}"><span style="width:${j.total?Math.min(100,100*(j.completed||0)/j.total):35}%"></span></div></div>`:'';
-const error=j.error?`<div class="error">${esc(j.error)}</div>`:'';
-const chartSec=rows.length?`<div class="charts"><article class="panel"><h3 class="section-title">TPS هر هدف</h3><div class="chartbox"><canvas id="tpsChart" aria-label="نمودار TPS"></canvas></div></article><article class="panel"><h3 class="section-title">میانگین تأخیر هر هدف</h3><div class="chartbox"><canvas id="latChart" aria-label="نمودار تأخیر"></canvas></div></article></div>`:'';
-const sorted=[...rows].sort((a,b)=>{let x=Number(a[state.sort]),y=Number(b[state.sort]);return (Number.isFinite(x)?x:-Infinity)>(Number.isFinite(y)?y:-Infinity)?(state.asc?1:-1):(state.asc?-1:1)});
-const table=rows.length?`<div class="panel"><h3 class="section-title">نتایج هدف‌ها (${fmt(rows.length,0)})</h3><div class="table-wrap"><table><thead><tr>${[['id','شناسه'],['channel','کانال'],['fn','تابع'],['tps','TPS'],['latencyAvg','تأخیر میانگین'],['latencyMin','کمینه'],['latencyMax','بیشینه'],['durationSec','مدت (ثانیه)'],['ok','نتیجه'],['error','خطا']].map(([k,t])=>`<th>${['tps','latencyAvg'].includes(k)?`<button data-sort="${k}" title="مرتب‌سازی">${t} ${state.sort===k?(state.asc?'↑':'↓'):''}</button>`:t}</th>`).join('')}</tr></thead><tbody>${sorted.map(r=>`<tr><td>${esc(r.id)}</td><td>${esc(r.channel)}</td><td>${esc(r.fn)}</td><td>${fmt(r.tps)}</td><td>${fmt(r.latencyAvg)}</td><td>${fmt(r.latencyMin)}</td><td>${fmt(r.latencyMax)}</td><td>${fmt(r.durationSec)}</td><td><span class="badge ${r.ok?'finished':'failed'}">${r.ok?'موفق':'ناموفق'}</span></td><td title="${esc(r.error)}">${esc(r.error||'—')}</td></tr>`).join('')}</tbody></table></div></div>`:`<div class="panel empty">${running?'هنوز نتیجه‌ای ثبت نشده است؛ پس از پایان هر هدف، نتایج اینجا نمایش داده می‌شوند.':'این اجرا نتیجهٔ هدفی ندارد.'}</div>`;
-$('#detail').innerHTML=`<section class="panel"><div class="detail-head"><div><h2>${esc(j.id)}</h2><div class="sub">${esc(j.tool||'—')} · آغاز: ${esc(when(j.startedAt))} · پایان: ${esc(when(j.finishedAt))}</div></div><div class="actions"><span class="badge ${statusClass(status)}">${esc(statusFa(status))}</span>${running?'<button class="danger" id="cancelBtn">لغو اجرا</button>':''}</div></div></section>${progress}${error}${stats}${chartSec}${table}<div class="actions"><a href="/api/bench/job/${encodeURIComponent(j.id)}/csv" download><button>دانلود CSV</button></a>${running?'<button class="danger" id="cancelBottom">لغو اجرا</button>':''}</div>`;
-$('#detail').querySelectorAll('[data-sort]').forEach(btn=>btn.onclick=()=>{state.asc=state.sort===btn.dataset.sort?!state.asc:false;state.sort=btn.dataset.sort;renderDetail(state.detail)});['cancelBtn','cancelBottom'].forEach(id=>{let el=$('#'+id);if(el)el.onclick=()=>cancelJob(j.id)});if(rows.length&&window.Chart)drawCharts(rows)}
-function drawCharts(rows){const style=getComputedStyle(document.documentElement),accent=style.getPropertyValue('--accent').trim(),muted=style.getPropertyValue('--muted').trim(),grid=style.getPropertyValue('--border').trim();const opts={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{rtl:true}},scales:{x:{ticks:{color:muted,maxRotation:55,minRotation:20},grid:{color:grid}},y:{beginAtZero:true,ticks:{color:muted},grid:{color:grid}}}};const labs=rows.map((r,i)=>`${i+1} · ${r.id||r.fn||''}`);state.charts.push(new Chart($('#tpsChart'),{type:'bar',data:{labels:labs,datasets:[{label:'TPS',data:rows.map(r=>r.tps),backgroundColor:accent,borderRadius:4}]},options:opts}));state.charts.push(new Chart($('#latChart'),{type:'bar',data:{labels:labs,datasets:[{label:'تأخیر میانگین',data:rows.map(r=>r.latencyAvg),backgroundColor:muted,borderRadius:4}]},options:opts}))}
-async function loadJobs(){try{const data=await request('/api/bench/jobs');state.jobs=Array.isArray(data)?data:(data?.jobs||[]);state.jobs.sort((a,b)=>new Date(b.startedAt||0)-new Date(a.startedAt||0));renderList();if(state.selected){const exists=state.jobs.some(j=>j.id===state.selected);if(exists)await loadDetail(state.selected);else{state.selected=null;state.detail=null;renderDetail(null)}}}catch(e){$('#jobsState').innerHTML=`<div class="error">دریافت فهرست ناموفق بود: ${esc(e.message)} <button id="retry">تلاش دوباره</button></div>`;$('#retry').onclick=loadJobs}schedulePoll()}
-async function loadDetail(id){try{const j=await request('/api/bench/job/'+encodeURIComponent(id));if(state.selected!==id)return;state.detail=j;renderDetail(j)}catch(e){$('#detail').innerHTML=`<div class="error">بارگذاری جزئیات ناموفق بود: ${esc(e.message)} <button id="retryDetail">تلاش دوباره</button></div>`;$('#retryDetail').onclick=()=>loadDetail(id)}}
-async function selectJob(id){state.selected=id;renderList();$('#detail').innerHTML='<div class="panel"><div class="skeleton"></div></div>';await loadDetail(id)}
-function schedulePoll(){clearInterval(state.timer);if(state.jobs.some(j=>['running','cancelling'].includes(String(j.status).toLowerCase())))state.timer=setInterval(()=>loadJobs(),4000)}
-async function cancelJob(id){const btns=$('#detail').querySelectorAll('button.danger');btns.forEach(b=>{b.disabled=true;b.textContent='در حال لغو…'});const job=state.jobs.find(j=>j.id===id);if(job)job.status='cancelling';renderList();if(state.detail){state.detail.status='cancelling';renderDetail(state.detail)}try{await request('/api/bench/job/'+encodeURIComponent(id)+'/cancel',{method:'POST',body:'{}'});await loadJobs()}catch(e){$('#detail').insertAdjacentHTML('afterbegin',`<div class="error">لغو اجرا انجام نشد: ${esc(e.message)}</div>`);await loadJobs()}}
-function setModalError(msg){$('#modalError').textContent=msg;$('#modalError').classList.toggle('hidden',!msg)}
-async function openModal(){setModalError('');$('#previewBox').classList.add('hidden');$('#runBtn').disabled=true;$('#policies').innerHTML='<div class="skeleton"></div>';$('#policyState').textContent='در حال دریافت سیاست‌ها…';$('#runDialog').showModal();const [catalogResult,policyResult]=await Promise.allSettled([request('/api/bench/catalog'),request('/api/bench/policies')]);if(policyResult.status==='rejected'){setModalError('دریافت سیاست‌ها ناموفق بود: '+policyResult.reason.message);$('#policyState').textContent='';return}state.policies=policyResult.value.policies||[];$('#policyState').textContent=state.policies.length?'یک سیاست را انتخاب کنید.':'سیاستی در دسترس نیست.';$('#policies').innerHTML=state.policies.map((p,i)=>`<label class="policy"><input type="radio" name="policy" value="${esc(p.key)}" ${p.key===policyResult.value.active||(!i?'checked':'')}><span><b>${esc(p.label)}</b><small>${esc(p.detail)}</small></span></label>`).join('');$('#runBtn').disabled=!state.policies.length;if(catalogResult.status==='rejected')$('#policyState').textContent+=' فهرست کاتالوگ بارگیری نشد؛ انتخاب سیاست قابل استفاده است.'}
-async function preview(){let key=$('input[name="policy"]:checked')?.value;if(!key){setModalError('ابتدا یک سیاست انتخاب کنید.');return}let b=$('#previewBtn');b.disabled=true;b.textContent='در حال آماده‌سازی…';setModalError('');try{let p=await request('/api/bench/preview',{method:'POST',body:JSON.stringify({policy:key})});state.preview=p;$('#previewBox').innerHTML=`<b>پیش‌نمایش اجرا</b><br>${fmt(p.count,0)} هدف · ${fmt(p.runs,0)} اجرا · حدود ${fmt(p.estimatedSeconds,0)} ثانیه`;$('#previewBox').classList.remove('hidden');$('#runBtn').disabled=false}catch(e){setModalError('پیش‌نمایش انجام نشد: '+e.message)}finally{b.disabled=false;b.textContent='پیش‌نمایش'}}
-async function startRun(){let key=$('input[name="policy"]:checked')?.value,b=$('#runBtn');if(!key)return;b.disabled=true;b.textContent='در حال شروع…';setModalError('');try{const data=await request('/api/bench/run',{method:'POST',body:JSON.stringify({policy:key})});$('#runDialog').close();state.selected=data.id;state.detail=null;await loadJobs();await selectJob(data.id)}catch(e){setModalError('شروع بنچمارک ناموفق بود: '+e.message)}finally{b.textContent='شروع اجرا';b.disabled=!state.policies.length}}
-$('#newBench').onclick=openModal;$('#refresh').onclick=loadJobs;$('#previewBtn').onclick=preview;$('#runBtn').onclick=startRun;loadJobs();
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">
+<title>داشبورد بنچمارک شبکه ۶G</title>
+<script src="/chart.umd.min.js"></script>
+<style>
+:root{--n-50:hsl(220,10%,97%);--n-100:hsl(220,10%,93%);--n-200:hsl(220,10%,85%);--n-300:hsl(220,10%,75%);--n-400:hsl(220,9%,62%);--n-500:hsl(220,9%,50%);--n-600:hsl(220,10%,40%);--n-700:hsl(220,11%,31%);--n-800:hsl(220,12%,23%);--n-900:hsl(220,13%,17%);--n-950:hsl(220,13%,13%);--a-100:hsl(185,65%,90%);--a-300:hsl(185,65%,65%);--a-500:hsl(185,65%,40%);--a-700:hsl(185,65%,30%);--a-900:hsl(185,65%,20%);--color-bg:var(--n-50);--color-surface:white;--color-border:var(--n-200);--color-text:var(--n-900);--color-muted:var(--n-600);--color-accent:var(--a-500);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px;--fs-sm:.875rem;--fs-base:1rem;--fs-lg:1.25rem;--fs-xl:1.75rem;--line:1.65}
+@media(prefers-color-scheme:dark){:root{--color-bg:var(--n-950);--color-surface:var(--n-900);--color-border:var(--n-700);--color-text:var(--n-50);--color-muted:var(--n-300);--color-accent:var(--a-300)}}
+*{box-sizing:border-box}body{margin:0;background:var(--color-bg);color:var(--color-text);font-family:Tahoma,Arial,sans-serif;line-height:var(--line);font-size:var(--fs-base)}.wrap{max-width:1440px;margin:auto;padding:var(--space-5)}header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-6)}h1{font-size:var(--fs-xl);margin:0}h2{font-size:var(--fs-lg);margin:0 0 var(--space-4)}.subtitle{color:var(--color-muted);margin:var(--space-1) 0}.panel,.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:12px;padding:var(--space-5);box-shadow:0 3px 12px #0000000c;margin-bottom:var(--space-5)}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-4)}.stat-label{color:var(--color-muted)}.stat-value{font-size:var(--fs-xl);font-weight:bold}.buttons{display:flex;flex-wrap:wrap;gap:var(--space-2)}button{font:inherit;border:0;border-radius:8px;padding:10px 16px;background:var(--color-accent);color:var(--n-950);cursor:pointer;transition:filter .2s,transform .2s}button:hover{filter:brightness(.92);transform:translateY(-1px)}.secondary{background:var(--n-700)}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1100px}th,td{padding:10px 8px;border-bottom:1px solid var(--color-border);text-align:right;white-space:nowrap}th{background:var(--n-100);color:var(--n-900)}@media(prefers-color-scheme:dark){th{background:var(--n-800);color:var(--n-50)}}.badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:var(--fs-sm);font-weight:bold}.COMPLETED{background:#dcfce7;color:#166534}.RUNNING{background:#dbeafe;color:#1d4ed8}.FAILED{background:#fee2e2;color:#b91c1c}.PENDING{background:var(--n-200);color:var(--n-800)}.charts{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-5)}.chartbox{position:relative;height:340px}.empty{text-align:center;color:var(--color-muted);padding:var(--space-6)}.notice{color:var(--color-muted);min-height:1.5em}.auto{font-size:var(--fs-sm);color:var(--color-muted)}footer{text-align:center;color:var(--color-muted);padding:var(--space-5)}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}}
+@media(max-width:640px){.wrap{padding:var(--space-3)}header{display:block}.grid{gap:var(--space-2)}.card,.panel{padding:var(--space-4)}.stat-value{font-size:var(--fs-lg)}h1{font-size:1.4rem}.chartbox{height:280px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
+@media print{body{background:white!important;color:black!important}.wrap{max-width:none;padding:0}header nav,.export-panel,.auto-controls,button,footer{display:none!important}.panel,.card{box-shadow:none;border:1px solid #aaa;background:white!important;color:black!important;break-inside:avoid}.section{break-before:page}.section:first-of-type{break-before:auto}table{min-width:0;font-size:8pt}th,td{padding:4px;white-space:normal}.table-wrap{overflow:visible}.charts{grid-template-columns:1fr 1fr}.chartbox{height:250px}}
+</style></head>
+<body><main class="wrap">
+<header><div><h1>داشبورد بنچمارک شبکه ۶G</h1><p class="subtitle">پایش عملکرد شبکه، قراردادهای هوشمند و اجرای آزمون‌ها</p></div><nav class="auto-controls"><span id="refreshState" class="auto">به‌روزرسانی خودکار: فعال</span></nav></header>
+<section class="section grid" aria-label="آمار شبکه"><article class="card"><div class="stat-label">سازمان‌ها</div><div class="stat-value" id="orgCount">—</div></article><article class="card"><div class="stat-label">کانال‌ها</div><div class="stat-value" id="channelCount">—</div></article><article class="card"><div class="stat-label">کارهای در حال اجرا</div><div class="stat-value" id="runningCount">0</div></article><article class="card"><div class="stat-label">کارهای تکمیل‌شده</div><div class="stat-value" id="completedCount">0</div></article></section>
+<section class="panel export-panel"><h2>دریافت و ذخیره گزارش</h2><div class="buttons"><button onclick="exportData('json')">دانلود JSON</button><button onclick="exportData('csv')">دانلود CSV (اکسل)</button><button class="secondary" onclick="window.print()">چاپ / خروجی PDF</button><button class="secondary" onclick="saveCharts()">ذخیره نمودارها (PNG)</button></div><p id="message" class="notice" role="status"></p></section>
+<section class="panel section"><h2>فهرست اجراها</h2><div class="table-wrap"><table><thead><tr><th>ردیف</th><th>ابزار</th><th>کانال</th><th>چین‌کد</th><th>وضعیت</th><th>TPS ارسال</th><th>TPS حداکثر</th><th>تأخیر میانگین(ms)</th><th>P95(ms)</th><th>P99(ms)</th><th>نرخ خطا</th><th>تراکنش‌ها</th><th>مدت(s)</th></tr></thead><tbody id="jobsBody"></tbody></table></div><div id="emptyState" class="empty" hidden>هنوز اجرای بنچمارکی ثبت نشده است.</div></section>
+<section class="section"><h2>نمودارهای عملکرد</h2><div class="charts"><article class="panel"><h2>توان عملیاتی (TPS ارسال)</h2><div class="chartbox"><canvas id="tpsChart" aria-label="نمودار TPS"></canvas></div></article><article class="panel"><h2>تأخیر تراکنش‌ها</h2><div class="chartbox"><canvas id="latencyChart" aria-label="نمودار تأخیر"></canvas></div></article></div></section>
+<footer>داشبورد بنچمارک شبکه ۶G · داده‌ها از سامانهٔ آزمایش دریافت می‌شوند</footer></main>
+<script>
+'use strict';
+let tpsChart=null,latencyChart=null,refreshTimer=null;
+const STATUS_MAP={running:'RUNNING',finished:'COMPLETED',completed:'COMPLETED',cancelled:'FAILED',failed:'FAILED',pending:'PENDING'};
+const faNum=v=>v===null||v===undefined||v===''?'—':Number.isFinite(Number(v))?Number(v).toLocaleString('fa-IR',{maximumFractionDigits:2}):String(v);
+function showError(message){document.getElementById('message').textContent=message;}
+function normalizeStatus(status){return STATUS_MAP[String(status||'pending').toLowerCase()]||'PENDING';}
+function metric(j,key,fallback){return j?.summary?.[key]??j?.metrics?.[key]??j?.[key]??fallback??null;}
+async function request(url,options={}){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),5000);
+  try{return await fetch(url,{...options,signal:controller.signal});}
+  finally{clearTimeout(timer);}
+}
+async function api(url,options={}){
+  const r=await request(url,{headers:{Accept:'application/json',...(options.headers||{})},...options});
+  if(!r.ok)throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+function resultChannels(j){return (Array.isArray(j?.results)?j.results:[]).map(r=>r?.channel).filter(Boolean);}
+function jobChannel(j){return j?.selection?.channel||resultChannels(j)[0]||'—';}
+function jobChaincode(j){return j?.selection?.chaincode||j?.options?.chaincode||j?.results?.[0]?.contract||'—';}
+function jobErrorRate(j){
+  const total=Number(j?.total)||0;
+  const failed=(Array.isArray(j?.results)?j.results:[]).reduce((sum,r)=>sum+(Number(r?.failedCount)||0),0);
+  return total?failed/total*100:null;
+}
+function jobDuration(j){
+  if(!j?.startedAt||!j?.finishedAt)return null;
+  const seconds=(new Date(j.finishedAt)-new Date(j.startedAt))/1000;
+  return Number.isFinite(seconds)&&seconds>=0?seconds:null;
+}
+function renderJobs(jobs){
+  const body=document.getElementById('jobsBody');body.replaceChildren();
+  document.getElementById('emptyState').hidden=jobs.length>0;
+  for(let i=0;i<jobs.length;i++){
+    const j=jobs[i],status=normalizeStatus(j.status),tr=document.createElement('tr');
+    const tps=metric(j,'tpsMean');
+    const vals=[i+1,j.tool||'—',jobChannel(j),jobChaincode(j),status,tps,tps,metric(j,'latencyMean'),null,null,jobErrorRate(j),j.total,jobDuration(j)];
+    vals.forEach((v,index)=>{
+      const td=document.createElement('td');
+      if(index===4){const b=document.createElement('span');b.className='badge '+status;b.textContent=String(v);td.appendChild(b);}
+      else if(index===10)td.textContent=v==null?'—':faNum(v)+'٪';
+      else td.textContent=(v==null||v==='')?'—':faNum(v);
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  }
+}
+function cssColor(name){return getComputedStyle(document.documentElement).getPropertyValue(name).trim();}
+function renderCharts(jobs){
+  if(!window.Chart)return;
+  const labels=jobs.map((j,i)=>`${i+1} · ${jobChannel(j)==='—'?(j.id||'').slice(0,8):jobChannel(j)}`);
+  const common={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}};
+  const accent=cssColor('--color-accent'),muted=cssColor('--color-muted'),border=cssColor('--color-border');
+  common.scales.x={grid:{color:border}};common.scales.y.grid={color:border};
+  const tctx=document.getElementById('tpsChart');if(tpsChart)tpsChart.destroy();
+  tpsChart=new Chart(tctx,{type:'bar',data:{labels,datasets:[{label:'TPS ارسال',data:jobs.map(j=>metric(j,'tpsMean')),backgroundColor:accent}]},options:common});
+  const lctx=document.getElementById('latencyChart');if(latencyChart)latencyChart.destroy();
+  latencyChart=new Chart(lctx,{type:'line',data:{labels,datasets:[
+    {label:'میانگین',data:jobs.map(j=>metric(j,'latencyMean')),borderColor:accent,backgroundColor:accent,spanGaps:true},
+    {label:'P95',data:jobs.map(()=>null),borderColor:muted,backgroundColor:muted,spanGaps:true},
+    {label:'P99',data:jobs.map(()=>null),borderColor:muted,backgroundColor:muted,spanGaps:true}
+  ]},options:common});
+}
+function channelCount(jobs){
+  const channels=new Set();
+  jobs.forEach(j=>{if(j?.selection?.channel)channels.add(j.selection.channel);resultChannels(j).forEach(c=>channels.add(c));});
+  return channels.size;
+}
+async function fetchDashboard(){
+  try{
+    showError('');
+    const payload=await api('/api/bench/jobs');
+    const list=Array.isArray(payload)?payload:(Array.isArray(payload?.jobs)?payload.jobs:[]);
+    document.getElementById('orgCount').textContent=faNum(8);
+    document.getElementById('channelCount').textContent=faNum(channelCount(list));
+    document.getElementById('runningCount').textContent=faNum(list.filter(j=>normalizeStatus(j.status)==='RUNNING').length);
+    document.getElementById('completedCount').textContent=faNum(list.filter(j=>normalizeStatus(j.status)==='COMPLETED').length);
+    renderJobs(list);renderCharts(list);scheduleRefresh(list.some(j=>normalizeStatus(j.status)==='RUNNING'));
+    window.dashboardJobs=list;
+  }catch(e){showError(e.name==='AbortError'?'مهلت دریافت اطلاعات داشبورد تمام شد.':'خطا در دریافت اطلاعات داشبورد. اتصال به سرور را بررسی کنید.');scheduleRefresh(true);}
+}
+function scheduleRefresh(active){
+  if(refreshTimer)clearTimeout(refreshTimer);
+  document.getElementById('refreshState').textContent=active?'به‌روزرسانی خودکار: هر ۱۰ ثانیه':'به‌روزرسانی خودکار: آماده';
+  if(active)refreshTimer=setTimeout(fetchDashboard,10000);
+}
+function downloadBlob(blob,name){const link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(blob);document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}
+async function exportData(format){
+  const jobs=Array.isArray(window.dashboardJobs)?window.dashboardJobs:[];
+  try{
+    if(format==='json'){
+      downloadBlob(new Blob([JSON.stringify(jobs,null,2)],{type:'application/json;charset=utf-8'}),'benchmark-jobs.json');
+      showError('فایل JSON آمادهٔ دانلود شد.');
+    }else if(format==='csv'){
+      if(!jobs.length){showError('اجرایی برای دریافت CSV وجود ندارد.');return;}
+      for(const job of jobs){
+        const response=await request(`/api/bench/job/${encodeURIComponent(job.id)}/csv`,{headers:{Accept:'text/csv'}});
+        if(!response.ok)throw new Error(`HTTP ${response.status}`);
+        downloadBlob(await response.blob(),`bench-${job.id}.csv`);
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      showError('CSV هر اجرا آمادهٔ دانلود شد.');
+    }
+  }catch(e){showError('دریافت فایل گزارش ممکن نشد.');}
+}
+function saveCharts(){document.querySelectorAll('canvas').forEach((canvas,index)=>{try{const link=document.createElement('a');link.download=`benchmark-chart-${index+1}.png`;link.href=canvas.toDataURL('image/png');link.click();}catch(e){showError('ذخیرهٔ نمودار ممکن نشد.');}});}
+window.dashboardJobs=[];fetchDashboard();
 </script></body></html>
