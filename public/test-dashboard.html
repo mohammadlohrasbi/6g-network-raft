@@ -110,12 +110,12 @@ let tpsChart, latencyChart, refreshTimer;
 let currentJobs = [];
 
 const STATUS_MAP = {
-  running: 'RUNNING',
-  finished: 'COMPLETED',
+  running:   'RUNNING',
+  finished:  'COMPLETED',
   cancelled: 'CANCELLED',
-  canceled: 'CANCELLED',
-  failed: 'FAILED',
-  pending: 'PENDING'
+  canceled:  'CANCELLED',
+  failed:    'FAILED',
+  pending:   'PENDING'
 };
 
 function normalizeStatus(s) {
@@ -180,13 +180,13 @@ function renderJobs(jobs) {
     return;
   }
   tbody.innerHTML = jobs.map((j, i) => {
-    const ns = normalizeStatus(j.status);
-    const tpsMean  = j.summary?.tpsMean;
-    const tpsMax   = j.summary?.tpsMax;
-    const latMean  = j.summary?.latencyMean;
-    const p95      = j.summary?.latencyP95 ?? j.results?.[0]?.latencyP95;
-    const p99      = j.summary?.latencyP99 ?? j.results?.[0]?.latencyP99;
-    const txCount  = j.completed ?? j.total;
+    const ns      = normalizeStatus(j.status);
+    const tpsMean = j.summary?.tpsMean;
+    const tpsMax  = j.summary?.tpsMax;
+    const latMean = j.summary?.latencyMean;
+    const p95     = j.summary?.latencyP95 ?? j.results?.[0]?.latencyP95;
+    const p99     = j.summary?.latencyP99 ?? j.results?.[0]?.latencyP99;
+    const txCount = j.completed ?? j.total;
     return `<tr>
       <td>${i + 1}</td>
       <td>${j.tool || '—'}</td>
@@ -207,11 +207,11 @@ function renderJobs(jobs) {
 
 function renderCharts(jobs) {
   if (!window.Chart) return;
-  const labels   = jobs.map((j, i) => `#${i + 1} ${j.tool || ''}`);
-  const tpsData  = jobs.map(j => j.summary?.tpsMean  ?? 0);
-  const latData  = jobs.map(j => j.summary?.latencyMean ?? 0);
-  const p95Data  = jobs.map(j => j.summary?.latencyP95 ?? j.results?.[0]?.latencyP95 ?? 0);
-  const p99Data  = jobs.map(j => j.summary?.latencyP99 ?? j.results?.[0]?.latencyP99 ?? 0);
+  const labels  = jobs.map((j, i) => `#${i + 1} ${j.tool || ''}`);
+  const tpsData = jobs.map(j => j.summary?.tpsMean ?? 0);
+  const latData = jobs.map(j => j.summary?.latencyMean ?? 0);
+  const p95Data = jobs.map(j => j.summary?.latencyP95 ?? j.results?.[0]?.latencyP95 ?? 0);
+  const p99Data = jobs.map(j => j.summary?.latencyP99 ?? j.results?.[0]?.latencyP99 ?? 0);
 
   const C1 = 'oklch(52% .18 250)';
   const C2 = 'oklch(55% .16 160)';
@@ -267,18 +267,17 @@ async function fetchDashboard() {
 
     const running   = jobs.filter(j => normalizeStatus(j.status) === 'RUNNING').length;
     const completed = jobs.filter(j => normalizeStatus(j.status) === 'COMPLETED').length;
-
-    const channels = new Set(jobs.map(deriveChannel).filter(c => c !== '—'));
-    const orgCount =
+    const channels  = new Set(jobs.map(deriveChannel).filter(c => c !== '—'));
+    const orgCount  =
       catalog?.organizations?.length ??
       catalog?.orgs?.length ??
       catalog?.members?.length ??
       '—';
 
-    document.getElementById('orgCount').textContent      = orgCount === '—' ? '—' : faNum(orgCount);
-    document.getElementById('channelCount').textContent  = faNum(channels.size);
-    document.getElementById('runningCount').textContent  = faNum(running);
-    document.getElementById('completedCount').textContent= faNum(completed);
+    document.getElementById('orgCount').textContent       = orgCount === '—' ? '—' : faNum(orgCount);
+    document.getElementById('channelCount').textContent   = faNum(channels.size);
+    document.getElementById('runningCount').textContent   = faNum(running);
+    document.getElementById('completedCount').textContent = faNum(completed);
 
     renderJobs(jobs);
     renderCharts(jobs);
