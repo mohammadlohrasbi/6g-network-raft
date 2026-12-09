@@ -172,7 +172,24 @@ for ch in "${CHANNELS[@]}"; do
   done
   if grep -Fq "\"${ch}:" ./seed-network.sh; then
     if (( fresh )); then SEED=42 ANTENNAS=8 GRID=10000 bash ./seed-network.sh "$ch"; fi
-    VERIFY_ONLY=1 bash ./seed-network.sh "$ch"
+    # SeedNetwork can return before the peer has committed the block.
+    for cc in ${CHANNEL_CONTRACTS[$ch]}; do
+      grep -Fq "\"${ch}:${cc}\"" ./seed-network.sh || continue
+      ready=0
+      for attempt in {1..12}; do
+        if layout=$(peer_cli 1 chaincode query -C "$ch" -n "$cc" -c '{"Args":["NetworkStatus"]}') &&
+           jq -e 'type=="array" and length==8 and all(.[]; .antennaID != null)' <<< "$layout" >/dev/null; then
+          ready=1
+          break
+        fi
+        sleep 5
+      done
+      if (( ! ready )); then
+        echo "LAYOUT UNVERIFIED $ch $cc"
+        printf '%s\n' "${layout:-empty response}"
+        exit 1
+      fi
+    done
   fi
   for cc in ${CHANNEL_CONTRACTS[$ch]}; do
     echo "READ $ch $cc"
@@ -190,6 +207,8 @@ CHECK_NETWORK
 
 ## ۶. آزمون نوشتن از وب و دریافت فایل نتایج
 
+پیش از زدن Start در وب، خط نهایی `PASS_FULL_READ` را در لاگ همین اجرا تأیید کن. پیش‌نمایش اهداف را از کاتالوگ می‌سازد و حتی با دو کانال فعال هم می‌تواند ۸۹ هدف نشان بدهد.
+
 در **Benchmark** دامنهٔ کل شبکه (`All`)، ابزار `Caliper`، سیاست `any`، سازمان ۱، یک worker و یک هدف هم‌زمان را انتخاب کن. عملیات بازار و فاز خواندن را خاموش بگذار. برای این دور ۱۰ تراکنش، نرخ هدف ۵ TPS و یک تکرار انتخاب کن. در پیش‌نمایش انتظار ۸۹ هدف داریم. اجرای هم‌زمان ابزار روی چند هدف در سرور ۴ GB می‌تواند نتیجه را تحت تأثیر فشار حافظه قرار دهد.
 
 می‌توانی اجرا را از وب شروع کنی و شناسه را یادداشت کنی، یا از API زیر استفاده کنی. هر دو مسیر یک job می‌سازند؛ فقط یکی را اجرا کن. برای ثبت فهرست مورد انتظار، حتی هنگام اجرای وب، ساخت فایل تنظیمات و پیش‌نمایش زیر مفید است.
@@ -206,9 +225,12 @@ jq '{count,runs,txPerTarget}' "$evidence/preview.json"
 **شروع از ترمینال** (اگر از وب Start زده‌ای، این بلوک را رد کن):
 
 ```bash
-if jq -e '.count==89 and .runs==89' "$evidence/preview.json" >/dev/null; then
+if grep -Fxq 'PASS_FULL_READ channels=20 peers_per_channel=8 reads=90' "$evidence/deploy-read.log" &&
+   jq -e '.count==89 and .runs==89'  "$evidence/preview.json" >/dev/null; then
   curl -sS --fail-with-body -H 'Content-Type: application/json' --data-binary @"$evidence/request.json" "$api/run" | tee "$evidence/start.json"
   job=$(jq -er .id "$evidence/start.json")
+else
+  echo "STOP: full read coverage or preview count missing"
 fi
 ```
 
