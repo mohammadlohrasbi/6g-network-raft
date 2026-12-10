@@ -5,18 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>6G Fabric Console</title>
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="console.css">
 </head>
 <body>
 
-<header class="topbar">
-  <a class="wordmark" dir="ltr" href="index.html"><span class="glyph">⬡</span> 6G Fabric <span class="sub">Console</span></a>
-  <nav dir="rtl" lang="fa" class="nav" aria-label="ناوبری اصلی">
-    <a href="index.html" aria-current="page">نمای کلی</a><a href="network-ops.html">استقرار و آزمون</a>
-    <a href="research.html">آزمایشگاه پژوهش</a><a href="dashboard.html">دفترکل</a><a href="explorer.html">کاوشگر بلوک</a>
-    <a href="test.html">بنچمارک</a><a href="scenario.html">شبیه‌سازی</a>
-  </nav>
-  <div class="health"><span class="dot" id="healthDot"></span><span id="healthText">در حال بررسی</span></div>
-</header>
+<header class="console-rail" lang="fa" dir="rtl"><a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"><b></b><b></b><b></b></span><strong dir="ltr">Fabric <small>6G</small></strong></a><nav class="workspace-nav" aria-label="بخش‌های پروژه"><a href="index.html" aria-current="page"><i aria-hidden="true" class="ni overview"></i>نمای کلی</a><a href="network-ops.html"><i aria-hidden="true" class="ni ops"></i>مرکز عملیات</a><a href="research.html"><i aria-hidden="true" class="ni lab"></i>آزمایشگاه پژوهش</a><a href="dashboard.html"><i aria-hidden="true" class="ni ledger"></i>دفترکل</a><a href="explorer.html"><i aria-hidden="true" class="ni blocks"></i>کاوشگر بلوک</a><a href="test.html"><i aria-hidden="true" class="ni bench"></i>بنچمارک</a><a href="scenario.html"><i aria-hidden="true" class="ni radio"></i>شبیه‌سازی سلولی</a></nav><div class="health"><span class="dot" id="healthDot"></span><span id="healthText">در حال بررسی</span></div></header>
 
 <main class="shell">
 
@@ -24,7 +17,7 @@
     <div>
       <div class="eyebrow">Hyperledger Fabric / 6G</div>
       <h1>داشبورد شبکهٔ سلولی <em>۶G</em></h1>
-      <p>کانال‌ها، قراردادها و نتایج شبیه‌سازی شبکه را از یک‌جا بررسی کن.</p><a class="btn primary" href="network-ops.html">ورود به مرکز عملیات</a>
+      <p>کانال‌ها، قراردادها و نتایج شبیه‌سازی شبکه را از یک‌جا بررسی کن.</p><div class="home-actions"><a class="btn primary" href="network-ops.html">ورود به مرکز عملیات</a><a class="btn" href="research.html">آزمایشگاه پژوهش</a></div>
       <div class="hero-stats">
         <div class="hero-stat"><div class="n" id="statOrgs">—</div><div class="l">سازمان</div></div>
         <div class="hero-stat"><div class="n" id="statChannels">—</div><div class="l">کانال</div></div>
@@ -37,7 +30,7 @@
       <canvas></canvas>
       <svg xmlns="http://www.w3.org/2000/svg"></svg>
       <div class="empty-state" id="heroEmpty">
-        <div style="font-size:26px;opacity:.5">⬡</div>
+        <img class="home-terrain" src="assets/fabric-terrain.webp" alt="">
         <div>برای نمایش نقشه، یک شبیه‌سازی اجرا کن.</div>
         <a class="btn small" href="scenario.html">شروع شبیه‌سازی</a>
       </div>

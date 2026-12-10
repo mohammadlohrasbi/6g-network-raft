@@ -4,22 +4,16 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>استقرار و آزمون شبکه | 6G Fabric</title>
   <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="console.css">
 </head>
 <body class="ops">
-<header class="topbar">
-  <a class="wordmark" href="index.html" dir="ltr"><span class="glyph">⬡</span> 6G Fabric</a>
-  <nav class="nav" aria-label="ناوبری اصلی">
-    <a href="index.html">نمای کلی</a><a href="network-ops.html" aria-current="page">استقرار و آزمون</a>
-    <a href="research.html">آزمایشگاه پژوهش</a><a href="dashboard.html">دفترکل</a><a href="explorer.html">کاوشگر بلوک</a>
-    <a href="test.html">بنچمارک</a><a href="scenario.html">شبیه‌سازی</a>
-  </nav>
-</header>
+<header class="console-rail" lang="fa" dir="rtl"><a class="brand" href="index.html"><span class="brand-icon" aria-hidden="true"><b></b><b></b><b></b></span><strong dir="ltr">Fabric <small>6G</small></strong></a><nav class="workspace-nav" aria-label="بخش‌های پروژه"><a href="index.html"><i aria-hidden="true" class="ni overview"></i>نمای کلی</a><a href="network-ops.html" aria-current="page"><i aria-hidden="true" class="ni ops"></i>مرکز عملیات</a><a href="research.html"><i aria-hidden="true" class="ni lab"></i>آزمایشگاه پژوهش</a><a href="dashboard.html"><i aria-hidden="true" class="ni ledger"></i>دفترکل</a><a href="explorer.html"><i aria-hidden="true" class="ni blocks"></i>کاوشگر بلوک</a><a href="test.html"><i aria-hidden="true" class="ni bench"></i>بنچمارک</a><a href="scenario.html"><i aria-hidden="true" class="ni radio"></i>شبیه‌سازی سلولی</a></nav></header>
 <main class="shell">
-  <section class="ops-hero">
+  <section class="ops-hero model-banner">
     <div class="hero-copy"><span class="protocol" dir="ltr">Hyperledger Fabric / Raft</span>
-      <h1>مرکز عملیات شبکه</h1><p>استقرار قراردادها، پایش پیشرفت و دریافت گزارش آزمون‌های شبکهٔ سلولی ۶G</p>
+      <h1>مرکز عملیات شبکه</h1><p>استقرار قراردادها، پایش پیشرفت و دریافت گزارش آزمون‌های شبکهٔ سلولی ۶G</p><a class="banner-link" href="research.html">ورود به آزمایشگاه پژوهش <span aria-hidden="true">←</span></a>
     </div>
-    <figure class="radio-figure"><canvas id="radioPlan" aria-hidden="true"></canvas><figcaption>نمای شماتیک شبکه</figcaption></figure>
+    <figure class="terrain"><img src="assets/fabric-terrain.webp" alt="مدل شماتیک هشت ایستگاه شبکه روی یک سطح توپوگرافی"><figcaption>نمای شماتیک هشت سازمان</figcaption></figure>
   </section>
   <dl class="scope-strip" aria-label="دامنهٔ آزمون">
     <div><dt>سازمان</dt><dd>۸</dd></div><div><dt>کانال</dt><dd>۲۰</dd></div>
@@ -28,7 +22,7 @@
   <p id="error" role="alert"></p>
   <div class="ops-grid">
     <section class="workflow">
-      <header><span class="tile-icon" aria-hidden="true">≋</span><h2>استقرار و آزمون خواندن</h2></header>
+      <header><span class="tile-icon" aria-hidden="true"><i class="ni ledger" aria-hidden="true"></i></span><h2>استقرار و آزمون خواندن</h2></header>
       <p>عضویت peerها و نصب قراردادها را بررسی کن و خواندن از هر کانال را بسنج.</p>
       <div class="progress-row"><label for="progress">پیشرفت خواندن</label><span id="state" role="status">در انتظار پاسخ سرور</span></div>
       <progress id="progress" max="90" value="0"></progress>
@@ -37,7 +31,7 @@
       <pre id="log" dir="ltr" hidden></pre>
     </section>
     <section class="workflow write">
-      <header><span class="tile-icon" aria-hidden="true">↗</span><h2>آزمون نوشتن</h2></header>
+      <header><span class="tile-icon" aria-hidden="true"><i class="ni bench" aria-hidden="true"></i></span><h2>آزمون نوشتن</h2></header>
       <p>پس از تکمیل خواندن، تراکنش‌های نوشتنی کل شبکه را با Caliper اجرا کن.</p>
       <dl class="parameters"><div><dt>تراکنش برای هر هدف</dt><dd>۱۰</dd></div><div><dt>نرخ هدف</dt><dd dir="ltr">5 TPS</dd></div><div><dt>Worker</dt><dd>۱</dd></div></dl>
       <div class="ops-actions"><button class="btn" id="writes" disabled>اجرای آزمون نوشتن</button><span id="job" role="status"></span></div>
@@ -46,5 +40,5 @@
   </div>
   <details id="archive"><summary>نتایج اجراهای قبلی</summary><ul id="history"></ul></details>
 </main>
-<script src="radio-plan.js"></script><script src="network-ops.js"></script>
+<script src="network-ops.js"></script>
 </body></html>

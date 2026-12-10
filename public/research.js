@@ -43,8 +43,43 @@ function contracts(){
 }
 const fmt = x => Number.isFinite(x) ? x.toLocaleString('fa-IR',{maximumFractionDigits:2}) : '—';
 const mean = values => values.length ? values.reduce((s,v)=>s+v,0)/values.length : null;
+let displayedRun;
+function drawComparison() {
+  const run=displayedRun;
+  if(!run)return;
+  const [channel,contract]=JSON.parse(field('chartTarget').value);
+  const metric=field('chartMetric').value;
+  const series=run.conditions.map((c,level)=>{
+    const observed=run.rows.filter(r=>r.level===level && (r.channel||run.channel)===channel &&
+      (r.contract||run.contract)===contract && r.ok && r.committed===run.txNumber && Number.isFinite(r[metric]));
+    return {label:[c.tool,c.tps+' TPS',c.tool==='caliper'?'W'+c.workers:'',c.width?'×'+c.width:''].filter(Boolean).join(' · '),
+      value:mean(observed.map(r=>r[metric])), n:observed.length};
+  });
+  const max=Math.max(0,...series.map(v=>v.value||0));
+  field('comparisonBars').replaceChildren(...series.map(v=>{
+    const line=document.createElement('div'),label=document.createElement('bdi'),track=document.createElement('span'),
+      bar=document.createElement('i'),value=document.createElement('bdi');
+    label.dir='ltr';label.textContent=v.label;
+    value.textContent=v.value==null?'بدون داده':fmt(v.value)+' (n='+v.n+')';
+    bar.style.width=(max>0 && v.value!=null?100*v.value/max:0)+'%';
+    track.append(bar);line.append(label,track,value);return line;
+  }));
+}
+field('chartTarget').onchange=drawComparison;
+field('chartMetric').onchange=drawComparison;
+function updateComparison(run) {
+  displayedRun=run;
+  field('comparison').hidden=!run?.rows.length;
+  if(!run?.rows.length)return;
+  const targets=run.targets||[{channel:run.channel,contract:run.contract}];
+  const picker=field('chartTarget'),before=picker.value;
+  picker.replaceChildren(...targets.map(t=>new Option(t.channel+' / '+t.contract,JSON.stringify([t.channel,t.contract]))));
+  if([...picker.options].some(o=>o.value===before))picker.value=before;
+  drawComparison();
+}
 let summaryUrl;
 function render(run) {
+  updateComparison(run);
   if(summaryUrl) URL.revokeObjectURL(summaryUrl);
   field('summary').hidden=!run;
   field('status').textContent=run ? [labels[run.status],run.rows.length+' / '+(run.targets?.length||1)*run.conditions.length*run.repeat,run.current?.batch?.map(t=>t.contract).join(' + '),run.error].filter(Boolean).join(' · ') : 'هنوز آزمایشی ثبت نشده است.';
