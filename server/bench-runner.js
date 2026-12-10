@@ -924,6 +924,11 @@ async function runOneTarget(job, target, rep, runner) {
         fn: target.fn,
         repeat: rep,
         ok: !!outcome.ok,
+        reported: {
+          committed: Number.isFinite(m.successCount) ? m.successCount : null,
+          rejected: tool === 'caliper' && Number.isFinite(m.failedCount) ? m.failedCount : null,
+          throughput: Number.isFinite(m.tps) ? m.tps : null,
+        },
         exitCode: outcome.exitCode ?? null,
         tps: Number.isFinite(m.tps) ? m.tps : 0,
         latencyAvg: Number.isFinite(m.latencyAvg) ? m.latencyAvg : 0,

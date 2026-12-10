@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>آزمایشگاه پژوهش | 6G Fabric</title><link rel="stylesheet" href="styles.css"></head>
+<body class="ops"><header class="topbar"><a class="wordmark" dir="ltr" href="index.html">6G Fabric</a><nav class="nav"><a href="index.html">نمای کلی</a><a href="network-ops.html">استقرار و آزمون</a><a href="research.html" aria-current="page">آزمایشگاه پژوهش</a><a href="test.html">بنچمارک سفارشی</a><a href="scenario.html">شبیه‌سازی سلولی</a></nav></header>
+<main class="shell">
+<div class="page-head"><h1>آزمایشگاه پژوهش</h1><p>اثر بار یا تعداد کلاینت‌ها را روی یک قرارداد بسنج. پیش از شروع، پوشش خواندن و نوشتن قرارداد را در مرکز عملیات بررسی کن. آزمون روی دفترکل تراکنش ثبت می‌کند.</p></div>
+<form class="panel" id="experiment"><h2>طراحی آزمایش</h2>
+<div class="grid cols-3">
+<label class="field">آزمایش<select id="profile"><option value="load">منحنی بار و تأخیر</option><option value="workers">اثر تعداد worker</option><option value="tools">مقایسهٔ Caliper و Tape</option><option value="blocks">اندازه و تعداد بلوک‌ها</option></select></label>
+<label class="field">کانال<select id="channel" required></select></label><label class="field">قرارداد<select id="contract" required></select></label>
+<label class="field">تکرار هر شرایط<input id="repeat" type="number" min="1" max="10" value="3" required></label>
+<label class="field">تراکنش هر اجرا<input id="tx" type="number" min="10" max="2000" value="100" required></label></div>
+<p id="plan"></p><button class="btn primary" id="startResearch" disabled>شروع آزمایش</button></form>
+<p id="error" role="alert"></p>
+<section class="panel"><h2>اجراها و نتایج</h2><label class="field">انتخاب اجرا<select id="historyRuns"></select></label><p role="status" id="status"></p>
+<div class="ops-actions"><button class="btn" id="stop" hidden>توقف پس از نمونهٔ جاری</button><a class="btn" id="csv" hidden>دانلود CSV نمونه‌ها</a><a class="btn" id="summary" download="research-summary.csv" hidden>CSV خلاصهٔ آماری</a><a class="btn" id="json" hidden>دانلود JSON تنظیمات و انتهای لاگ ابزار</a></div>
+<div style="overflow:auto"><table><caption>خلاصهٔ شرایط آزمون</caption><thead><tr><th>ابزار</th><th>نرخ هدف</th><th>Worker</th><th>نمونهٔ کامل / اجراشده</th><th>میانگین TPS</th><th>انحراف معیار نمونه‌ای TPS</th><th>میانگین تأخیر (ms)</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<p>میانگین‌ها فقط از نمونه‌های موفق با شمار ثبت کامل محاسبه می‌شوند؛ همهٔ تلاش‌ها در CSV می‌آیند. تأخیر، میانگینِ مقادیر گزارش‌شدهٔ هر دور است. خانهٔ خالی یعنی ابزار آن سنجه را گزارش نکرده است. شمار ردشدگی Tape از روی شمار ثبت استنتاج نمی‌شود.</p>
+<p>CPU میانگین کل میزبان در بازهٔ اجرای ابزار است. کمترین حافظهٔ آزاد میزبان از نمونه‌برداری تقریباً نیم‌ثانیه‌ای به‌دست می‌آید. بارهای دیگر سرور و وضعیت اولیهٔ دفترکل را هنگام مقایسه ثبت کن. این اعداد کارایی لایهٔ Fabric را می‌سنجند.</p>
+</main><script src="research.js"></script></body></html>

@@ -50,6 +50,9 @@ router.use((req, res, next) => {
   }
   next();
 });
+const research = require('./research');
+router.use('/research', (req,res,next) => active && req.method==='POST'
+  ? res.status(409).json({error:'ابتدا استقرار شبکه را تکمیل کن.'}) : next(), research);
 router.get('/state', (req, res) => {
   const s = state();
   if (s.id) {
@@ -74,7 +77,7 @@ router.get('/history', (req,res) => {
   res.json(rows.sort((a,b)=>b.started.localeCompare(a.started)));
 });
 router.post('/start', (req,res) => {
-  if (active || runner.listJobs().some(j => j.status === 'running')) return res.status(409).json({error:'An operation is running.'});
+  if (active || research.busy() || runner.listJobs().some(j => j.status === 'running')) return res.status(409).json({error:'An operation is running.'});
   const s = {id:randomUUID(),status:'running',started:new Date().toISOString()};
   const run = path.join(dir,s.id);
   fs.mkdirSync(run,{recursive:true,mode:0o700});
@@ -102,7 +105,7 @@ router.post('/pause', (req,res) => {
 });
 router.post('/writes', (req,res) => {
   const s=state();
-  if(s.status!=='ready' || runner.listJobs().some(j=>j.status==='running'))
+  if(s.status!=='ready' || research.busy() || runner.listJobs().some(j=>j.status==='running'))
     return res.status(409).json({error:'Complete the read checks and wait for other jobs.'});
   const job=runner.startJob({tool:'caliper',selection:{mode:'all'},txNumber:10,tps:5,workers:1,concurrency:1,repeat:1});
   s.job=job.id;
@@ -124,6 +127,6 @@ router.get('/runs/:id/:name', (req,res) => {
   if (!['run.log','reads.csv'].includes(name)) return res.sendStatus(404);
   res.download(path.join(dir,id,name),id+'-'+name);
 });
-router.blockBenchDuringDeploy = (req,res,next) => active
+router.blockBenchDuringDeploy = (req,res,next) => active || research.busy()
   ? res.status(409).json({error:'Wait for the network check to finish.'}) : next();
 module.exports=router;
