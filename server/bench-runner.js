@@ -523,6 +523,7 @@ function parseCaliper(text) {
   // the one that describes commit throughput.
   const row = rows.find((c) => /^write-/.test(c[0])) || rows[0];
   const ms = (v) => (v === '-' ? NaN : Number(v) * 1000);
+  m.sendRate = Number(row[3]);
   m.successCount = Number(row[1]);
   m.failedCount = Number(row[2]);
   m.latencyMax = ms(row[4]);
@@ -562,7 +563,16 @@ function runCaliperTarget(target, opts, job) {
 
     try {
       fs.mkdirSync(path.dirname(benchPath), { recursive: true });
-      fs.writeFileSync(benchPath, yaml.dump(buildCaliperBenchmark(target, opts)), 'utf8');
+      const benchmark = buildCaliperBenchmark(target, opts);
+      if (opts.researchTrace) {
+        const workload = benchmark.test.rounds[0].workload;
+        const traceDirectory = path.join(RUN_DIR, job.id, target.channel + '-' + target.contract);
+        fs.mkdirSync(traceDirectory, {recursive:true});
+        workload.module = path.resolve(__dirname, 'research-workload.js');
+        workload.arguments.genericModule = path.resolve(CALIPER_WORKSPACE, 'workload/generic-write.js');
+        workload.arguments.traceDirectory = traceDirectory;
+      }
+      fs.writeFileSync(benchPath, yaml.dump(benchmark), 'utf8');
     } catch (err) {
       return resolve({ ok: false, error: `Could not write the benchmark file: ${err.message}` });
     }
@@ -836,9 +846,10 @@ function normalizeOptions(body = {}) {
  * Start a benchmark job. Returns the job id immediately; the run
  * continues in the background.
  */
-function startJob(body = {}) {
+function startJob(body = {}, researchTrace = false) {
   const tool = body.tool === 'caliper' ? 'caliper' : 'tape';
   const options = normalizeOptions(body);
+  options.researchTrace = researchTrace;
   const targets = resolveTargets(body.selection || body);
 
   if (!targets.length) {
@@ -925,6 +936,7 @@ async function runOneTarget(job, target, rep, runner) {
         repeat: rep,
         ok: !!outcome.ok,
         reported: {
+          sendRate: Number.isFinite(m.sendRate) ? m.sendRate : null,
           committed: Number.isFinite(m.successCount) ? m.successCount : null,
           rejected: tool === 'caliper' && Number.isFinite(m.failedCount) ? m.failedCount : null,
           throughput: Number.isFinite(m.tps) ? m.tps : null,

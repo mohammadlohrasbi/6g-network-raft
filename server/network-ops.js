@@ -51,6 +51,14 @@ router.use((req, res, next) => {
   next();
 });
 const research = require('./research');
+router.use('/research', (req,res,next)=>{
+  if(req.method==='POST' && req.path==='/' && req.body?.scope==='network'){
+    const check=state();
+    if(check.status!=='ready')return res.status(409).json({error:'ابتدا بررسی و ادامهٔ استقرار را تا قبولی خواندن همهٔ قراردادها اجرا کن.'});
+    req.readCheck=check.id;
+  }
+  next();
+});
 router.use('/research', (req,res,next) => active && req.method==='POST'
   ? res.status(409).json({error:'ابتدا استقرار شبکه را تکمیل کن.'}) : next(), research);
 router.get('/state', (req, res) => {
