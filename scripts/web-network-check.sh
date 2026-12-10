@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# Invoked by the dashboard with a private run directory.
+set -Eeuo pipefail
+report=$1
+cd "$(dirname "$0")"
+SCRIPTS_DIR=$PWD
+ROOT_DIR=$(dirname "$PWD")
+CONFIG_DIR="$ROOT_DIR/config"
+CHAINCODE_DIR="$PWD/chaincode"
+export FABRIC_CFG_PATH="$CONFIG_DIR"
+source channel_contract_map.sh
+source deploy_functions.sh
+declare -A ORG_PORTS
+for i in {1..8}; do ORG_PORTS[$i]=$((7051 + (i-1)*1000)); done
+log() { printf '%s\n' "$*"; }
+success() { log "$*"; }
+error() { log "$*" >&2; exit 1; }
+check_stop() { if [[ -f "$report/stop" ]]; then exit 75; fi; }
+tls=/etc/hyperledger/fabric/tls
+peer_cli() {
+  local org=$1 host="peer0.org${1}.example.com"
+  shift
+  docker exec -e CORE_PEER_LOCALMSPID="org${org}MSP" \
+    -e CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/admin-msp \
+    -e CORE_PEER_ADDRESS="$host:${ORG_PORTS[$org]}" -e CORE_PEER_TLS_ENABLED=true \
+    -e CORE_PEER_TLS_ROOTCERT_FILE="$tls/ca.crt" "$host" peer "$@"
+}
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+# Enrollment, TLS setup and channel artifacts are provided by bootstrap.
+printf 'channel,contract,result\n' > "$report/reads.csv"
+count=0
+commit_definition() {
+  local cc=$1 id=$2 org approved
+  local -a orderer=(-o orderer.example.com:7050 --tls --cafile /etc/hyperledger/fabric/orderer-tls/ca.crt
+                    --clientauth --certfile "$tls/server.crt" --keyfile "$tls/server.key")
+  local -a definition=(--channelID "$ch" --name "$cc" --version 1.0 --sequence 1 --signature-policy "$CC_POLICY")
+  local -a peers=()
+  for org in {1..8}; do
+    peers+=(--peerAddresses "peer0.org${org}.example.com:${ORG_PORTS[$org]}" --tlsRootCertFiles "$tls/ca.crt")
+    if approved=$(peer_cli "$org" lifecycle chaincode queryapproved -C "$ch" -n "$cc" --sequence 1 --output json 2>/dev/null) &&
+       jq -e --arg id "$id" '(.source.Type.LocalPackage.package_id // .source.local_package.package_id)==$id' <<< "$approved" >/dev/null; then
+      continue
+    fi
+    peer_cli "$org" lifecycle chaincode approveformyorg "${orderer[@]}" "${definition[@]}" --package-id "$id" --waitForEventTimeout 300s
+  done
+  peer_cli 1 lifecycle chaincode commit "${orderer[@]}" "${definition[@]}" "${peers[@]}" --waitForEventTimeout 300s
+  peer_cli 1 lifecycle chaincode querycommitted -C "$ch" -n "$cc"
+}
+ensure_packages() {
+  local cc=$1 defined=$2 id archive org ids got source_org= tmp
+  local -a missing=()
+  archive="$work/$cc.tar.gz"
+  if [[ $defined == yes ]]; then
+    # The installation and lifecycle convention in this project uses the same ID on all orgs.
+    id=$(peer_cli 1 lifecycle chaincode queryapproved -C "$ch" -n "$cc" --output json |
+      jq -er '.source.Type.LocalPackage.package_id // .source.local_package.package_id')
+  else
+    local cache="$ROOT_DIR/test-tools/network-checks/packages"
+    mkdir -p "$cache"
+    if [[ ! -s "$cache/$cc.tar.gz" ]]; then
+      manual_package_one "$cc"
+      cp "/tmp/$cc.tar.gz" "$cache/$cc.tmp"
+      mv "$cache/$cc.tmp" "$cache/$cc.tar.gz"
+    fi
+    cp "$cache/$cc.tar.gz" "$archive"
+    docker cp "$archive" "peer0.org1.example.com:/tmp/$cc.tar.gz" >/dev/null
+    id=$(peer_cli 1 lifecycle chaincode calculatepackageid "/tmp/$cc.tar.gz")
+  fi
+  [[ "$id" == "${cc}_1.0:"* && "${id##*:}" =~ ^[[:xdigit:]]{64}$ ]] || error "Invalid package ID: $id"
+  for org in {1..8}; do
+    ids=$(peer_cli "$org" lifecycle chaincode queryinstalled --output json)
+    if jq -e --arg id "$id" 'any(.installed_chaincodes[]?; .package_id==$id)' <<< "$ids" >/dev/null; then
+      source_org=$org
+    else
+      missing+=("$org")
+    fi
+  done
+  if (( ${#missing[@]} )) && [[ $defined == yes ]]; then
+    [[ -n "$source_org" ]] || error "No peer has approved package $id"
+    local src="peer0.org${source_org}.example.com"
+    tmp=$(docker exec "$src" mktemp -d)
+    peer_cli "$source_org" lifecycle chaincode getinstalledpackage --package-id "$id" --output-directory "$tmp"
+    docker cp "$src:$tmp/." "$work/retrieved"
+    local -a packs=("$work/retrieved/"*.tar.gz)
+    [[ ${#packs[@]} == 1 && -s ${packs[0]} ]] || error "Package retrieval failed"
+    mv "${packs[0]}" "$archive"
+    rmdir "$work/retrieved"
+    docker exec "$src" rm -rf -- "$tmp"
+  fi
+  for org in "${missing[@]}"; do
+    log "INSTALL $ch $cc org$org"
+    docker cp "$archive" "peer0.org${org}.example.com:/tmp/$cc.tar.gz" >/dev/null
+    got=$(peer_cli "$org" lifecycle chaincode calculatepackageid "/tmp/$cc.tar.gz")
+    [[ $got == "$id" ]] || error "Package mismatch org$org"
+    peer_cli "$org" lifecycle chaincode install "/tmp/$cc.tar.gz" || {
+      docker inspect -f 'restarts={{.RestartCount}} oom={{.State.OOMKilled}} memory={{.HostConfig.Memory}}' "peer0.org${org}.example.com"
+      error "Install failed on org$org"
+    }
+  done
+  if [[ $defined == no ]]; then
+    commit_definition "$cc" "$id"
+  fi
+  rm -f -- "$archive"
+}
+check_layout() {
+  local cc=$1 output seeded=0
+  local -a peers=()
+  for i in {1..8}; do peers+=(--peerAddresses "peer0.org${i}.example.com:${ORG_PORTS[$i]}" --tlsRootCertFiles "$tls/ca.crt"); done
+  for attempt in {1..8}; do
+    if output=$(peer_cli 1 chaincode query -C "$ch" -n "$cc" -c '{"Args":["NetworkStatus"]}' 2>&1); then
+      jq -e 'type=="array" and length==8 and ([.[].antennaID]|unique|length)==8' <<< "$output" >/dev/null || error "Unexpected layout: $ch $cc"
+      return
+    fi
+    log "$output"
+    if [[ $output == *"no antennas registered"* && $seeded == 0 ]]; then
+      peer_cli 1 chaincode invoke -C "$ch" -n "$cc" -o orderer.example.com:7050 \
+        --tls --cafile /etc/hyperledger/fabric/orderer-tls/ca.crt --clientauth \
+        --certfile "$tls/server.crt" --keyfile "$tls/server.key" "${peers[@]}" \
+        --waitForEvent --waitForEventTimeout 300s -c '{"Args":["SeedNetwork","42","8","10000",""]}'
+      seeded=1
+    fi
+    sleep 3
+  done
+  error "Layout unavailable: $ch $cc"
+}
+for ch in "${CHANNELS[@]}"; do
+  check_stop
+  log "CHANNEL $ch"
+  joined=$(peer_cli 1 channel list)
+  if ! grep -Fxq "$ch" <<< "$joined"; then
+    [[ -s "$CONFIG_DIR/channel-artifacts/$ch.tx" ]] || error "Missing channel artifact $ch"
+    create_and_join_one_channel "$ch"
+  fi
+  for org in {1..8}; do
+    joined=$(peer_cli "$org" channel list)
+    if ! grep -Fxq "$ch" <<< "$joined"; then
+      block="$CONFIG_DIR/channel-artifacts/$ch.block"
+      [[ -s "$block" ]] || error "Missing channel block $ch"
+      docker cp "$block" "peer0.org${org}.example.com:/tmp/$ch.block"
+      peer_cli "$org" channel join -b "/tmp/$ch.block"
+    fi
+  done
+  defs=$(peer_cli 1 lifecycle chaincode querycommitted -C "$ch" --output json)
+  for cc in ${CHANNEL_CONTRACTS[$ch]}; do
+    check_stop
+    log "CHECK $ch $cc"
+    defined=no
+    if jq -e --arg n "$cc" 'any(.chaincode_definitions[]?; .name==$n)' <<< "$defs" >/dev/null; then defined=yes; fi
+    ensure_packages "$cc" "$defined"
+    if jq -e --arg n "$cc" --arg ch "$ch" 'any(.[]; .contract==$n and (.channels|index($ch)!=null))' spatial-signatures.json >/dev/null; then check_layout "$cc"; fi
+    ok=0
+    for attempt in 1 2 3; do
+      if peer_cli 1 chaincode query -C "$ch" -n "$cc" -c '{"Args":["QueryAllAssets"]}' >/dev/null; then ok=1; break; fi
+      sleep 3
+    done
+    if (( ! ok )); then printf '%s,%s,FAILED\n' "$ch" "$cc" >> "$report/reads.csv"; error "Read failed: $ch $cc"; fi
+    printf '%s,%s,PASS\n' "$ch" "$cc" >> "$report/reads.csv"
+    ((count+=1))
+  done
+done
+[[ ${#CHANNELS[@]} == 20 && $count == 90 ]] || error "Incomplete coverage: $count"
+echo 'PASS_FULL_READ channels=20 peers_per_channel=8 reads=90'

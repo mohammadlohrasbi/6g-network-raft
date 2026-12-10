@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>استقرار و آزمون شبکه</title><link rel="stylesheet" href="styles.css"><style>
+main{max-width:900px;margin:auto;padding:2rem 1rem}section{margin:2rem 0}button,a{margin:.25rem}pre{direction:ltr;text-align:left;max-height:22rem;overflow:auto;white-space:pre-wrap;background:#18202a;color:#eff6fc;padding:1rem}progress{width:100%}button{padding:.6rem}p[role=alert]{color:#b94c30}
+</style></head><body><main>
+<nav><a href="index.html">نمای کلی</a> · <a href="test.html">آزمون‌های Tape و Caliper</a> · <a href="scenario.html">شبیه‌سازی سلولی</a></nav>
+<h1>استقرار و آزمون شبکه</h1>
+<section><h2>عضویت، نصب و خواندن قراردادها</h2><p>کانال‌ها به‌ترتیب بررسی می‌شوند. برای کانال‌های جدید، استقرار انجام می‌شود. بسته‌های جاافتاده روی peerها نصب می‌شوند و قرارداد مکانی بدون آنتن با بذر ۴۲ مقداردهی می‌شود.</p>
+<button id="start" disabled>بررسی و ادامهٔ استقرار</button><button id="pause" disabled>مکث پس از قرارداد جاری</button>
+<p id="state"></p><progress id="progress" max="90" value="0"></progress>
+<p><a id="reads" hidden>CSV آزمون خواندن</a> <a id="logfile" hidden>دانلود لاگ</a></p>
+<pre id="log" hidden></pre></section>
+<section><h2>نوشتن روی کل شبکه</h2><p>Caliper برای هر یک از ۸۹ هدف نوشتنی، ۱۰ تراکنش با نرخ هدف ۵ تراکنش‌برثانیه و یک worker اجرا می‌کند.</p>
+<button id="writes" disabled>اجرای آزمون نوشتن</button><span id="job"></span> <a id="csv" hidden>CSV آزمون نوشتن</a></section>
+<details id="archive"><summary>نتایج اجراهای قبلی</summary><ul id="history"></ul></details>
+<p id="error" role="alert"></p></main><script src="network-ops.js"></script></body></html>
