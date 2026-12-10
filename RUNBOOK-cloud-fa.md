@@ -3,9 +3,87 @@
 
 این راهنما برای شاخهٔ `full-network-ui` و نسخهٔ منتشرشدهٔ `45102a9` نوشته شده است. معماری آزمایش شامل Hyperledger Fabric 2.5، سه orderer با Raft، هشت سازمان با یک peer برای هر سازمان و TLS است. یک بار نصب را در SSH انجام می‌دهی؛ ادامهٔ استقرار، مکث، تست و دانلود گزارش از داشبورد انجام می‌شود.
 
-این آزمایش از یک VM جدید با دیسک خالی آغاز می‌شود. سرور قبلی `ubuntu-wq7vg3` را روشن نگه دار تا داده‌ها و نتایج قبلی برای مقایسه در دسترس باشند. همهٔ دستورهای مدیریتی این راهنما روی VM جدید اجرا می‌شوند.
+در گام صفر، دفترکل آزمایش قبلی بدون پشتیبان حذف می‌شود. سپس روی VM جدید شبکه را از نسخهٔ مشخص مخزن می‌سازی و نتایج آزمون‌ها را از داشبورد دریافت می‌کنی.
 
 **معیار پایان کار:** در یک اجرای کامل، ۹۰ جفت کانال و قرارداد روی ۲۰ کانال خوانده شوند. سپس، در آزمون Caliper، هر یک از ۸۹ هدف نوشتنی ۱۰ تراکنش موفق داشته باشد. خروجی مورد انتظار ۸۹۰ تراکنش ثبت‌شده و صفر ردشده است. ۸۶ نام قرارداد یکتا وجود دارد و بعضی نام‌ها در دو کانال مستقرند. `GetPolicy` در آزمون خواندن پوشش داده می‌شود.
+
+## ۰. حذف دفترکل بدون پشتیبان روی سرور قبلی
+
+**فقط روی `ubuntu-wq7vg3` اجرا کن.** این انتخاب، داده‌های دفترکل ۸ peer و ۳ orderer و پوشهٔ پروژه را حذف می‌کند. فایل‌های CSV، لاگ‌ها و کلیدهایی که تنها نسخهٔ آن‌ها در این مسیرهاست نیز از دست می‌روند. پاک‌سازی با نام دقیق منابع و برچسب Compose انجام می‌شود. حذف سراسری Docker یا فرمت‌کردن دیسک بخشی از این فرایند نیست.
+
+از لپ‌تاپ وارد سرور قبلی شو:
+
+```bash
+ssh root@91.107.179.178
+```
+
+در نشست SSH سرور قبلی، بلوک زیر را یک‌جا اجرا کن. ابتدا مالکیت منابع باقی‌مانده بررسی می‌شود. اگر در اجرای قبلی بخشی از منابع حذف شده باشد، بلوک از روی وضعیت واقعی ادامه می‌دهد.
+
+```bash
+(
+  set -euo pipefail
+  cd /root
+  repo=/root/6g-network-raft
+  [[ $(id -u) == 0 && $(hostname -s) == ubuntu-wq7vg3 ]] || {
+    echo 'STOP: wrong host or user'; exit 1
+  }
+  ips=$(hostname -I)
+  [[ " $ips " == *" 91.107.179.178 "* ]] || { echo 'STOP: old IP missing'; exit 1; }
+  if [[ -L "$repo" ]] || mountpoint -q "$repo"; then
+    echo 'STOP: unexpected checkout path'; exit 1
+  fi
+
+  names=(orderer.example.com orderer2.example.com orderer3.example.com)
+  for org in {1..8}; do names+=("peer0.org${org}.example.com"); done
+  container_list=$(docker ps -a --format '{{.Names}}')
+  volume_list=$(docker volume ls --format '{{.Name}}')
+  containers=()
+  volumes=()
+  for c in "${names[@]}"; do
+    v="config_$c"
+    if grep -Fxq "$c" <<< "$container_list"; then
+      owner=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$c")
+      dir=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$c")
+      mounts=$(docker inspect -f '{{range .Mounts}}{{if eq .Type "volume"}}{{println .Name}}{{end}}{{end}}' "$c")
+      [[ "$owner" == config && "$dir" == "$repo/config" ]] &&
+        grep -Fxq "$v" <<< "$mounts" || { echo "STOP: unexpected owner or mount: $c"; exit 1; }
+      containers+=("$c")
+    fi
+    if grep -Fxq "$v" <<< "$volume_list"; then
+      owner=$(docker volume inspect -f '{{index .Labels "com.docker.compose.project"}}' "$v")
+      [[ "$owner" == config ]] || { echo "STOP: volume owner mismatch: $v"; exit 1; }
+      users=$(docker ps -a --filter "volume=$v" --format '{{.Names}}')
+      [[ -z "$users" || "$users" == "$c" ]] || { echo "STOP: shared volume: $v"; exit 1; }
+      volumes+=("$v")
+    fi
+  done
+
+  printf 'Containers: %s\n' "${containers[*]}"
+  printf 'Ledger volumes: %s\n' "${volumes[*]}"
+  printf 'Checkout: %s\n' "$repo"
+  if systemctl cat dashboard.service 2>/dev/null | grep -F "$repo/" >/dev/null; then
+    systemctl disable --now dashboard.service
+  fi
+  if (( ${#containers[@]} )); then docker rm -f -v "${containers[@]}"; fi
+  if (( ${#volumes[@]} )); then docker volume rm "${volumes[@]}"; fi
+  rm -rf --one-file-system -- "$repo"
+
+  container_list=$(docker ps -a --format '{{.Names}}')
+  volume_list=$(docker volume ls --format '{{.Name}}')
+  for c in "${names[@]}"; do
+    if grep -Fxq "$c" <<< "$container_list" || grep -Fxq "config_$c" <<< "$volume_list"; then
+      echo "STOP: resource remains: $c"; exit 1
+    fi
+  done
+  [[ ! -e "$repo" ]]
+  echo 'PASS_CLEANUP: old peer and orderer containers, ledger volumes and checkout absent'
+  df -h /
+)
+```
+
+**اگر `STOP` یا خطای Docker دیدی،** آخرین خط خطا و نام منبع را ثبت کن. برای خطای مالکیت یا volume مشترک، برچسب‌ها و کانتینر استفاده‌کننده را بررسی کن. اگر فقط اتصال SSH قطع شد، دوباره به همین سرور وصل شو و همان بلوک را اجرا کن. پس از `PASS_CLEANUP`، نشست سرور قبلی را با `exit` ببند. این پیام فقط حذف منابع نام‌برده را تأیید می‌کند. تصاویر Docker، لاگ‌های خارج از پوشهٔ پروژه و تنظیمات nginx ممکن است روی میزبان باقی بمانند.
+
+**از گام ۱ به بعد، مقصد نصب VM جدید است.** برای ساخت آن از تصویر استاندارد Ubuntu و دیسک خالی استفاده کن.
 
 ## ۱. ساخت VM و تنظیم دسترسی
 
