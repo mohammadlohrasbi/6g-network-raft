@@ -13,14 +13,14 @@ async function loadHealth() {
   try {
     const h = await get('/health');
     dot.className = 'dot online';
-    text.textContent = 'Network online';
+    text.textContent = 'شبکه در دسترس';
     if (h.network) {
       document.getElementById('statOrgs').textContent = h.network.organizations ?? '—';
       document.getElementById('statChannels').textContent = h.network.channels ?? '—';
     }
   } catch (e) {
     dot.className = 'dot offline';
-    text.textContent = 'Network unreachable';
+    text.textContent = 'خطا در اتصال';
   }
 }
 
@@ -46,7 +46,7 @@ async function loadLast() {
   document.getElementById('sumTps').innerHTML =
     p.tps != null ? `${p.tps}<span class="u">tps</span>` : '—';
   document.getElementById('lastTag').textContent =
-    data.savedAt ? new Date(data.savedAt).toLocaleString() : 'seed ' + data.seed;
+    data.savedAt ? new Date(data.savedAt).toLocaleString('fa-IR') : 'seed ' + data.seed;
 
   window.addEventListener('resize', () => renderCoverage(stage, data, { compact: true }));
 }

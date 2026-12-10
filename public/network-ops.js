@@ -37,6 +37,7 @@ el('archive').ontoggle=async()=>{
   try {
     const rows=await (await request('history')).json();
     el('history').replaceChildren();
+    if (!rows.length) el('history').textContent = 'هنوز اجرایی ثبت نشده است.';
     for(const row of rows){
       const li=document.createElement('li');
       li.append(new Date(row.started).toLocaleString('fa-IR')+' ');

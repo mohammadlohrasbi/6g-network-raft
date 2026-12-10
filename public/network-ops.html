@@ -1,15 +1,50 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>استقرار و آزمون شبکه</title><link rel="stylesheet" href="styles.css"><style>
-main{max-width:900px;margin:auto;padding:2rem 1rem}section{margin:2rem 0}button,a{margin:.25rem}pre{direction:ltr;text-align:left;max-height:22rem;overflow:auto;white-space:pre-wrap;background:#18202a;color:#eff6fc;padding:1rem}progress{width:100%}button{padding:.6rem}p[role=alert]{color:#b94c30}
-</style></head><body><main>
-<nav><a href="index.html">نمای کلی</a> · <a href="test.html">آزمون‌های Tape و Caliper</a> · <a href="scenario.html">شبیه‌سازی سلولی</a></nav>
-<h1>استقرار و آزمون شبکه</h1>
-<section><h2>عضویت، نصب و خواندن قراردادها</h2><p>کانال‌ها به‌ترتیب بررسی می‌شوند. برای کانال‌های جدید، استقرار انجام می‌شود. بسته‌های جاافتاده روی peerها نصب می‌شوند و قرارداد مکانی بدون آنتن با بذر ۴۲ مقداردهی می‌شود.</p>
-<button id="start" disabled>بررسی و ادامهٔ استقرار</button><button id="pause" disabled>مکث پس از قرارداد جاری</button>
-<p id="state"></p><progress id="progress" max="90" value="0"></progress>
-<p><a id="reads" hidden>CSV آزمون خواندن</a> <a id="logfile" hidden>دانلود لاگ</a></p>
-<pre id="log" hidden></pre></section>
-<section><h2>نوشتن روی کل شبکه</h2><p>Caliper برای هر یک از ۸۹ هدف نوشتنی، ۱۰ تراکنش با نرخ هدف ۵ تراکنش‌برثانیه و یک worker اجرا می‌کند.</p>
-<button id="writes" disabled>اجرای آزمون نوشتن</button><span id="job"></span> <a id="csv" hidden>CSV آزمون نوشتن</a></section>
-<details id="archive"><summary>نتایج اجراهای قبلی</summary><ul id="history"></ul></details>
-<p id="error" role="alert"></p></main><script src="network-ops.js"></script></body></html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>استقرار و آزمون شبکه | 6G Fabric</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="ops">
+<header class="topbar">
+  <a class="wordmark" href="index.html" dir="ltr"><span class="glyph">⬡</span> 6G Fabric</a>
+  <nav class="nav" aria-label="ناوبری اصلی">
+    <a href="index.html">نمای کلی</a><a href="network-ops.html" aria-current="page">استقرار و آزمون</a>
+    <a href="dashboard.html">دفترکل</a><a href="explorer.html">کاوشگر بلوک</a>
+    <a href="test.html">بنچمارک</a><a href="scenario.html">شبیه‌سازی</a>
+  </nav>
+</header>
+<main class="shell">
+  <section class="ops-hero">
+    <div class="hero-copy"><span class="protocol" dir="ltr">Hyperledger Fabric / Raft</span>
+      <h1>مرکز عملیات شبکه</h1><p>استقرار قراردادها، پایش پیشرفت و دریافت گزارش آزمون‌های شبکهٔ سلولی ۶G</p>
+    </div>
+    <figure class="radio-figure"><canvas id="radioPlan" aria-hidden="true"></canvas><figcaption>نمای شماتیک شبکه</figcaption></figure>
+  </section>
+  <dl class="scope-strip" aria-label="دامنهٔ آزمون">
+    <div><dt>سازمان</dt><dd>۸</dd></div><div><dt>کانال</dt><dd>۲۰</dd></div>
+    <div><dt>هدف خواندن</dt><dd>۹۰</dd></div><div><dt>هدف نوشتن</dt><dd>۸۹</dd></div>
+  </dl>
+  <p id="error" role="alert"></p>
+  <div class="ops-grid">
+    <section class="workflow">
+      <header><span class="tile-icon" aria-hidden="true">≋</span><h2>استقرار و آزمون خواندن</h2></header>
+      <p>عضویت peerها و نصب قراردادها را بررسی کن و خواندن از هر کانال را بسنج.</p>
+      <div class="progress-row"><label for="progress">پیشرفت خواندن</label><span id="state" role="status">در انتظار پاسخ سرور</span></div>
+      <progress id="progress" max="90" value="0"></progress>
+      <div class="ops-actions"><button class="btn primary" id="start" disabled>بررسی و ادامهٔ استقرار</button><button class="btn" id="pause" disabled>مکث پس از قرارداد جاری</button></div>
+      <div class="downloads"><a id="reads" hidden>CSV آزمون خواندن</a><a id="logfile" hidden>دانلود لاگ</a></div>
+      <pre id="log" dir="ltr" hidden></pre>
+    </section>
+    <section class="workflow write">
+      <header><span class="tile-icon" aria-hidden="true">↗</span><h2>آزمون نوشتن</h2></header>
+      <p>پس از تکمیل خواندن، تراکنش‌های نوشتنی کل شبکه را با Caliper اجرا کن.</p>
+      <dl class="parameters"><div><dt>تراکنش برای هر هدف</dt><dd>۱۰</dd></div><div><dt>نرخ هدف</dt><dd dir="ltr">5 TPS</dd></div><div><dt>Worker</dt><dd>۱</dd></div></dl>
+      <div class="ops-actions"><button class="btn" id="writes" disabled>اجرای آزمون نوشتن</button><span id="job" role="status"></span></div>
+      <div class="downloads"><a id="csv" hidden>CSV آزمون نوشتن</a></div>
+    </section>
+  </div>
+  <details id="archive"><summary>نتایج اجراهای قبلی</summary><ul id="history"></ul></details>
+</main>
+<script src="radio-plan.js"></script><script src="network-ops.js"></script>
+</body></html>
