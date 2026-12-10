@@ -30,6 +30,9 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.static(path.join(__dirname, '../public')));
+const networkOps = require('./network-ops');
+app.use('/api/network-ops', networkOps);
+app.post('/api/bench/run', networkOps.blockBenchDuringDeploy);
 
 if (process.env.NODE_ENV !== 'production') {
   app.use((req, res, next) => {
@@ -648,7 +651,7 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, process.env.DASHBOARD_BIND_HOST, () => {
   console.log(`✅ Dashboard API server running on http://localhost:${PORT}`);
   console.log(
     `📊 Network: ${config.organizations.length} organizations, ${Object.keys(CHANNEL_CHAINCODE_MAP).length} channels`

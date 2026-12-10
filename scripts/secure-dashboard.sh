@@ -221,15 +221,17 @@ ln -sf ${NGINX_DIR}/sites-available/dashboard ${NGINX_DIR}/sites-enabled/
 # 6. UFW firewall
 # ============================================================
 echo "[*] Step 6: Configuring UFW firewall..."
-ufw --force reset
-ufw default deny incoming
-ufw default allow outgoing
-ufw allow 22/tcp comment 'SSH'
+if [[ ${PRESERVE_FIREWALL:-0} != 1 ]]; then
+    ufw --force reset
+    ufw default deny incoming
+    ufw default allow outgoing
+    ufw allow 22/tcp comment 'SSH'
+fi
 ufw allow 80/tcp comment 'HTTP'
 ufw allow 443/tcp comment 'HTTPS'
 # ufw allow 7050:7060/tcp comment 'Fabric Orderer'
 # ufw allow 9440:9447/tcp comment 'Fabric Peers'
-ufw --force enable
+if [[ ${PRESERVE_FIREWALL:-0} != 1 ]]; then ufw --force enable; fi
 ufw status numbered
 
 echo ""
