@@ -47,6 +47,57 @@ commit_definition() {
   peer_cli 1 lifecycle chaincode commit "${orderer[@]}" "${definition[@]}" "${peers[@]}" --waitForEventTimeout 300s
   peer_cli 1 lifecycle chaincode querycommitted -C "$ch" -n "$cc"
 }
+# Raising a cgroup ceiling does not reserve RAM. Install only one package on one peer at a time.
+raise_peer_limit() {
+  local host=$1 target=$2 current swap
+  read -r current swap <<< "$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}}' "$host")"
+  [[ $current =~ ^[0-9]+$ && $swap =~ ^-?[0-9]+$ ]] || error "Could not inspect memory limits: $host"
+  if (( current == 0 || current >= target )); then return; fi
+  # Keep unlimited swap and larger existing caps.
+  if (( swap != -1 && swap < 1073741824 )); then swap=1073741824; fi
+  log "INSTALL_MEMORY $host bytes=$target memory_swap=$swap"
+  docker update --memory "$target" --memory-swap "$swap" "$host" >/dev/null
+}
+ready_inventory() {
+  local org=$1 ids attempt
+  for attempt in {1..20}; do
+    check_stop
+    if ids=$(peer_cli "$org" lifecycle chaincode queryinstalled --output json 2>/dev/null) &&
+       jq -e 'type=="object"' <<< "$ids" >/dev/null; then
+      printf '%s\n' "$ids"; return 0
+    fi
+    sleep 3
+  done
+  echo "Peer org$org did not answer queryinstalled" >&2; return 1
+}
+install_verified() {
+  local org=$1 cc=$2 id=$3 host="peer0.org${1}.example.com" since until ids output rc attempt oom
+  raise_peer_limit "$host" 536870912
+  for attempt in 1 2; do
+    check_stop
+    since=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
+    rc=0
+    output=$(peer_cli "$org" lifecycle chaincode install "/tmp/$cc.tar.gz" 2>&1) || rc=$?
+    log "$output"
+    ids=$(ready_inventory "$org") || { check_stop; error "Inventory unavailable after install on $host"; }
+    if jq -e --arg id "$id" 'any(.installed_chaincodes[]?; .package_id==$id)' <<< "$ids" >/dev/null; then
+      log "PASS_INSTALL $ch $cc org$org"; return 0
+    fi
+    until=$(date -u +%Y-%m-%dT%H:%M:%S.%NZ)
+    oom=$(docker events --since "$since" --until "$until" --filter "container=$host" --filter event=oom --format '{{.Action}}') || error "Cannot inspect OOM events for $host"
+    if [[ $attempt == 1 && $oom == *oom* ]]; then
+      # The host may itself be under pressure. Do not expand a cgroup in that case.
+      if ! awk '/^MemAvailable:/ {ok=($2 >= 262144)} END {exit !ok}' /proc/meminfo; then
+        error "Host memory pressure during install on $host. See free -h and docker stats --no-stream."
+      fi
+      raise_peer_limit "$host" 805306368
+      log "RETRY_INSTALL $ch $cc org$org after confirmed OOM"
+    else
+      docker inspect -f 'restarts={{.RestartCount}} oom={{.State.OOMKilled}} memory={{.HostConfig.Memory}}' "$host"
+      error "Installation unconfirmed on $host ($cc, exit=$rc)"
+    fi
+  done
+}
 ensure_packages() {
   local cc=$1 defined=$2 id archive org ids got source_org= tmp
   local -a missing=()
@@ -93,10 +144,7 @@ ensure_packages() {
     docker cp "$archive" "peer0.org${org}.example.com:/tmp/$cc.tar.gz" >/dev/null
     got=$(peer_cli "$org" lifecycle chaincode calculatepackageid "/tmp/$cc.tar.gz")
     [[ $got == "$id" ]] || error "Package mismatch org$org"
-    peer_cli "$org" lifecycle chaincode install "/tmp/$cc.tar.gz" || {
-      docker inspect -f 'restarts={{.RestartCount}} oom={{.State.OOMKilled}} memory={{.HostConfig.Memory}}' "peer0.org${org}.example.com"
-      error "Install failed on org$org"
-    }
+    install_verified "$org" "$cc" "$id"
   done
   if [[ $defined == no ]]; then
     commit_definition "$cc" "$id"
@@ -124,6 +172,7 @@ check_layout() {
   done
   error "Layout unavailable: $ch $cc"
 }
+for org in {1..8}; do ready_inventory "$org" >/dev/null || { check_stop; error "Peer org$org unavailable"; }; done
 for ch in "${CHANNELS[@]}"; do
   check_stop
   log "CHANNEL $ch"

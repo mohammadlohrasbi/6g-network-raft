@@ -99,7 +99,8 @@ services:
     networks:
       - 6g-network
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    memswap_limit: 1g
     mem_reservation: 160m
 
   peer0.org2.example.com:
@@ -149,7 +150,8 @@ services:
     networks:
       - 6g-network
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    memswap_limit: 1g
     mem_reservation: 160m
 
   peer0.org3.example.com:
@@ -199,7 +201,8 @@ services:
     networks:
       - 6g-network
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    memswap_limit: 1g
     mem_reservation: 160m
 
   peer0.org4.example.com:
@@ -249,7 +252,8 @@ services:
     networks:
       - 6g-network
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    memswap_limit: 1g
     mem_reservation: 160m
 
   peer0.org5.example.com:
@@ -299,7 +303,8 @@ services:
     networks:
       - 6g-network
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    memswap_limit: 1g
     mem_reservation: 160m
 
   peer0.org6.example.com:
@@ -349,7 +354,8 @@ services:
     networks:
       - 6g-network
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    memswap_limit: 1g
     mem_reservation: 160m
 
   peer0.org7.example.com:
@@ -399,7 +405,8 @@ services:
     networks:
       - 6g-network
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    memswap_limit: 1g
     mem_reservation: 160m
 
   peer0.org8.example.com:
@@ -449,7 +456,8 @@ services:
     networks:
       - 6g-network
     restart: unless-stopped
-    mem_limit: 320m
+    mem_limit: 512m
+    memswap_limit: 1g
     mem_reservation: 160m
 
   # نود Raft — فقط با profile بالا می‌آید، پس همین فایل هم solo و هم
