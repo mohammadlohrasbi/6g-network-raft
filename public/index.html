@@ -6,6 +6,7 @@
 <title>6G Fabric Console</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="console.css">
+<link rel="stylesheet" href="atlas.css">
 </head>
 <body>
 
@@ -13,11 +14,28 @@
 
 <main class="shell">
 
-  <section class="hero">
+  <div class="atlas-title"><h1>نمای کلی شبکه</h1><span>سازمان‌ها و کانال‌های شبکهٔ Fabric</span></div><section class="atlas-sheet" aria-label="اطلس سازمان‌ها و کانال‌ها">
+  <aside class="atlas-controls">
+    <h2>انتخاب شبکه</h2>
+    <label class="field">سازمان<select id="atlasOrg" disabled></select></label>
+    <label class="field">کانال<select id="atlasChannel" dir="ltr" disabled></select></label>
+    <p id="atlasPeer" dir="ltr"></p>
+    <a class="btn primary" href="research.html">طراحی آزمایش <span aria-hidden="true">←</span></a>
+  </aside>
+  <figure class="atlas-plate"><div class="streetmap"><canvas aria-hidden="true"></canvas><div id="atlasPins"></div><span class="north" aria-hidden="true">↑ N</span></div>
+    <figcaption><span id="atlasSource" role="status">در حال خواندن مشخصات شبکه…</span><span>زمینهٔ شهری و حلقه‌ها شماتیک‌اند.</span></figcaption>
+  </figure>
+  <aside class="atlas-margin"><div class="six" dir="ltr">6G</div><h2>اطلس شبکهٔ سلولی</h2><span class="hairline"></span>
+    <dl><div><dt>سازمان‌ها</dt><dd id="atlasOrgCount">—</dd></div><div><dt>کانال‌ها</dt><dd id="atlasChannelCount">—</dd></div><div><dt>هدف خواندن</dt><dd id="atlasReadCount">—</dd></div><div><dt>هدف نوشتن</dt><dd id="atlasWriteCount">—</dd></div></dl>
+    <p dir="ltr">Hyperledger Fabric<br>Raft consensus</p></aside>
+</section>
+<section class="atlas-register"><header><h2>قراردادهای کانال</h2><bdi id="atlasChoice"></bdi></header>
+<div class="register-scroll"><table><thead><tr><th>قرارداد</th><th>تابع نوشتن</th><th>اقدام</th></tr></thead><tbody id="atlasContracts"></tbody></table></div>
+<p id="atlasNotice" role="status"></p><pre id="atlasRecords" dir="ltr" hidden></pre></section><section class="hero recent-scenario">
     <div>
       <div class="eyebrow">Hyperledger Fabric / 6G</div>
-      <h1>داشبورد شبکهٔ سلولی <em>۶G</em></h1>
-      <p>کانال‌ها، قراردادها و نتایج شبیه‌سازی شبکه را از یک‌جا بررسی کن.</p><div class="home-actions"><a class="btn primary" href="network-ops.html">ورود به مرکز عملیات</a><a class="btn" href="research.html">آزمایشگاه پژوهش</a></div>
+      <h1>آخرین شبیه‌سازی سلولی</h1>
+      <p>چیدمان آخرین اجرای شبیه‌سازی و خلاصهٔ ثبت تراکنش‌ها.</p><div class="home-actions"><a class="btn primary" href="network-ops.html">ورود به مرکز عملیات</a><a class="btn" href="research.html">آزمایشگاه پژوهش</a></div>
       <div class="hero-stats">
         <div class="hero-stat"><div class="n" id="statOrgs">—</div><div class="l">سازمان</div></div>
         <div class="hero-stat"><div class="n" id="statChannels">—</div><div class="l">کانال</div></div>
@@ -30,7 +48,7 @@
       <canvas></canvas>
       <svg xmlns="http://www.w3.org/2000/svg"></svg>
       <div class="empty-state" id="heroEmpty">
-        <img class="home-terrain" src="assets/fabric-terrain.webp" alt="">
+
         <div>برای نمایش نقشه، یک شبیه‌سازی اجرا کن.</div>
         <a class="btn small" href="scenario.html">شروع شبیه‌سازی</a>
       </div>
@@ -85,5 +103,6 @@
 
 <script src="coverage-map.js"></script>
 <script src="home.js"></script>
+<script src="atlas.js"></script>
 </body>
 </html>

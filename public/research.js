@@ -154,7 +154,12 @@ async function poll(){try {await refresh();}catch(e){showError(e);}setTimeout(po
   try {channels=(await (await request('/api/bench/catalog')).json()).channels;
     field('channel').replaceChildren(...channels.map(c=>new Option(c.channel,c.channel)));
     if(channels.some(c=>c.channel==='datachannel'))field('channel').value='datachannel';
+    const source=new URLSearchParams(location.search);
+    const chosen=channels.find(c=>c.channel===source.get('channel'));
+    const target=chosen?.contracts.find(t=>t.contract===source.get('contract') && t.writable && !t.antennaDep);
+    if(target){field('scope').value='contract';field('channel').value=chosen.channel;}
     contracts();
+    if(target){field('contract').value=target.contract;plan();}
   } catch(e){showError(e);}
   poll();
 })();
