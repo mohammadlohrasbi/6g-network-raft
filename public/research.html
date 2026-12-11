@@ -18,6 +18,17 @@
 </div></fieldset><details class="study-extra"><summary>مهلت پاسخ و مدل کاربر</summary><div class="grid cols-3"><label class="field">مهلت پاسخ کلاینت (ms)<input id="deadline" type="number" value="1000" min="1" required></label>
 <label class="field">رکورد هر کاربر در ثانیه<input id="reports" type="number" value="1" step="any" min="0.000001" required></label></div>
 </details><div class="study-submit"><p id="plan"></p><button class="btn primary" id="startResearch" disabled>شروع آزمایش</button></div></form>
+<section class="panel" aria-labelledby="studyTitle"><h2 id="studyTitle">آزمایش‌های سلولی و تاب‌آوری</h2>
+<form id="studyForm"><div class="grid cols-3"><label class="field">آزمایش<select id="studyKind"><option value="freshness">تازگی گزارش هنگام جابه‌جایی</option><option value="spread">مشاهدهٔ ثبت در هشت سازمان</option><option value="hotspot">تعارض منبع مشترک سلول</option><option value="interference">اثر بار کانال ممیزی بر پایش</option><option value="growth">رشد دفترکل و هزینهٔ خواندن</option><option value="raft">بازیابی رهبر یا پیرو Raft</option></select></label>
+<label class="field">درخواست هر سطح<input id="studyCount" type="number" min="10" max="100" value="20" required></label>
+<label class="field">نرخ هدف در ثانیه<input id="studyRate" type="number" min="1" max="20" value="5" required></label>
+<label class="field" id="deadlineField">مهلت تازگی (ms)<input id="studyDeadline" type="number" min="1" max="60000" value="1000" required></label>
+<label class="field" id="roleField" hidden>نقش گره<select id="studyRole"><option value="follower">پیرو</option><option value="leader">رهبر</option></select></label></div>
+<p id="studyPlan"></p><label id="faultField" hidden><input type="checkbox" id="allowFault"> توقف موقت یک orderer همین شبکه و بازگرداندن آن را تأیید می‌کنم.</label>
+<button class="btn primary">اجرای آزمایش انتخابی</button></form>
+<label class="field">اجرای ثبت‌شده<select id="studyHistory"></select></label><p id="studyStatus" role="status"></p>
+<div class="ops-actions"><button class="btn" type="button" id="stopStudy" hidden>توقف پس از درخواست‌های جاری</button><a class="btn" id="studyRaw" hidden>CSV مشاهدات</a><a class="btn" id="studyStats" hidden>CSV سنجه‌ها</a><a class="btn" id="studyJson" hidden>JSON کامل</a></div>
+<label class="field">نمودار سنجه در مراحل اجرا<select id="studyMetric"></select></label><div id="studyChart"></div><div class="results-scroll"><table><thead><tr><th>مرحله</th><th>سنجه</th><th>مقدار</th><th>واحد</th></tr></thead><tbody id="studyBody"></tbody></table></div></section>
 <p id="error" role="alert"></p>
 <section class="panel"><h2>اجراها و نتایج</h2><label class="field">انتخاب اجرا<select id="historyRuns"></select></label><p role="status" id="status"></p>
 <div class="ops-actions"><button class="btn" id="stop" hidden>توقف پس از نمونهٔ جاری</button><a class="btn" id="csv" hidden>دانلود CSV نمونه‌ها</a><a class="btn" id="summary" download="research-summary.csv" hidden>CSV خلاصهٔ آماری</a><button class="btn" id="outage" hidden>ثبت زمان مشاهدهٔ قطع</button><button class="btn" id="restored" hidden>ثبت زمان مشاهدهٔ بازگشت</button><a class="btn" id="eventsCsv" hidden>CSV وقفهٔ پاسخ پیرامون رخداد</a><a class="btn" id="traceCsv" hidden>CSV زمان و بایت هر درخواست</a><a class="btn" id="networkCsv" hidden>CSV نرخ و ظرفیت کل دامنه</a><a class="btn" id="readsCsv" hidden>CSV پوشش خواندن</a><a class="btn" id="json" hidden>دانلود JSON تنظیمات و انتهای لاگ ابزار</a></div>
@@ -34,4 +45,4 @@
 <p>در CSV کل دامنه، پنجره‌های اهداف هم‌زمان یک بار شمرده می‌شوند. TPS انتها‌به‌انتها زمان راه‌اندازی ابزار را نیز شامل می‌شود. ظرفیت مدل‌شده تقسیم TPS معتبر بر نرخ رکورد هر کاربر است، مشروط به موفقیت همهٔ اهداف و رعایت مهلت همهٔ نمونه‌ها. برای بررسی اشباع، نرخ هدف را پله‌ای افزایش بده و افت موفقیت، فاصلهٔ نرخ ارسال و ثبت، و صدک ۹۵ پاسخ را مقایسه کن.</p>
 <p>برای مشاهدهٔ اختلال، زمان قطع و بازگشت مشاهده‌شده را ثبت کن. این دو علامت زمانی در JSON و زمان پاسخ‌ها در CSV هر درخواست ذخیره می‌شوند. مقایسهٔ این زمان‌ها فقط در پنجرهٔ بار پیوسته معنا دارد.
 </p><p>CPU میانگین کل میزبان در بازهٔ اجرای ابزار است. در میزبان‌های دارای شمارندهٔ cgroup v2، هزینهٔ CPU هشت peer و سه orderer هم جداگانه برحسب ms به ازای هر ثبت در گزارش کل دامنه می‌آید. کمترین حافظهٔ آزاد میزبان از نمونه‌برداری تقریباً نیم‌ثانیه‌ای به‌دست می‌آید. بارهای دیگر سرور و وضعیت اولیهٔ دفترکل را هنگام مقایسه ثبت کن. این اعداد کارایی لایهٔ Fabric را می‌سنجند.</p>
-</details></main><script src="run-compare.js"></script><script src="research.js"></script></body></html>
+</details></main><script src="studies.js"></script><script src="run-compare.js"></script><script src="research.js"></script></body></html>

@@ -51,6 +51,10 @@ router.use((req, res, next) => {
   next();
 });
 const research = require('./research');
+const studies=require('./study-routes');
+router.use('/studies',(req,res,next)=>req.method==='POST' && req.path==='/' &&
+  (active||research.busy()||runner.listJobs().some(j=>j.status==='running'))?res.sendStatus(409):next(),studies);
+router.use((req,res,next)=>req.method==='POST'&&studies.busy()?res.sendStatus(409):next());
 router.use('/research', (req,res,next)=>{
   if(req.method==='POST' && req.path==='/' && req.body?.scope==='network'){
     const check=state();
@@ -135,6 +139,6 @@ router.get('/runs/:id/:name', (req,res) => {
   if (!['run.log','reads.csv'].includes(name)) return res.sendStatus(404);
   res.download(path.join(dir,id,name),id+'-'+name);
 });
-router.blockBenchDuringDeploy = (req,res,next) => active || research.busy()
+router.blockBenchDuringDeploy = (req,res,next) => active || studies.busy() || research.busy()
   ? res.status(409).json({error:'Wait for the network check to finish.'}) : next();
 module.exports=router;
