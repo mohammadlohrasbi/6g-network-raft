@@ -11,6 +11,8 @@ const router = require('express').Router();
 
 const directory = path.join(runner.TEST_TOOLS_DIR, 'research');
 const profiles = {
+  payload: [],
+  reads: [],
   load: [5, 10, 20].map(tps => ({ tool: 'caliper', tps, workers: 1 })),
   workers: [1, 2].map(workers => ({ tool: 'caliper', tps: 10, workers })),
   tools: ['caliper', 'tape'].map(tool => ({ tool, tps: 10, workers: 1 })),
@@ -47,18 +49,27 @@ function cpuTotals() {
   }
   return {total, idle};
 }
+function swapUsed() {
+  try {
+    const info=fs.readFileSync('/proc/meminfo','utf8');
+    return (Number(info.match(/^SwapTotal:\s+(\d+)/m)[1])-Number(info.match(/^SwapFree:\s+(\d+)/m)[1]))*1024;
+  } catch { return null; }
+}
 async function measureWave(run, condition, rep, level, width, offset, groups) {
   const batch=run.targets.slice(offset, offset+width);
   const before=fabricCpu.sample(groups);
   const cpuStart = cpuTotals();
   let minFreeBytes = os.freemem();
+  let peakSwap=swapUsed();
   const job = runner.startJob({...condition, repeat:1, concurrency:width, org:1, policy:'any',
     keyPrefix:'r' + run.id + '-' + rep + '-' + level + '-' + offset, txNumber:run.txNumber,
-    selection:{mode:'targets',targets:batch,includeAntennaDep:true}}, true);
+    selection:{mode:'targets',targets:batch,includeAntennaDep:true,includeReadOnly:condition.queryOnly===true}}, true);
   run.current = {job:job.id, level, rep, batch};
   save(run);
   while (job.status === 'running') {
     await new Promise(resolve => setTimeout(resolve, 500));
+    const swap=swapUsed();
+    if(swap!=null)peakSwap=Math.max(peakSwap??0,swap);
     minFreeBytes = Math.min(minFreeBytes, os.freemem());
   }
   const cpuEnd = cpuTotals();
@@ -79,12 +90,16 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
 
     const valid = job.status === 'finished' && !!row?.ok;
     run.rows.push({
-      ...target,...measured, requested_kbps:condition.requested_kbps??null, measured_send_tps:row?.reported?.sendRate ?? null, rep, level, tool:condition.tool, target_tps:condition.tps,
+      ...target,...measured, operation:condition.queryOnly?'query':'write', target_arg_bytes:condition.argBytes??null,
+      host_peak_swap_bytes:peakSwap, host_peak_used_bytes:os.totalmem()-minFreeBytes,
+      response_tps:condition.queryOnly?row?.reported?.throughput:null,
+      responses_ok:condition.queryOnly?row?.reported?.committed:null,
+      ...(condition.queryOnly?{client_valid_tps:null,committed_args_bps:null}:{}), requested_kbps:condition.requested_kbps??null, measured_send_tps:row?.reported?.sendRate ?? null, rep, level, tool:condition.tool, target_tps:condition.tps,
       workers:condition.tool === 'caliper' ? condition.workers : null,
       job:job.id, start:job.startedAt, end:job.finishedAt, ok:valid,
-      throughput_tps:row?.reported?.throughput ?? null, latency_avg_ms:valid && row.latencyReported ? row.latencyAvg : null,
+      throughput_tps:condition.queryOnly?null:row?.reported?.throughput ?? null, latency_avg_ms:valid && row.latencyReported ? row.latencyAvg : null,
       host_cpu_pct:ticks > 0 ? 100 * (1 - (cpuEnd.idle - cpuStart.idle) / ticks) : null,
-      host_min_free_bytes:minFreeBytes, committed:row?.reported?.committed ?? null, rejected:row?.reported?.rejected ?? null,
+      host_min_free_bytes:minFreeBytes, committed:condition.queryOnly?null:row?.reported?.committed ?? null, rejected:row?.reported?.rejected ?? null,
       blocks:row?.blockCount ?? null, avg_block_size:row?.avgBlockSize ?? null,
       error:row?.error || job.error || (valid ? null : job.status),
       tool_output:run.scope==='network' ? undefined : row?.output || ''
@@ -110,7 +125,7 @@ async function execute(run) {
       }
       if (run.stop) break;
     }
-    run.status = run.stop ? 'cancelled' : run.rows.every(r => r.ok && r.committed === run.txNumber) ? 'finished' : 'partial';
+    run.status = run.stop ? 'cancelled' : run.rows.every(r => r.ok && (r.responses_ok??r.committed) === run.txNumber) ? 'finished' : 'partial';
   } catch (err) {
     run.status = 'failed';
     run.error = err.message;
@@ -128,7 +143,7 @@ router.post('/', (req,res) => {
   const deadline=Number(req.body.deadline_ms??1000), reports=Number(req.body.reports_per_second??1);
   const byData=req.body.rate_unit==='kbps' && ['load','blocks'].includes(profile);
   const levels=req.body.rates ?? [5,10,20];
-  const nominal=Number(req.body.record_bytes??128);
+  const nominal=Number((profile==='load'?req.body.fixed_bytes:null)??req.body.record_bytes??128);
   if(!Array.isArray(levels)||levels.some(v=>!Number.isFinite(v)||v<=0)||
       !Number.isInteger(nominal)||nominal<1||nominal>1048576)
     return res.status(400).json({error:'نرخ داده یا اندازهٔ رکورد معتبر نیست.'});
@@ -138,20 +153,31 @@ router.post('/', (req,res) => {
     !Number.isFinite(deadline)||deadline<=0||!Number.isFinite(reports)||reports<=0)
     return res.status(400).json({error:'مقادیر نرخ یا مهلت نامعتبر است.'});
   const channels=catalog().channels;
-  const groups=channels.map(c=>c.contracts.filter(t=>t.writable).map(t=>({channel:c.channel,contract:t.contract})));
+  const groups=channels.map(c=>c.contracts.filter(t=>profile==='reads'||t.writable).map(t=>({channel:c.channel,contract:t.contract})));
   const targets=[];
   for(let i=0;i<Math.max(...groups.map(g=>g.length));i++)for(const g of groups)if(g[i])targets.push(g[i]);
   if (!Object.hasOwn(profiles,profile) || !Number.isInteger(repeat) || repeat<1 || repeat>10 ||
       !Number.isInteger(txNumber) || txNumber<10 || txNumber>2000 ||
       (profile==='parallel' && !network) || (!network && !targets.some(t=>t.channel===channel && t.contract===contract)))
     return res.status(400).json({error:'تنظیمات یا قرارداد آزمون معتبر نیست.'});
-  const conditions=['load','blocks'].includes(profile)?requestedRates.map((tps,i)=>({...profiles[profile][0],tps,requested_kbps:byData?levels[i]:null})):profiles[profile];
+  const sizes=req.body.sizes??[128,256,512];
+  const fixed=Number(req.body.fixed_tps??10);
+  const fixedBytes=req.body.fixed_bytes??null;
+  const validSize=n=>Number.isInteger(n)&&n>=128&&n<=4096;
+  if ((profile==='payload' && (!Array.isArray(sizes)||!sizes.length||sizes.length>6||
+       sizes.some(n=>!validSize(n))||new Set(sizes).size!==sizes.length||!Number.isInteger(fixed)||fixed<1||fixed>5000)) ||
+       (profile==='load' && fixedBytes!==null&&!validSize(fixedBytes)))
+    return res.status(400).json({error:'اندازهٔ آرگومان باید بین ۱۲۸ تا ۴۰۹۶ بایت باشد.'});
+  const conditions=profile==='reads'?requestedRates.map(tps=>({tool:'caliper',tps,workers:1,queryOnly:true})):
+    profile==='payload'?sizes.map(argBytes=>({tool:'caliper',tps:fixed,workers:1,argBytes})):
+    ['load','blocks'].includes(profile)?requestedRates.map((tps,i)=>({...profiles[profile][0],tps,argBytes:profile==='load'?fixedBytes:null,requested_kbps:byData?levels[i]:null})):profiles[profile];
   const run = {id:randomUUID(),profile,scope:network?'network':'contract',
     targets:network?targets:[{channel,contract}], channel:network?'*':channel,contract:network?'*':contract,
     nominal_record_bytes:byData?nominal:null,read_check:network?req.readCheck:null,deadline_ms:deadline,reports_per_second:reports,waves:[],markers:[],
     repeat,txNumber,conditions,
     started:stamp(),status:'running',current:null,rows:[],org:1,policy:'any',concurrency:1,
     host:{arch:os.arch(),cpus:os.cpus().length,memory_bytes:os.totalmem(),kernel:os.release(),node:process.version,
+      measurement_sha256:['bench-runner','research','research-workload','research-metrics'].reduce((hash,file)=>hash.update(fs.readFileSync(require.resolve('./'+file))),createHash('sha256')).digest('hex'),
       runner_sha256:createHash('sha256').update(fs.readFileSync(require.resolve('./bench-runner'))).digest('hex'),
       checkout:git(['rev-parse','HEAD']),tracked_changes:git(['status','--short','--untracked-files=no'])}};
   fs.mkdirSync(directory,{recursive:true,mode:0o700});
@@ -173,6 +199,21 @@ router.post('/:id/stop',(req,res)=>{
 });
 router.get('/',(req,res)=>{
   const files=fs.existsSync(directory)?fs.readdirSync(directory):[];
+  if(req.query.channel){
+    const points=[];
+    for(const file of files.filter(f=>f.endsWith('.json'))){
+      const run=get(file.slice(0,-5));
+      if(!run)continue;
+      for(const row of run.rows){
+        if((row.channel??run.channel)!==req.query.channel || (req.query.contract && (row.contract??run.contract)!==req.query.contract))continue;
+        points.push({contract:row.contract??run.contract,id:run.id,started:row.end||run.started,profile:run.profile,tool:row.tool,
+          workers:row.workers,width:run.conditions[row.level]?.width||1,rep:row.rep,tps:row.target_tps,bytes:row.target_arg_bytes??null,
+          rate:row.response_tps??row.throughput_tps,p95:row.p95_ms,ok:row.ok && (row.responses_ok??row.committed)===run.txNumber,operation:row.operation||'write',
+          count:row.responses_ok??row.committed,rejected:row.rejected});
+      }
+    }
+    return res.json(points.sort((a,b)=>b.started.localeCompare(a.started)).slice(0,100));
+  }
   res.json(files.filter(f=>f.endsWith('.json')).map(f=>get(f.slice(0,-5))).filter(Boolean)
     .map(({id,started,status,profile,contract})=>({id,started,status,profile,contract})).sort((a,b)=>b.started.localeCompare(a.started)));
 });
@@ -186,7 +227,7 @@ router.get('/:id/:format?',async (req,res,next)=>{
     for(const marker of run.markers||[]){
       const at=Date.parse(marker.time);
       let before=null,after=null;
-      for(const row of run.rows.filter(r=>r.job===marker.job && Number.isFinite(r.client_valid_tps))){
+      for(const row of run.rows.filter(r=>r.job===marker.job && r.rejected===0 && Number.isFinite(r.client_valid_tps))){
         for(let i=0;i<row.workers;i++){
           const file=path.join(runner.RUN_DIR,row.job,row.channel+'-'+row.contract,'trace-'+i+'.json');
           for(const [,end] of JSON.parse(await fs.promises.readFile(file,'utf8'))){
@@ -202,15 +243,15 @@ router.get('/:id/:format?',async (req,res,next)=>{
   }
   if(req.params.format==='transactions.csv'){
     res.attachment(run.id+'-transactions.csv').type('text/csv');
-    res.write('job,channel,contract,repeat,level,worker,submit_epoch_ms,response_epoch_ms,latency_ms,argument_bytes,within_deadline,round_all_valid\r\n');
+    res.write('job,channel,contract,repeat,level,worker,submit_epoch_ms,response_epoch_ms,latency_ms,argument_bytes,within_deadline,round_all_valid,operation,request_success\r\n');
     for(const row of run.rows.filter(r=>r.trace_count)){
       for(let i=0;i<row.workers;i++){
         if(res.destroyed)return;
         const file=path.join(runner.RUN_DIR,row.job,row.channel+'-'+row.contract,'trace-'+i+'.json');
         const samples=JSON.parse(await fs.promises.readFile(file,'utf8'));
-        for(const [start,end,bytes] of samples){
+        for(const [start,end,bytes,success] of samples){
           const values=[row.job,row.channel,row.contract,row.rep,row.level,i,start,end,end-start,bytes,
-            end-start<=run.deadline_ms,Number.isFinite(row.client_valid_tps)];
+            end-start<=run.deadline_ms,row.operation==='query'?row.responses_ok===row.trace_count && row.rejected===0:row.rejected===0 && row.committed===row.trace_count,row.operation||'write',success??(row.rejected===0 && (row.responses_ok??row.committed)===row.trace_count?true:null)];
           if(!res.write(values.join(',')+'\r\n')){
             if(res.destroyed)return;
             await new Promise(resolve=>{
@@ -225,6 +266,7 @@ router.get('/:id/:format?',async (req,res,next)=>{
     return res.end();
   }
   if(req.params.format==='network.csv'){
+    if(run.profile==='reads')return res.sendStatus(404);
     const componentCost=(waves,key,n)=>n>0 && waves.every(w=>Number.isFinite(w[key]))?waves.reduce((a,w)=>a+w[key],0)/n:null;
     const lines=['rep,level,tool,target_tps_per_contract,planned_width,observed_targets,complete_targets,committed,elapsed_job_s,end_to_end_tps,client_window_tps,committed_args_bps,host_cpu_ms_per_commit,peers_cpu_ms_per_commit,orderers_cpu_ms_per_commit,modeled_users'];
     for(let rep=1;rep<=run.repeat;rep++)run.conditions.forEach((c,level)=>{
@@ -244,14 +286,14 @@ router.get('/:id/:format?',async (req,res,next)=>{
       const tps=window>0 && known?n/window:null;
       const meets=traced && rows.every(r=>r.within_deadline===run.txNumber) && complete===run.targets.length;
       lines.push([rep,level,c.tool,c.tps,c.width||1,rows.length,complete,n,elapsed,known&&elapsed>0?n/elapsed:null,tps,
-        window>0?rows.reduce((a,r)=>a+r.args_bytes,0)*8/window:null,
+        window>0?rows.reduce((a,r)=>a+r.committed_args_bps*(r.last_response_ms-r.first_submit_ms)/1000,0)/window:null,
         n>0?waves.reduce((a,w)=>a+w.cpu_busy_ms,0)/n:null,componentCost(waves,'peer_cpu_ms',n),componentCost(waves,'orderer_cpu_ms',n),meets && tps!=null?Math.floor(tps/run.reports_per_second):null].join(','));
     });
     return res.attachment(run.id+'-network.csv').type('text/csv').send(lines.join('\r\n'));
   }
   if(req.params.format==='json') return res.attachment(run.id+'.json').json(run);
   if(req.params.format!=='csv') return res.sendStatus(404);
-  const fields=['id','profile','channel','contract','txNumber','org','policy','rep','level','tool','target_tps','workers','job','start','end','ok','throughput_tps','latency_avg_ms','committed','rejected','blocks','avg_block_size','requested_kbps','nominal_record_bytes','measured_send_tps','client_valid_tps','args_bytes','offered_args_bps','committed_args_bps','trace_count','first_submit_ms','last_response_ms','p50_ms','p95_ms','p99_ms','within_deadline','deadline_ms','max_response_gap_ms','host_cpu_pct','host_min_free_bytes','error'];
+  const fields=['id','profile','channel','contract','txNumber','org','policy','rep','level','tool','target_tps','workers','job','start','end','ok','throughput_tps','latency_avg_ms','committed','rejected','blocks','avg_block_size','requested_kbps','nominal_record_bytes','measured_send_tps','client_valid_tps','args_bytes','offered_args_bps','committed_args_bps','trace_count','first_submit_ms','last_response_ms','p50_ms','p95_ms','p99_ms','within_deadline','deadline_ms','max_response_gap_ms','host_cpu_pct','host_min_free_bytes','host_peak_used_bytes','host_peak_swap_bytes','trace_send_tps','target_arg_bytes','last_submit_ms','operation','response_tps','responses_ok','error'];
   const csv=[fields.join(',')];
   for(const row of run.rows){
     const record={...run,...row};

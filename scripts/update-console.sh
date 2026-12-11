@@ -9,7 +9,7 @@ patch=$(mktemp)
 trap 'rm -f "$patch"' EXIT
 updated=0
 restart=0
-for base in e64cc40 8bcaf81 148bde8 5c6dfae 45102a9; do
+for base in b23e8ec e64cc40 8bcaf81 148bde8 5c6dfae 45102a9; do
   git diff --binary "$base" "$target" -- public/ server/ > "$patch"
   if git apply --reverse --check "$patch" 2>/dev/null; then
     updated=1
@@ -32,7 +32,7 @@ node --check public/research.js
 if (( restart )); then systemctl restart dashboard; fi
 url=http://127.0.0.1:3000
 curl --noproxy '*' -fsS --retry 8 --retry-all-errors --retry-delay 1 "$url/research.html" | grep -F 'comparisonBars' >/dev/null
-for asset in atlas.css atlas.js console.css assets/arabic-regular.woff assets/arabic-bold.woff assets/fabric-terrain.webp; do
+for asset in run-compare.js atlas.css atlas.js console.css assets/arabic-regular.woff assets/arabic-bold.woff assets/fabric-terrain.webp; do
   curl --noproxy '*' -fsS "$url/$asset" >/dev/null
 done
 echo 'PASS_CONSOLE_UI'

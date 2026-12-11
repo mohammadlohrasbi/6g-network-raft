@@ -73,9 +73,41 @@
       if(records.length){byId('atlasRecords').textContent=JSON.stringify(records,null,2);byId('atlasRecords').hidden=false;}
     } catch {if(n===generation)byId('atlasNotice').textContent='خواندن از peer موفق نبود. عضویت کانال و استقرار قرارداد را بررسی کن.';}
   }
+  let historyTicket=0;
+  async function trend(){
+    const ticket=++historyTicket, plot=byId('trendPlot'),state=byId('trendState');
+    plot.replaceChildren();state.textContent='در حال دریافت نتیجه…';
+    try{
+      const data=await json('/api/network-ops/research?'+new URLSearchParams({channel:channel.value,contract:byId('trendContract').value}));
+      if(ticket!==historyTicket)return;
+      const last=data[0];
+      if(!last){state.textContent='هنوز اندازه‌گیری ثبت نشده است.';return;}
+      const unit=last.operation==='query'?'query/s':'TPS';
+      const number=x=>Number.isFinite(x)?x.toLocaleString('fa-IR',{maximumFractionDigits:2}):'—';
+      state.textContent=last.contract+' · '+new Date(last.started).toLocaleString('fa-IR')+' · '+last.tool+' · هدف '+last.tps+' TPS · '+(last.ok?'موفق':'ناقص')+' · نرخ '+number(last.rate)+' '+unit+' · رد '+number(last.rejected)+' · P95 '+number(last.p95)+' ms';
+      const seen=new Set();
+      const same=data.filter(v=>{
+        if(!['contract','profile','operation','tool','workers','width','tps','bytes','rep'].every(k=>v[k]===last[k])||seen.has(v.id))return false;
+        seen.add(v.id);return true;
+      }).slice(0,8).reverse();
+      const max=Math.max(1,...same.map(v=>v.rate||0));
+      for(const v of same){
+        const line=document.createElement('div'),bar=document.createElement('meter'),caption=document.createElement('span');
+        caption.textContent=new Date(v.started).toLocaleDateString('fa-IR')+' · '+v.id.slice(0,8)+' · '+number(v.rate)+' '+unit;
+        if(Number.isFinite(v.rate)){bar.max=max;bar.value=v.rate;bar.setAttribute('aria-label',caption.textContent);line.append(bar);}
+        line.append(caption);plot.append(line);
+      }
+    }catch{if(ticket===historyTicket)state.textContent='تاریخچه در دسترس نیست.';}
+  }
+  byId('trendContract').onchange=trend;
   function select(){
     ++generation; pins();
     const o=organizations.find(v=>String(v.orgNumber)===org.value), c=channels.find(v=>v.channel===channel.value);
+    const history=byId('trendContract');
+    if(history.dataset.channel!==channel.value){
+      history.dataset.channel=channel.value;history.replaceChildren(new Option('آخرین قرارداد اندازه‌گیری‌شده',''),...(c?.contracts||[]).map(t=>new Option(t.contract,t.contract)));
+      if(c)trend();
+    }
     byId('atlasPeer').textContent=o?.mspId||'';
     byId('atlasChoice').textContent=[o?.mspId,c?.channel].filter(Boolean).join(' / ');
     byId('atlasNotice').textContent='';byId('atlasRecords').hidden=true;
@@ -84,8 +116,8 @@
       name.textContent=t.contract;fn.textContent=t.fn||'فقط خواندن';name.dir=fn.dir='auto';
       const button=document.createElement('button');button.type='button';button.disabled=!o;
       button.textContent='خواندن رکوردها';button.onclick=()=>read(t.contract);actions.append(button);
-      if(t.writable && !t.antennaDep){
-        const link=document.createElement('a');link.href='research.html?'+new URLSearchParams({channel:c.channel,contract:t.contract});
+      if(!t.antennaDep){
+        const link=document.createElement('a');link.href='research.html?'+new URLSearchParams({channel:c.channel,contract:t.contract,...(!t.writable?{profile:'reads'}:{})});
         link.textContent='آزمایش این قرارداد';actions.append(link);
       }
       return row;

@@ -571,6 +571,9 @@ function runCaliperTarget(target, opts, job) {
         workload.module = path.resolve(__dirname, 'research-workload.js');
         workload.arguments.genericModule = path.resolve(CALIPER_WORKSPACE, 'workload/generic-write.js');
         workload.arguments.traceDirectory = traceDirectory;
+        workload.arguments.argBytes = opts.argBytes;
+        workload.arguments.queryOnly = opts.queryOnly;
+        if (opts.queryOnly) benchmark.test.rounds[0].label = 'read-' + target.contract;
       }
       fs.writeFileSync(benchPath, yaml.dump(benchmark), 'utf8');
     } catch (err) {
@@ -850,6 +853,10 @@ function startJob(body = {}, researchTrace = false) {
   const tool = body.tool === 'caliper' ? 'caliper' : 'tape';
   const options = normalizeOptions(body);
   options.researchTrace = researchTrace;
+  if (researchTrace) {
+    options.argBytes = body.argBytes;
+    options.queryOnly = body.queryOnly === true;
+  }
   const targets = resolveTargets(body.selection || body);
 
   if (!targets.length) {
