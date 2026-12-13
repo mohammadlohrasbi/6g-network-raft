@@ -21,6 +21,7 @@ const profiles = {
 profiles.parallel = [1,2].map(width=>({tool:'caliper',tps:10,workers:1,width}));
 const {metrics} = require('./research-metrics');
 const fabricCpu=require('./research-cpu');
+const {startCounter}=require('./research-energy');
 let active = null;
 const stamp = () => new Date().toISOString();
 function save(run) {
@@ -61,6 +62,7 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
   const cpuStart = cpuTotals();
   let minFreeBytes = os.freemem();
   let peakSwap=swapUsed();
+  const energy=startCounter(process.env.RESEARCH_ENERGY_COUNTER_UJ);
   const job = runner.startJob({...condition, repeat:1, concurrency:width, org:1, policy:'any',
     keyPrefix:'r' + run.id + '-' + rep + '-' + level + '-' + offset, txNumber:run.txNumber,
     selection:{mode:'targets',targets:batch,includeAntennaDep:true,includeReadOnly:condition.queryOnly===true}}, true);
@@ -68,17 +70,19 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
   save(run);
   while (job.status === 'running') {
     await new Promise(resolve => setTimeout(resolve, 500));
+    energy?.sample();
     const swap=swapUsed();
     if(swap!=null)peakSwap=Math.max(peakSwap??0,swap);
     minFreeBytes = Math.min(minFreeBytes, os.freemem());
   }
+  const joules=energy?.finish() ?? null;
   const cpuEnd = cpuTotals();
   const ticks = cpuEnd.total - cpuStart.total;
   const after=fabricCpu.sample(groups);
   const sumCommitted=job.results.reduce((n,r)=>n+(r.reported?.committed??0),0);
   const wallSeconds=(Date.parse(job.finishedAt)-Date.parse(job.startedAt))/1000;
   const allCounts=job.results.length===batch.length && job.results.every(r=>Number.isFinite(r.reported?.committed));
-  run.waves.push({rep,level,job:job.id,targets:batch,wall_s:wallSeconds,
+  run.waves.push({rep,level,job:job.id,targets:batch,wall_s:wallSeconds,energy_counter_j:joules,
     committed:allCounts?sumCommitted:null,
     peer_cpu_ms:allCounts?fabricCpu.cost(before,after,1,'peer',8):null,
     orderer_cpu_ms:allCounts?fabricCpu.cost(before,after,1,'orderer',3):null,
@@ -91,6 +95,11 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
     const valid = job.status === 'finished' && !!row?.ok;
     run.rows.push({
       ...target,...measured, operation:condition.queryOnly?'query':'write', target_arg_bytes:condition.argBytes??null,
+      energy_counter_j:batch.length===1?joules:null,
+      configured_arg_bytes:row?.configuredArgBytes??null,
+      tape_configured_bps:valid && Number.isFinite(row.configuredArgBytes) && Number.isFinite(row.reported?.throughput)
+        ? row.configuredArgBytes*8*row.reported.throughput : null,
+      tool_duration_s:row?.durationSec??null,
       host_peak_swap_bytes:peakSwap, host_peak_used_bytes:os.totalmem()-minFreeBytes,
       response_tps:condition.queryOnly?row?.reported?.throughput:null,
       responses_ok:condition.queryOnly?row?.reported?.committed:null,
@@ -176,8 +185,8 @@ router.post('/', (req,res) => {
     nominal_record_bytes:byData?nominal:null,read_check:network?req.readCheck:null,deadline_ms:deadline,reports_per_second:reports,waves:[],markers:[],
     repeat,txNumber,conditions,
     started:stamp(),status:'running',current:null,rows:[],org:1,policy:'any',concurrency:1,
-    host:{arch:os.arch(),cpus:os.cpus().length,memory_bytes:os.totalmem(),kernel:os.release(),node:process.version,
-      measurement_sha256:['bench-runner','research','research-workload','research-metrics'].reduce((hash,file)=>hash.update(fs.readFileSync(require.resolve('./'+file))),createHash('sha256')).digest('hex'),
+    host:{energy_counter_source:process.env.RESEARCH_ENERGY_COUNTER_UJ || null,arch:os.arch(),cpus:os.cpus().length,memory_bytes:os.totalmem(),kernel:os.release(),node:process.version,
+      measurement_sha256:['bench-runner','research','research-workload','research-metrics','research-energy'].reduce((hash,file)=>hash.update(fs.readFileSync(require.resolve('./'+file))),createHash('sha256')).digest('hex'),
       runner_sha256:createHash('sha256').update(fs.readFileSync(require.resolve('./bench-runner'))).digest('hex'),
       checkout:git(['rev-parse','HEAD']),tracked_changes:git(['status','--short','--untracked-files=no'])}};
   fs.mkdirSync(directory,{recursive:true,mode:0o700});
@@ -293,7 +302,7 @@ router.get('/:id/:format?',async (req,res,next)=>{
   }
   if(req.params.format==='json') return res.attachment(run.id+'.json').json(run);
   if(req.params.format!=='csv') return res.sendStatus(404);
-  const fields=['id','profile','channel','contract','txNumber','org','policy','rep','level','tool','target_tps','workers','job','start','end','ok','throughput_tps','latency_avg_ms','committed','rejected','blocks','avg_block_size','requested_kbps','nominal_record_bytes','measured_send_tps','client_valid_tps','args_bytes','offered_args_bps','committed_args_bps','trace_count','first_submit_ms','last_response_ms','p50_ms','p95_ms','p99_ms','within_deadline','deadline_ms','max_response_gap_ms','host_cpu_pct','host_min_free_bytes','host_peak_used_bytes','host_peak_swap_bytes','trace_send_tps','target_arg_bytes','last_submit_ms','operation','response_tps','responses_ok','error'];
+  const fields=['id','profile','channel','contract','txNumber','org','policy','rep','level','tool','target_tps','workers','job','start','end','ok','throughput_tps','latency_avg_ms','committed','rejected','blocks','avg_block_size','requested_kbps','nominal_record_bytes','measured_send_tps','client_valid_tps','args_bytes','offered_args_bps','committed_args_bps','trace_count','first_submit_ms','last_response_ms','p50_ms','p95_ms','p99_ms','within_deadline','deadline_ms','max_response_gap_ms','host_cpu_pct','host_min_free_bytes','host_peak_used_bytes','host_peak_swap_bytes','trace_send_tps','target_arg_bytes','last_submit_ms','operation','response_tps','responses_ok','configured_arg_bytes','tape_configured_bps','tool_duration_s','energy_counter_j','error'];
   const csv=[fields.join(',')];
   for(const row of run.rows){
     const record={...run,...row};

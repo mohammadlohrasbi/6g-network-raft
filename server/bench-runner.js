@@ -317,7 +317,7 @@ function runTapeTarget(target, opts, job) {
   return new Promise((resolve) => {
     const cfgPath = path.join(
       RUN_DIR, job.id, `tape-${target.channel}-${target.contract}.yaml`);
-    let child;
+    let child, configuredArgBytes;
     try {
       const cfg = buildTapeConfig({
         target,
@@ -327,6 +327,7 @@ function runTapeTarget(target, opts, job) {
         clientsPerConn: opts.clientsPerConn,
         keyPrefix: opts.keyPrefix,
       });
+      configuredArgBytes = cfg.args.slice(1).reduce((sum,arg)=>sum+Buffer.byteLength(String(arg),'utf8'),0);
       fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
       fs.writeFileSync(cfgPath, yaml.dump(cfg), 'utf8');
     } catch (err) {
@@ -362,6 +363,7 @@ function runTapeTarget(target, opts, job) {
       clearTimeout(timer);
       job._children.delete(child);
       const m = parseTape(out);
+      m.configuredArgBytes = configuredArgBytes;
       // A spatial contract refuses every write until its antenna layout
       // exists. That reads as a flat failure unless it is named.
       const unseeded = /SeedNetwork first|no antennas registered|no antenna layout/i.test(out);
@@ -956,6 +958,7 @@ async function runOneTarget(job, target, rep, runner) {
         // null rather than 0 when the tool does not report latency, so the
         // UI can show "not reported" instead of an authoritative-looking zero
         latencyReported: Number.isFinite(m.latencyAvg),
+        configuredArgBytes: m.configuredArgBytes ?? null,
         durationSec: Number.isFinite(m.durationSec) ? m.durationSec : null,
         blockCount: Number.isFinite(m.blockCount) ? m.blockCount : null,
         readTps: Number.isFinite(m.readTps) ? m.readTps : null,

@@ -15,11 +15,31 @@ const ResearchFigures = (() => {
     ['success','درصد موفقیت','Successful requests','%'],['rejected','تعداد رد','Rejected requests','count'],
     ['committed_args_bps','نرخ دادهٔ ثبت‌شده','Committed argument data rate','bit/s'],
     ['offered_args_bps','نرخ دادهٔ عرضه‌شده','Offered argument data rate','bit/s'],
+    ['tape_configured_bps','نرخ اسمی آرگومان Tape','Configured payload rate (Tape)','bit/s'],
+    ['energy_counter_j','انرژی شمارنده در بازهٔ ابزار','Metered energy per tool run','J'],
+    ['meter_per_success','انرژی شمارنده به ازای موفقیت','Metered energy per success','J/request'],
+    ['modeled_j','انرژی تخمینی با توان ثابت','Constant-power energy estimate','J'],
+    ['model_per_success','انرژی تخمینی به ازای موفقیت','Estimated energy per success','J/request'],
     ['blocks','تعداد بلوک','Block count','blocks'],['avg_block_size','اندازهٔ میانگین بلوک','Mean block size','tx/block'],
     ['host_cpu_pct','CPU میزبان','Host CPU use','%'],['host_peak_used_bytes','بیشینهٔ RAM','Peak host RAM','MiB'],
     ['host_peak_swap_bytes','بیشینهٔ swap','Peak host swap','MiB']
   ];
-  function value(row,key,run) {
+  const topics={
+    rate:['throughput_tps','trace_send_tps','response_tps'],
+    latency:['latency_avg_ms','p50_ms','p95_ms','p99_ms'],
+    data:['offered_args_bps','committed_args_bps','tape_configured_bps'],
+    energy:['energy_counter_j','meter_per_success','modeled_j','model_per_success']
+  };
+  function value(row,key,run,watts) {
+    const successes=row.responses_ok??row.committed;
+    if(key==='meter_per_success')return finite(row.energy_counter_j)&&successes>0?row.energy_counter_j/successes:null;
+    if(key==='modeled_j'||key==='model_per_success'){
+      const seconds=(Date.parse(row.end)-Date.parse(row.start))/1000;
+      if(!(watts>0 && finite(watts) && seconds>0) || (run.conditions[row.level]?.width??1)>1)return null;
+      const joules=watts*seconds;
+      if(key==='modeled_j')return joules;
+      return successes>0?joules/successes:null;
+    }
     if (key==='on_time' || key==='success') {
       const count = key==='on_time' ? row.within_deadline : row.responses_ok ?? row.committed;
       return finite(count) && run.txNumber>0 ? 100*count/run.txNumber : null;
@@ -156,7 +176,17 @@ const ResearchFigures = (() => {
       groups.get(single?r.level:groupKey(ch,cc))?.push(r);
     }
     const rows=[...groups.values()].flat();
-    const available=metrics.filter(([key])=>rows.some(r=>finite(value(r,key,run))));
+    const topic=el('metricTopic').value;
+    el('powerField').hidden=topic!=='energy';
+    const watts=topic==='energy'?el('figureWatts').valueAsNumber:null;
+    const hints={
+      all:'',rate:'گذردهی ابزار و نرخ واقعی ارسال از دو پنجرهٔ اندازه‌گیری متفاوت به دست می‌آیند.',
+      latency:'تأخیر درخواست فقط در صورت گزارش ابزار یا وجود trace نمایش داده می‌شود. برای مقایسه با Tape از مرحلهٔ Caliper استفاده کنید.',
+      data:'نرخ Tape از بایت آرگومان پیکربندی‌شده و TPS گزارش‌شده به دست می‌آید. نرخ Caliper از trace درخواست‌هاست؛ این دو معیار شامل سربار شبکه نیستند.',
+      energy:'شمارندهٔ اختیاری، انرژی دامنهٔ حسگر را می‌سنجد. برای برآورد مدل، توان متوسط فرضی را وارد کنید. انرژی مدل = وات × زمان کل اجرای ابزار. انرژی یک موج هم‌زمان به یک هدف نسبت داده نمی‌شود.'
+    };
+    el('topicHint').textContent=hints[topic];
+    const available=metrics.filter(([key])=>(topic==='all'||topics[topic]?.includes(key)) && rows.some(r=>finite(value(r,key,run,watts))));
     choices(el('chartMetric'),available.map(([k,label])=>[k,label]));
     const metric=available.find(m=>m[0]===el('chartMetric').value);
     if(!metric){el('researchFigure').textContent='برای این انتخاب داده‌ای موجود نیست.';return;}
@@ -167,15 +197,18 @@ const ResearchFigures = (() => {
       && run.conditions.length<=8 && run.conditions.every(c=>finite(c[axisKey]))
       ? {requested_kbps:'Requested data rate (kbit/s)',argBytes:'Target argument size (bytes)',tps:'Target request rate (requests/s)'}[axisKey] : null;
     const points=[...groups].map(([group,items])=>{
-      const vals=items.map(r=>value(r,key,run)).filter(finite);
+      const vals=items.map(r=>value(r,key,run,watts)).filter(finite);
       return {label:single?names[group]:group,x:single?run.conditions[group][axisKey]:null,n:vals.length,
         partial:items.some(r=>!r.ok||(r.responses_ok??r.committed)!==run.txNumber),
         value:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null};
     });
     figure(el('researchFigure'),{title,unit,points,axis,id:run.id,status:run.status,
-      key:[scope,single?channel+'-'+contract:'level'+level,key].join('-'),
+      key:[scope,single?channel+'-'+contract:'level'+level,key,...(key.startsWith('model')?[watts+'W']:[])].join('-'),
       subtitle:single?groupKey(channel,contract):names[level]+'   /   '+(scope==='channel'?'Channels':'Channel and contract'),
-      note:'Mean of reported sample values   ·   n = measured samples   ·   * includes incomplete runs   ·   — unavailable'});
+      note:key.startsWith('model')?'Estimate: '+watts+' W × wall-clock tool time (including startup); single-target windows only.':
+        ['energy_counter_j','meter_per_success'].includes(key)?'Counter domain: '+(run.host?.energy_counter_source??'unspecified')+'   ·   tool window':
+        key==='tape_configured_bps'?'Configured UTF-8 argument bytes × 8 × reported TPS. Excludes protocol overhead.':
+        'Mean of reported sample values   ·   n = measured samples   ·   * includes incomplete runs   ·   — unavailable'});
   }
   return {research,figure};
 })();

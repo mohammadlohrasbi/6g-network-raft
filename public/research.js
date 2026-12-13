@@ -9,7 +9,7 @@ const descriptions = {
   load:'Caliper در سطوح بار انتخابی با یک worker.',
   workers:'Caliper با یک و دو worker در نرخ هدف ثابت ۱۰ TPS.',
   tools:'Caliper و Tape در نرخ درخواستی ۱۰ TPS. مسیر ارسال و نحوهٔ اعمال بار این دو ابزار متفاوت است.',
-  blocks:'Tape در سطوح بار انتخابی. تعداد و میانگین اندازهٔ بلوک‌ها در CSV می‌آید.'
+  blocks:'Tape در سطوح بار انتخابی؛ گذردهی ثبت، تعداد بلوک و میانگین تراکنش در بلوک.'
 };
 const labels = {running:'در حال اجرا',finished:'کامل',partial:'نتیجهٔ ناقص',failed:'خطا',cancelled:'متوقف',interrupted:'قطع‌شده'};
 let channels = [], busy = false, submitting = false;
@@ -67,6 +67,8 @@ function drawComparison() {
   ResearchFigures.research(run, channel, contract);
 }
 field('figureScope').onchange=drawComparison;
+field('metricTopic').onchange=drawComparison;
+field('figureWatts').oninput=drawComparison;
 field('figureCondition').onchange=drawComparison;
 field('chartTarget').onchange=drawComparison;
 field('chartMetric').onchange=drawComparison;
