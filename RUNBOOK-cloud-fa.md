@@ -1,7 +1,7 @@
 # راهنمای راه‌اندازی شبکهٔ 6G Fabric روی سرور ابری
 از اتصال SSH تا اجرای آزمون همهٔ کانال‌ها و دریافت گزارش از وب
 
-این راهنما برای شاخهٔ `full-network-ui` و نسخهٔ منتشرشدهٔ `f339645` نوشته شده است. معماری آزمایش شامل Hyperledger Fabric 2.5، سه orderer با Raft، هشت سازمان با یک peer برای هر سازمان و TLS است. یک بار نصب را در SSH انجام می‌دهی؛ ادامهٔ استقرار، مکث، تست و دانلود گزارش از داشبورد انجام می‌شود.
+این راهنما برای شاخهٔ `full-network-ui` و نسخهٔ منتشرشدهٔ `296a857` نوشته شده است. معماری آزمایش شامل Hyperledger Fabric 2.5، سه orderer با Raft، هشت سازمان با یک peer برای هر سازمان و TLS است. یک بار نصب را در SSH انجام می‌دهی؛ ادامهٔ استقرار، مکث، تست و دانلود گزارش از داشبورد انجام می‌شود.
 
 **برای سرور فعلی از بخش «ارتقای داشبورد فعال» شروع کن.** اگر نصب قبلی با `Installer exit=0` پایان یافته و API محلی پاسخ می‌دهد، ارتقای داشبورد کافی است. اگر نصب متوقف شده، ابتدا از بخش نصب و بررسی گام ۵ ادامه بده. پاک‌سازی گام صفر مخصوص تصمیم جداگانه برای حذف دفترکل است. نصب دوباره برای این به‌روزرسانی لازم نیست.
 
@@ -14,8 +14,9 @@
   set -euo pipefail
   cd /root/6g-network-raft
   git fetch origin full-network-ui
-  release=f339645bca80413b302ee7e7cce0ac59bf2a7227
+  release=296a857be4355747136db2379ea2167258ad2cef
   git show "$release:scripts/update-console.sh" | bash -s -- "$release"
+  git show "$release:scripts/update-install-memory.sh" | bash -s -- "$release"
 )
 ```
 
@@ -175,7 +176,7 @@ tmux new-session -A -s fabric-install
   set -euo pipefail
   repo=/root/6g-network-raft
   url=https://github.com/mohammadlohrasbi/6g-network-raft.git
-  rev=f339645bca80413b302ee7e7cce0ac59bf2a7227
+  rev=296a857be4355747136db2379ea2167258ad2cef
   if [[ ! -e "$repo" ]]; then
     git clone --branch full-network-ui "$url" "$repo"
     git -C "$repo" switch --detach "$rev"
@@ -362,7 +363,7 @@ df -h /
 
 **حدود اعتبار این راهنما:** رفتار نصب‌کننده، دکمه‌ها و قالب خروجی با کد شاخهٔ منتشرشده تطبیق داده شده است. لاگ‌های سرور فعلی قبولی برخی کانال‌ها و تست‌های موردی را ثبت کرده‌اند. راه‌اندازی کامل روی میزبان پاک‌سازی‌شده و قبولی ۸۹۰ تراکنش روی سرور تو باید با خروجی گام ۸ تأیید شود.
 
-**مرجع نسخه:** [کد پروژه در کامیت مبنا](https://github.com/mohammadlohrasbi/6g-network-raft/tree/f339645bca80413b302ee7e7cce0ac59bf2a7227) · [نصب‌کنندهٔ وب](https://github.com/mohammadlohrasbi/6g-network-raft/blob/f339645bca80413b302ee7e7cce0ac59bf2a7227/scripts/install-web.sh) · [بررسی کانال‌ها و قراردادها](https://github.com/mohammadlohrasbi/6g-network-raft/blob/f339645bca80413b302ee7e7cce0ac59bf2a7227/scripts/web-network-check.sh).
+**مرجع نسخه:** [کد پروژه در کامیت مبنا](https://github.com/mohammadlohrasbi/6g-network-raft/tree/296a857be4355747136db2379ea2167258ad2cef) · [نصب‌کنندهٔ وب](https://github.com/mohammadlohrasbi/6g-network-raft/blob/296a857be4355747136db2379ea2167258ad2cef/scripts/install-web.sh) · [بررسی کانال‌ها و قراردادها](https://github.com/mohammadlohrasbi/6g-network-raft/blob/296a857be4355747136db2379ea2167258ad2cef/scripts/web-network-check.sh).
 
 
 
@@ -388,3 +389,19 @@ df -h /
 |بازیابی Raft|رهبر و پیرو دو اجرای مستقل‌اند. اجرای پیرو را اول انجام بده. فقط روی استقرار آزمایشی، هنگام فراغت کانال‌ها، توقف موقت یک orderer را در فرم تأیید کن. سه گرهٔ پروژه باید فعال و آخرین شواهد انتخاب رهبر datachannel هم‌نظر باشند. ترافیک CLI با هدف یک درخواست در ثانیه در تمام بازه به یک orderer دیگر می‌رود. پس از خط پایه، systemd توقف و راه‌اندازی مجدد را مستقل از داشبورد مدیریت می‌کند. زمان تقاضای توقف، مشاهدهٔ توقف و مشاهدهٔ اجرای مجدد در JSON ثبت می‌شوند. روشن‌شدن کانتینر و بازگشت نرخ ثبت دو مشاهدهٔ جدا هستند. بازیابی نرخ با شمار ثبت در پنجره‌های ۵ ثانیه‌ای مقایسه می‌شود؛ نبود پنجرهٔ واجد شرط یعنی زمان بازیابی نرخ تعیین نشده است.|
 
 در پایین فرم، شناسهٔ اجرا و سنجهٔ نمودار را انتخاب کن. CSV مشاهدات برای تحلیل دوباره، CSV سنجه‌ها برای رسم و JSON برای تنظیمات و زمان‌های رخداد است. unconfirmed را شکست قطعی دفترکل نشمار. client_busy نشان می‌دهد مولد بار به سقف هم‌زمانی رسیده است. در اجرای partial یا interrupted، ردیف‌های موجود و شرایط پوشش را گزارش کن. با قطع مرورگر اجرای سمت سرور ادامه دارد. اگر بازگشت orderer تأیید نشد، نام target را از JSON بخوان و با docker inspect و docker logs وضعیت همان کانتینر را بررسی کن.
+
+### ادامهٔ نصب پس از OOM روی org5 یا org8
+
+اگر فقط رفع مشکل حافظه را می‌خواهی، پس از پایان اجرای جاری در SSH دستورهای زیر را اجرا کن. تغییرها محدود به Compose و worker هستند. اسکریپت هیچ کانتینری را بازسازی نمی‌کند.
+
+```bash
+(
+  set -euo pipefail
+  cd /root/6g-network-raft
+  git fetch origin full-network-ui
+  release=296a857be4355747136db2379ea2167258ad2cef
+  git show "$release:scripts/update-install-memory.sh" | bash -s -- "$release"
+)
+```
+
+پس از PASS_INSTALL_MEMORY_UPDATE در مرکز عملیات روی «بررسی و ادامهٔ استقرار» بزن. worker برای peer نیازمند نصب، حداقل ۵۱۲ MiB حافظه اعمال می‌کند و شناسهٔ دقیق بسته را پس از هر تلاش بررسی می‌کند. پس از OOM جدید و در صورت وجود فضای حافظهٔ کافی، یک بار نصب همان بسته را با سقف حداقل ۷۶۸ MiB تکرار می‌کند. معیار پایان خواندن‌ها PASS_FULL_READ channels=20 peers_per_channel=8 reads=90 است.
