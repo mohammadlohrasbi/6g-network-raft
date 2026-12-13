@@ -18,13 +18,15 @@
     if(!res.ok)throw Error(res.status===409?'آزمایش یا عملیات دیگری در حال اجراست.':'درخواست پذیرفته نشد ('+res.status+')');
     return res;
   }
-  let stats=[];
+  let stats=[], selectedStudy;
   function draw(){
-    const metric=el('studyMetric').value,rows=stats.filter(r=>r.metric===metric),max=Math.max(1,...rows.map(r=>r.value));
-    el('studyChart').replaceChildren(...rows.map(r=>{
-      const line=document.createElement('p'),bar=document.createElement('meter');
-      bar.max=max;bar.value=r.value;line.append(r.group+' · ',bar,' '+r.value.toLocaleString('fa-IR',{maximumFractionDigits:2})+' '+r.unit);return line;
-    }));
+    const metric=el('studyMetric').value;
+    const rows=stats.filter(r=>r.metric===metric);
+    ResearchFigures.figure(el('studyChart'), {
+      title:metric, unit:rows[0]?.unit || '', subtitle:selectedStudy.kind,
+      id:selectedStudy.id, key:metric, status:selectedStudy.status,
+      points:rows.map(r=>({label:r.group,value:r.value}))
+    });
   }
   el('studyMetric').onchange=draw;
   let seq=0;
@@ -39,7 +41,7 @@
     for(const [link,format] of [['studyRaw','csv'],['studyStats','summary.csv'],['studyJson','json']]){
       el(link).hidden=false;el(link).href=api+'/'+id+'/'+format;
     }
-    stats=r.summary;const picker=el('studyMetric'),prev=picker.value,metrics=[...new Set(stats.map(r=>r.metric))];
+    selectedStudy=r;stats=r.summary;const picker=el('studyMetric'),prev=picker.value,metrics=[...new Set(stats.map(r=>r.metric))];
     picker.replaceChildren(...metrics.map(m=>new Option(m,m)));
     const defaultMetric={freshness:'age_ms_p95',spread:'submit_to_observation_p95',hotspot:'mvcc_conflict_pct',interference:'latency_ms_p95',growth:'latency_ms_p95',raft:'successful_per_second'};
     if(metrics.includes(prev))picker.value=prev;else if(metrics.includes(defaultMetric[r.kind]))picker.value=defaultMetric[r.kind];draw();

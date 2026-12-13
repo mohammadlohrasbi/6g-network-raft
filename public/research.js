@@ -64,23 +64,10 @@ function drawComparison() {
       if((i===3||i===4)&&Number.isFinite(x)){const bar=document.createElement('meter');bar.max=ceiling;bar.value=x;bar.style.display='block';bar.style.width='100%';cell.append(bar);}
     }
   }
-  const metric=field('chartMetric').value;
-  const series=run.conditions.map((c,level)=>{
-    const observed=run.rows.filter(r=>r.level===level && (r.channel||run.channel)===channel &&
-      (r.contract||run.contract)===contract && r.ok && (r.responses_ok??r.committed)===run.txNumber && Number.isFinite(r[metric]));
-    return {label:[c.tool,c.tps+' TPS',c.argBytes?c.argBytes+' B':'',c.tool==='caliper'?'W'+c.workers:'',c.width?'×'+c.width:''].filter(Boolean).join(' · '),
-      value:mean(observed.map(r=>r[metric])), n:observed.length};
-  });
-  const max=Math.max(0,...series.map(v=>v.value||0));
-  field('comparisonBars').replaceChildren(...series.map(v=>{
-    const line=document.createElement('div'),label=document.createElement('bdi'),track=document.createElement('span'),
-      bar=document.createElement('i'),value=document.createElement('bdi');
-    label.dir='ltr';label.textContent=v.label;
-    value.textContent=v.value==null?'بدون داده':fmt(v.value)+' (n='+v.n+')';
-    bar.style.width=(max>0 && v.value!=null?100*v.value/max:0)+'%';
-    track.append(bar);line.append(label,track,value);return line;
-  }));
+  ResearchFigures.research(run, channel, contract);
 }
+field('figureScope').onchange=drawComparison;
+field('figureCondition').onchange=drawComparison;
 field('chartTarget').onchange=drawComparison;
 field('chartMetric').onchange=drawComparison;
 function updateComparison(run) {
