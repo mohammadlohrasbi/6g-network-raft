@@ -20,17 +20,30 @@ const ResearchFigures = (() => {
     ['meter_per_success','انرژی شمارنده به ازای موفقیت','Metered energy per success','J/request'],
     ['modeled_j','انرژی تخمینی با توان ثابت','Constant-power energy estimate','J'],
     ['model_per_success','انرژی تخمینی به ازای موفقیت','Estimated energy per success','J/request'],
+    ['tool_duration_s','مدت گزارش‌شدهٔ Tape','Tape reported duration','s'],
+    ['tape_ratio','نسبت TPS گزارش‌شده به هدف','Reported TPS relative to target','%'],
+    ['peer_block_count','بلوک‌های مشاهده‌شده در Peer','Observed peer blocks','blocks'],
+    ['peer_block_min_tx','کمترین تراکنش در بلوک','Minimum observed peer block size','tx/block'],
+    ['peer_block_max_tx','بیشترین تراکنش در بلوک','Maximum observed peer block size','tx/block'],
+    ['peer_block_p95_tx','صدک ۹۵ تعداد تراکنش در بلوک','P95 of observed peer block sizes','tx/block'],
+    ['peer_gap_mean_ms','میانگین فاصلهٔ مشاهدهٔ بلوک‌های متوالی','Mean gap between consecutive peer blocks','ms'],
     ['blocks','تعداد بلوک','Block count','blocks'],['avg_block_size','اندازهٔ میانگین بلوک','Mean block size','tx/block'],
     ['host_cpu_pct','CPU میزبان','Host CPU use','%'],['host_peak_used_bytes','بیشینهٔ RAM','Peak host RAM','MiB'],
     ['host_peak_swap_bytes','بیشینهٔ swap','Peak host swap','MiB']
   ];
   const topics={
+    tape:['tool_duration_s','tape_ratio','peer_block_count','peer_block_min_tx','peer_block_max_tx',
+      'peer_block_p95_tx','peer_gap_mean_ms','blocks','avg_block_size','tape_configured_bps'],
     rate:['throughput_tps','trace_send_tps','response_tps'],
     latency:['latency_avg_ms','p50_ms','p95_ms','p99_ms'],
     data:['offered_args_bps','committed_args_bps','tape_configured_bps'],
     energy:['energy_counter_j','meter_per_success','modeled_j','model_per_success']
   };
   function value(row,key,run,watts) {
+    if (key==='tape_ratio') {
+      return row.tool==='tape' && finite(row.throughput_tps) && row.target_tps>0
+        ? 100*row.throughput_tps/row.target_tps : null;
+    }
     const successes=row.responses_ok??row.committed;
     if(key==='meter_per_success')return finite(row.energy_counter_j)&&successes>0?row.energy_counter_j/successes:null;
     if(key==='modeled_j'||key==='model_per_success'){
@@ -159,7 +172,8 @@ const ResearchFigures = (() => {
   }
   function research(run,channel,contract) {
     const scope=el('figureScope').value,single=scope==='target';
-    const conditionName=c=>[c.tool,c.tps+' /s',c.workers?'W'+c.workers:'',c.argBytes?c.argBytes+' B':'',c.width?'x'+c.width:''].filter(Boolean).join(' · ');
+    const conditionName=c=>[c.tool,c.tps+' /s',c.tool==='caliper' && c.workers?'W'+c.workers:'',
+      c.connections?c.connections+' conn × '+c.clientsPerConn+' clients · burst '+c.burst:'',c.argBytes?c.argBytes+' B':'',c.width?'x'+c.width:''].filter(Boolean).join(' · ');
     const names=run.conditions.map(c=>conditionName(c)+(finite(c.requested_kbps)?' · '+c.requested_kbps+' kbit/s':''));
     el('chartTarget').closest('label').hidden=!single;
     choices(el('figureCondition'),names.map((label,i)=>[String(i),label]));
@@ -176,10 +190,12 @@ const ResearchFigures = (() => {
       groups.get(single?r.level:groupKey(ch,cc))?.push(r);
     }
     const rows=[...groups.values()].flat();
+    el('tapeWarning').hidden=!rows.some(r=>r.tool==='tape');
     const topic=el('metricTopic').value;
     el('powerField').hidden=topic!=='energy';
     const watts=topic==='energy'?el('figureWatts').valueAsNumber:null;
     const hints={
+      tape:'فاصلهٔ بلوک از زمان مشاهده در Peer است. نسبت TPS به هدف ممکن است با ارسال اولیه از ۱۰۰٪ بیشتر شود. شمار Tape به‌تنهایی اعتبار تک‌تک تراکنش‌ها را نشان نمی‌دهد.',
       all:'',rate:'گذردهی ابزار و نرخ واقعی ارسال از دو پنجرهٔ اندازه‌گیری متفاوت به دست می‌آیند.',
       latency:'تأخیر درخواست فقط در صورت گزارش ابزار یا وجود trace نمایش داده می‌شود. برای مقایسه با Tape از مرحلهٔ Caliper استفاده کنید.',
       data:'نرخ Tape از بایت آرگومان پیکربندی‌شده و TPS گزارش‌شده به دست می‌آید. نرخ Caliper از trace درخواست‌هاست؛ این دو معیار شامل سربار شبکه نیستند.',
@@ -192,10 +208,14 @@ const ResearchFigures = (() => {
     if(!metric){el('researchFigure').textContent='برای این انتخاب داده‌ای موجود نیست.';return;}
     const [key,,title,unit]=metric;
     const byData=run.conditions.every(c=>finite(c.requested_kbps));
-    const axisKey=byData?'requested_kbps':run.profile==='payload'?'argBytes':'tps';
-    const axis=single && ['load','blocks','reads','payload'].includes(run.profile)
-      && run.conditions.length<=8 && run.conditions.every(c=>finite(c[axisKey]))
-      ? {requested_kbps:'Requested data rate (kbit/s)',argBytes:'Target argument size (bytes)',tps:'Target request rate (requests/s)'}[axisKey] : null;
+    const axes={
+      tapeConnections:['connections','Connections'], tapeBurst:['burst','Burst capacity (requests)'],
+      tapeClients:['clientsPerConn','Clients per connection'], payload:['argBytes','Target argument size (bytes)']
+    };
+    const rateAxis=byData?['requested_kbps','Requested data rate (kbit/s)']:['tps','Target request rate (requests/s)'];
+    const [axisKey,axisLabel]=axes[run.profile] || rateAxis;
+    const axis=single && (axes[run.profile] || ['load','blocks','reads'].includes(run.profile))
+      && run.conditions.length<=8 && run.conditions.every(c=>finite(c[axisKey])) ? axisLabel : null;
     const points=[...groups].map(([group,items])=>{
       const vals=items.map(r=>value(r,key,run,watts)).filter(finite);
       return {label:single?names[group]:group,x:single?run.conditions[group][axisKey]:null,n:vals.length,
@@ -204,8 +224,10 @@ const ResearchFigures = (() => {
     });
     figure(el('researchFigure'),{title,unit,points,axis,id:run.id,status:run.status,
       key:[scope,single?channel+'-'+contract:'level'+level,key,...(key.startsWith('model')?[watts+'W']:[])].join('-'),
-      subtitle:single?groupKey(channel,contract):names[level]+'   /   '+(scope==='channel'?'Channels':'Channel and contract'),
-      note:key.startsWith('model')?'Estimate: '+watts+' W × wall-clock tool time (including startup); single-target windows only.':
+      subtitle:single?groupKey(channel,contract)+(run.conditions[0]?.connections?'   /   Target '+run.conditions[0].tps+' TPS':''):names[level]+'   /   '+(scope==='channel'?'Channels':'Channel and contract'),
+      note:key==='peer_gap_mean_ms'?'Consecutive peer block observations only, 10 ms log resolution. Not transaction latency.':
+        key==='tape_ratio'?'Reported TPS / requested TPS × 100. Initial bursts can produce values above 100%.':
+        key.startsWith('model')?'Estimate: '+watts+' W × wall-clock tool time (including startup); single-target windows only.':
         ['energy_counter_j','meter_per_success'].includes(key)?'Counter domain: '+(run.host?.energy_counter_source??'unspecified')+'   ·   tool window':
         key==='tape_configured_bps'?'Configured UTF-8 argument bytes × 8 × reported TPS. Excludes protocol overhead.':
         'Mean of reported sample values   ·   n = measured samples   ·   * includes incomplete runs   ·   — unavailable'});

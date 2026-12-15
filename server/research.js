@@ -10,6 +10,7 @@ const { catalog } = require('./bench-catalog');
 const router = require('express').Router();
 
 const directory = path.join(runner.TEST_TOOLS_DIR, 'research');
+const tapeAxes = {tapeBurst:'burst', tapeConnections:'connections', tapeClients:'clientsPerConn'};
 const profiles = {
   payload: [],
   reads: [],
@@ -94,7 +95,11 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
 
     const valid = job.status === 'finished' && !!row?.ok;
     run.rows.push({
-      ...target,...measured, operation:condition.queryOnly?'query':'write', target_arg_bytes:condition.argBytes??null,
+      ...target,...measured,...row?.peerBlocks,
+      tape_connections:condition.connections ?? null,
+      tape_clients_per_connection:condition.clientsPerConn ?? null,
+      tape_burst:condition.burst ?? null,
+      operation:condition.queryOnly?'query':'write', target_arg_bytes:condition.argBytes??null,
       energy_counter_j:batch.length===1?joules:null,
       configured_arg_bytes:row?.configuredArgBytes??null,
       tape_configured_bps:valid && Number.isFinite(row.configuredArgBytes) && Number.isFinite(row.reported?.throughput)
@@ -165,7 +170,8 @@ router.post('/', (req,res) => {
   const groups=channels.map(c=>c.contracts.filter(t=>profile==='reads'||t.writable).map(t=>({channel:c.channel,contract:t.contract})));
   const targets=[];
   for(let i=0;i<Math.max(...groups.map(g=>g.length));i++)for(const g of groups)if(g[i])targets.push(g[i]);
-  if (!Object.hasOwn(profiles,profile) || !Number.isInteger(repeat) || repeat<1 || repeat>10 ||
+  const tapeSweep = Object.hasOwn(tapeAxes, profile);
+  if ((!tapeSweep && !Object.hasOwn(profiles,profile)) || !Number.isInteger(repeat) || repeat<1 || repeat>10 ||
       !Number.isInteger(txNumber) || txNumber<10 || txNumber>2000 ||
       (profile==='parallel' && !network) || (!network && !targets.some(t=>t.channel===channel && t.contract===contract)))
     return res.status(400).json({error:'تنظیمات یا قرارداد آزمون معتبر نیست.'});
@@ -177,9 +183,26 @@ router.post('/', (req,res) => {
        sizes.some(n=>!validSize(n))||new Set(sizes).size!==sizes.length||!Number.isInteger(fixed)||fixed<1||fixed>5000)) ||
        (profile==='load' && fixedBytes!==null&&!validSize(fixedBytes)))
     return res.status(400).json({error:'اندازهٔ آرگومان باید بین ۱۲۸ تا ۴۰۹۶ بایت باشد.'});
-  const conditions=profile==='reads'?requestedRates.map(tps=>({tool:'caliper',tps,workers:1,queryOnly:true})):
+  let sweep;
+  if (tapeSweep) {
+    const axis = tapeAxes[profile];
+    const values = req.body.tape_levels;
+    const rate = req.body.tape_rate;
+    const burst = axis === 'burst';
+    const limit = burst ? txNumber : 8;
+    if (!Number.isInteger(rate) || rate < 1 || rate > Math.min(100,txNumber) ||
+        !Array.isArray(values) || values.length < 2 || values.length > 6 ||
+        new Set(values).size !== values.length ||
+        values.some(v=>!Number.isInteger(v) || v < (burst ? rate : 1) || v > limit)) {
+      return res.status(400).json({error:'نرخ Tape باید ۱ تا ۱۰۰ و حداکثر برابر شمار درخواست باشد. ۲ تا ۶ سطح صحیح متمایز وارد کنید. اتصال و کلاینت از ۱ تا ۸ و Burst از نرخ تا شمار درخواست مجاز است.'});
+    }
+    sweep = values.map(value=>({
+      tool:'tape', tps:rate, connections:2, clientsPerConn:2, burst:rate, [axis]:value
+    }));
+  }
+  const conditions=sweep || (profile==='reads'?requestedRates.map(tps=>({tool:'caliper',tps,workers:1,queryOnly:true})):
     profile==='payload'?sizes.map(argBytes=>({tool:'caliper',tps:fixed,workers:1,argBytes})):
-    ['load','blocks'].includes(profile)?requestedRates.map((tps,i)=>({...profiles[profile][0],tps,argBytes:profile==='load'?fixedBytes:null,requested_kbps:byData?levels[i]:null})):profiles[profile];
+    ['load','blocks'].includes(profile)?requestedRates.map((tps,i)=>({...profiles[profile][0],tps,argBytes:profile==='load'?fixedBytes:null,requested_kbps:byData?levels[i]:null})):profiles[profile]);
   const run = {id:randomUUID(),profile,scope:network?'network':'contract',
     targets:network?targets:[{channel,contract}], channel:network?'*':channel,contract:network?'*':contract,
     nominal_record_bytes:byData?nominal:null,read_check:network?req.readCheck:null,deadline_ms:deadline,reports_per_second:reports,waves:[],markers:[],
@@ -277,7 +300,7 @@ router.get('/:id/:format?',async (req,res,next)=>{
   if(req.params.format==='network.csv'){
     if(run.profile==='reads')return res.sendStatus(404);
     const componentCost=(waves,key,n)=>n>0 && waves.every(w=>Number.isFinite(w[key]))?waves.reduce((a,w)=>a+w[key],0)/n:null;
-    const lines=['rep,level,tool,target_tps_per_contract,planned_width,observed_targets,complete_targets,committed,elapsed_job_s,end_to_end_tps,client_window_tps,committed_args_bps,host_cpu_ms_per_commit,peers_cpu_ms_per_commit,orderers_cpu_ms_per_commit,modeled_users'];
+    const lines=['rep,level,tool,target_tps_per_contract,planned_width,observed_targets,complete_targets,committed,elapsed_job_s,end_to_end_tps,client_window_tps,committed_args_bps,host_cpu_ms_per_commit,peers_cpu_ms_per_commit,orderers_cpu_ms_per_commit,modeled_users,tape_connections,tape_clients_per_connection,tape_burst'];
     for(let rep=1;rep<=run.repeat;rep++)run.conditions.forEach((c,level)=>{
       const waves=(run.waves||[]).filter(w=>w.rep===rep && w.level===level);
       if(!waves.length)return;
@@ -296,13 +319,16 @@ router.get('/:id/:format?',async (req,res,next)=>{
       const meets=traced && rows.every(r=>r.within_deadline===run.txNumber) && complete===run.targets.length;
       lines.push([rep,level,c.tool,c.tps,c.width||1,rows.length,complete,n,elapsed,known&&elapsed>0?n/elapsed:null,tps,
         window>0?rows.reduce((a,r)=>a+r.committed_args_bps*(r.last_response_ms-r.first_submit_ms)/1000,0)/window:null,
-        n>0?waves.reduce((a,w)=>a+w.cpu_busy_ms,0)/n:null,componentCost(waves,'peer_cpu_ms',n),componentCost(waves,'orderer_cpu_ms',n),meets && tps!=null?Math.floor(tps/run.reports_per_second):null].join(','));
+        n>0?waves.reduce((a,w)=>a+w.cpu_busy_ms,0)/n:null,componentCost(waves,'peer_cpu_ms',n),componentCost(waves,'orderer_cpu_ms',n),meets && tps!=null?Math.floor(tps/run.reports_per_second):null,
+        c.connections,c.clientsPerConn,c.burst].join(','));
     });
     return res.attachment(run.id+'-network.csv').type('text/csv').send(lines.join('\r\n'));
   }
   if(req.params.format==='json') return res.attachment(run.id+'.json').json(run);
   if(req.params.format!=='csv') return res.sendStatus(404);
-  const fields=['id','profile','channel','contract','txNumber','org','policy','rep','level','tool','target_tps','workers','job','start','end','ok','throughput_tps','latency_avg_ms','committed','rejected','blocks','avg_block_size','requested_kbps','nominal_record_bytes','measured_send_tps','client_valid_tps','args_bytes','offered_args_bps','committed_args_bps','trace_count','first_submit_ms','last_response_ms','p50_ms','p95_ms','p99_ms','within_deadline','deadline_ms','max_response_gap_ms','host_cpu_pct','host_min_free_bytes','host_peak_used_bytes','host_peak_swap_bytes','trace_send_tps','target_arg_bytes','last_submit_ms','operation','response_tps','responses_ok','configured_arg_bytes','tape_configured_bps','tool_duration_s','energy_counter_j','error'];
+  const fields=['id','profile','channel','contract','txNumber','org','policy','rep','level','tool','target_tps','workers','job','start','end','ok','throughput_tps','latency_avg_ms','committed','rejected','blocks','avg_block_size','requested_kbps','nominal_record_bytes','measured_send_tps','client_valid_tps','args_bytes','offered_args_bps','committed_args_bps','trace_count','first_submit_ms','last_response_ms','p50_ms','p95_ms','p99_ms','within_deadline','deadline_ms','max_response_gap_ms','host_cpu_pct','host_min_free_bytes','host_peak_used_bytes','host_peak_swap_bytes','trace_send_tps','target_arg_bytes','last_submit_ms','operation','response_tps','responses_ok','configured_arg_bytes','tape_configured_bps','tool_duration_s','energy_counter_j','error',
+    'tape_connections','tape_clients_per_connection','tape_burst','peer_block_count','peer_block_min_tx',
+    'peer_block_max_tx','peer_block_p95_tx','peer_gap_count','peer_gap_mean_ms'];
   const csv=[fields.join(',')];
   for(const row of run.rows){
     const record={...run,...row};

@@ -272,11 +272,12 @@ function parseTape(text) {
   }
 
 
-  const summary = text.match(/tx:\s*(\d+),\s*duration:\s*([\d.]+)s,\s*tps:\s*([\d.]+)/i);
+  const summary = text.match(/tx:\s*(\d+),\s*duration:\s*(?:(\d+)m)?([\d.]+)(ms|µs|us|ns|s),\s*tps:\s*([\d.]+)/i);
   if (summary) {
     m.successCount = parseInt(summary[1], 10);
-    m.durationSec = parseFloat(summary[2]);
-    m.tps = parseFloat(summary[3]);
+    const seconds = {s:1, ms:1e-3, 'µs':1e-6, us:1e-6, ns:1e-9};
+    m.durationSec = Number(summary[2] || 0) * 60 + Number(summary[3]) * seconds[summary[4].toLowerCase()];
+    m.tps = parseFloat(summary[5]);
     // Tape sends a fixed number and reports how many landed in blocks.
     m.failedCount = 0;
   }
@@ -295,6 +296,28 @@ function parseTape(text) {
     if (!Number.isFinite(m.successCount)) {
       m.successCount = sizes.reduce((a, c) => a + c, 0);
     }
+  }
+
+  // Keep peer observations separate from orderer notifications of the same block.
+  const peerBlocks = new Map();
+  for (const match of text.matchAll(/^[ \t]*Time\s+([\d.]+)s\s+Block\s+(\d+)\s+Tx\s+(\d+)/gm)) {
+    peerBlocks.set(Number(match[2]), {time:Number(match[1]), size:Number(match[3])});
+  }
+  if (peerBlocks.size) {
+    const sizes = [...peerBlocks.values()].map(block=>block.size).sort((a,b)=>a-b);
+    const gaps = [];
+    for (const [number, block] of peerBlocks) {
+      const previous = peerBlocks.get(number-1);
+      if (previous && block.time >= previous.time) gaps.push(block.time - previous.time);
+    }
+    m.peerBlocks = {
+      peer_block_count: sizes.length,
+      peer_block_min_tx: sizes[0],
+      peer_block_max_tx: sizes.at(-1),
+      peer_block_p95_tx: sizes[Math.ceil(sizes.length * 0.95)-1],
+      peer_gap_count: gaps.length,
+      peer_gap_mean_ms: gaps.length ? Math.round(1000*gaps.reduce((a,b)=>a+b,0)/gaps.length) : null
+    };
   }
 
   // Older tape builds do print latency; keep reading it when present.
@@ -958,6 +981,7 @@ async function runOneTarget(job, target, rep, runner) {
         // null rather than 0 when the tool does not report latency, so the
         // UI can show "not reported" instead of an authoritative-looking zero
         latencyReported: Number.isFinite(m.latencyAvg),
+        peerBlocks: m.peerBlocks,
         configuredArgBytes: m.configuredArgBytes ?? null,
         durationSec: Number.isFinite(m.durationSec) ? m.durationSec : null,
         blockCount: Number.isFinite(m.blockCount) ? m.blockCount : null,

@@ -2,6 +2,15 @@
 const field = id => document.getElementById(id);
 const api = '/api/network-ops/research';
 const names = Object.fromEntries(Array.from(field('profile').options, o=>[o.value,o.text]));
+const tapeProfiles = {
+  tapeBurst: {label:'ظرفیت ارسال اولیه', levels:'5,20,50', hint:'هر سطح از نرخ هدف تا تعداد درخواست. دو اتصال و دو کلاینت در هر اتصال.'},
+  tapeConnections: {label:'تعداد اتصال‌ها', levels:'1,2,4', hint:'۱ تا ۸ اتصال با دو کلاینت در هر اتصال. ظرفیت اولیه برابر نرخ هدف است.'},
+  tapeClients: {label:'کلاینت در هر اتصال', levels:'1,2,4', hint:'۱ تا ۸ کلاینت برای هر یک از دو اتصال. ظرفیت اولیه برابر نرخ هدف است.'}
+};
+function tapeLabel(condition) {
+  if (!condition?.connections) return '';
+  return condition.connections+' اتصال × '+condition.clientsPerConn+' کلاینت · Burst '+condition.burst;
+}
 const descriptions = {
   payload:'اندازهٔ مجموع آرگومان‌های UTF-8 با افزایش طول شناسه یا فیلد متنی تنظیم می‌شود. مقایسه در TPS ثابت.',
   reads:'پرس‌وجوی QueryAllAssets از peer سازمان ۱. حجم پاسخ به وضعیت دفترکل وابسته است.',
@@ -25,6 +34,15 @@ function controls() {
   field('profile').querySelector('[value="parallel"]').disabled=!network;
   if(!network && field('profile').value==='parallel')field('profile').value='load';
   const profile=field('profile').value;
+  const tape=tapeProfiles[profile];
+  const group=field('tapeFields');
+  group.hidden=group.disabled=!tape;
+  if (tape && group.dataset.profile!==profile) {
+    group.dataset.profile=profile;
+    field('tapeAxis').textContent=tape.label+' (با کاما)';
+    field('tapeLevels').value=tape.levels;
+    field('tapeHint').textContent=tape.hint+' ۲ تا ۶ سطح متمایز وارد کن.';
+  }
   field('sizes').disabled=field('fixedTps').disabled=profile!=='payload';
   field('fixedBytes').disabled=profile!=='load';
   field('rates').disabled=!['load','blocks','reads'].includes(field('profile').value);
@@ -36,10 +54,22 @@ function plan() {
   controls();
   const key=field('profile').value;
   const n=field('scope').value==='network'?channels.flatMap(c=>c.contracts).filter(t=>key==='reads'||t.writable).length:1;
-  const samples=n*(key==='load'||key==='blocks'||key==='reads'?rates().length:key==='payload'?field('sizes').value.split(/[,،]/).length:2)*Number(field('repeat').value);
+  const sweep=tapeProfiles[key];
+  const levels=tapeLevels();
+  const rate=Number(field('tapeRate').value);
+  if (sweep) {
+    const count=Number(field('tx').value);
+    const burst=key==='tapeBurst';
+    const valid=rate<=count && levels.length>=2 && levels.length<=6 && new Set(levels).size===levels.length &&
+      levels.every(v=>Number.isInteger(v) && v>=(burst?rate:1) && v<=(burst?count:8));
+    field('tapeLevels').setCustomValidity(valid?'':'سطوح یا نرخ هدف را مطابق راهنمای Tape اصلاح کن.');
+  }
+  const samples=n*(sweep?levels.length:key==='load'||key==='blocks'||key==='reads'?rates().length:key==='payload'?field('sizes').value.split(/[,،]/).length:2)*Number(field('repeat').value);
   const converted=field('recordBytes').disabled?'':' بار هر هدف به TPS گرد می‌شود: '+rates().map(k=>Math.round(k*1000/(8*Number((key==='load'&&field('fixedBytes').value)||field('recordBytes').value)))).join('، ')+' .';
-  field('plan').textContent=descriptions[key]+converted+' تعداد اجرا: '+samples+'، تراکنش درخواستی: '+samples*Number(field('tx').value);
+  const description=sweep ? 'Tape با نرخ هدف '+rate+' و تغییر '+sweep.label+'.' : descriptions[key];
+  field('plan').textContent=description+converted+' تعداد اجرا: '+samples+'، تراکنش درخواستی: '+samples*Number(field('tx').value);
 }
+function tapeLevels(){return field('tapeLevels').value.split(/[,،]/).map(Number);}
 function rates(){return field('rates').value.split(/[,،]/).map(v=>Number(v.trim()));}
 function contracts(){
   const channel=channels.find(c=>c.channel===field('channel').value);
@@ -59,9 +89,10 @@ function drawComparison() {
   for(const r of observations){
     const tr=body.insertRow();
     const rate=r.response_tps??r.client_valid_tps??r.throughput_tps;
-    for(const [i,x] of [r.rep,r.target_tps,r.target_arg_bytes,r.trace_send_tps,rate,r.rejected,r.p50_ms,r.p95_ms,Number.isFinite(r.committed_args_bps)?r.committed_args_bps/8000:null].entries()){
-      const cell=tr.insertCell();cell.textContent=fmt(x);
-      if((i===3||i===4)&&Number.isFinite(x)){const bar=document.createElement('meter');bar.max=ceiling;bar.value=x;bar.style.display='block';bar.style.width='100%';cell.append(bar);}
+    const condition=run.conditions[r.level];
+    for(const [i,x] of [r.rep,tapeLabel(condition)||r.tool,r.target_tps,r.target_arg_bytes,r.trace_send_tps,rate,r.rejected,r.p50_ms,r.p95_ms,Number.isFinite(r.committed_args_bps)?r.committed_args_bps/8000:null].entries()){
+      const cell=tr.insertCell();cell.textContent=i===1?x:fmt(x);
+      if((i===4||i===5)&&Number.isFinite(x)){const bar=document.createElement('meter');bar.max=ceiling;bar.value=x;bar.style.display='block';bar.style.width='100%';cell.append(bar);}
     }
   }
   ResearchFigures.research(run, channel, contract);
@@ -109,7 +140,7 @@ function render(run) {
   }
   field('rows').replaceChildren();
   if(!run)return;
-  const summary=[['run_id','channel','contract','profile','tool','target_tps','workers','complete_samples','observed_samples','mean_success_per_s','sample_sd_tps','mean_round_latency_ms']];
+  const summary=[['run_id','channel','contract','profile','tool','target_tps','workers','complete_samples','observed_samples','mean_success_per_s','sample_sd_tps','mean_round_latency_ms','tape_connections','tape_clients_per_connection','tape_burst']];
   run.conditions.forEach((condition,level)=>{
     for(const t of run.targets||[{channel:run.channel,contract:run.contract}]){
     const all=run.rows.filter(r=>r.level===level && (!r.channel || (r.channel===t.channel && r.contract===t.contract)));
@@ -117,9 +148,9 @@ function render(run) {
     const rates=rows.map(r=>r.response_tps??r.throughput_tps).filter(Number.isFinite), avg=mean(rates);
     const sd=rates.length>1?Math.sqrt(rates.reduce((s,x)=>s+(x-avg)**2,0)/(rates.length-1)):null;
     const latency=mean(rows.map(r=>r.latency_avg_ms).filter(Number.isFinite));
-    summary.push([run.id,t.channel,t.contract,run.profile,condition.tool,condition.tps,condition.tool==='caliper'?condition.workers:null,rows.length,all.length,avg,sd,latency]);
+    summary.push([run.id,t.channel,t.contract,run.profile,condition.tool,condition.tps,condition.tool==='caliper'?condition.workers:null,rows.length,all.length,avg,sd,latency,condition.connections,condition.clientsPerConn,condition.burst]);
     const tr=field('rows').insertRow();
-    for(const v of [t.channel+' / '+t.contract,condition.tool,condition.tps,condition.tool==='caliper'?condition.workers:'—',rows.length+' / '+all.length,fmt(avg),fmt(sd),fmt(latency)])tr.insertCell().textContent=v;
+    for(const v of [t.channel+' / '+t.contract,condition.tool,condition.tps,condition.tool==='caliper'?condition.workers:tapeLabel(condition)||'—',rows.length+' / '+all.length,fmt(avg),fmt(sd),fmt(latency)])tr.insertCell().textContent=v;
     }
   });
   const csv=summary.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
@@ -147,7 +178,9 @@ field('experiment').onsubmit=async e=>{
   e.preventDefault(); if(submitting||busy)return;
   submitting=true; controls();field('error').textContent='';
   try {
-    const r=await (await request(api,{sizes:field('sizes').value.split(/[,،]/).map(Number),fixed_tps:Number(field('fixedTps').value),fixed_bytes:field('fixedBytes').value?Number(field('fixedBytes').value):null,scope:field('scope').value,rate_unit:field('rateUnit').value,record_bytes:Number(field('recordBytes').value),rates:field('rates').disabled?[5,10,20]:rates(),deadline_ms:Number(field('deadline').value),reports_per_second:Number(field('reports').value),profile:field('profile').value,channel:field('channel').value,contract:field('contract').value,repeat:Number(field('repeat').value),txNumber:Number(field('tx').value)})).json();
+    const r=await (await request(api,{
+      tape_levels:tapeLevels(),tape_rate:Number(field('tapeRate').value),
+      sizes:field('sizes').value.split(/[,،]/).map(Number),fixed_tps:Number(field('fixedTps').value),fixed_bytes:field('fixedBytes').value?Number(field('fixedBytes').value):null,scope:field('scope').value,rate_unit:field('rateUnit').value,record_bytes:Number(field('recordBytes').value),rates:field('rates').disabled?[5,10,20]:rates(),deadline_ms:Number(field('deadline').value),reports_per_second:Number(field('reports').value),profile:field('profile').value,channel:field('channel').value,contract:field('contract').value,repeat:Number(field('repeat').value),txNumber:Number(field('tx').value)})).json();
     await refresh(r.id);
   } catch(err){showError(err);} finally{submitting=false;controls();}
 };
