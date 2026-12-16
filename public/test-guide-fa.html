@@ -233,54 +233,108 @@ vertical-align: middle;
 .enotes bdi{font:15px/1.5 Arial,sans-serif;text-align:right;overflow-wrap:anywhere;color:#355576}
 .enotes li:target{background:#fff1d1}.enotes a:hover,.enotes a:focus{outline:2px solid #13837c}
 @media print{.enotes{background:white;font-size:10pt}.enotes bdi{font-size:10pt}.enotes ul{display:block;columns:2}.enotes a:after,.nref a:after{content:none}.nref a:before{content:none}}
-</style><link rel="stylesheet" href="studio.css?v=1"><script defer src="workspace.js?v=1"></script></head>
-<body class="reading"><div class="manual">
-<nav class="reader-nav" aria-label="مسیرهای راهنما"><a href="research.html">بازگشت به آزمایشگاه</a><a href="#TOC">فهرست</a><a href="#inputs">ورودی‌ها</a><a href="#caliper-tape">Caliper و Tape</a><a href="#radio-model">مدل رادیویی</a><a href="#فرهنگ-خروجی-و-فرمولهای-گزارش">فرمول‌ها</a></nav>
-<details class="visual-index"><summary>فهرست ۳۴ شکل آموزشی و تحلیلی</summary><div><a href="#visual-1">۱. در یک ثانیه چند درخواست فرستاده می‌شود؟</a><a href="#visual-2">۲. هر ردیف یک تکرار است</a><a href="#visual-3">۳. زمان ارسال ۱۰۰ درخواست با سه سرعت</a><a href="#visual-4">۴. یک نرخ ثابت، سه نتیجه</a><a href="#visual-5">۵. افزایش بار چه اثری بر سه سنجه دارد؟</a><a href="#visual-6">۶. اثر انتخاب کل شبکه</a><a href="#visual-7">۷. مسیر نوشتن در Fabric</a><a href="#visual-8">۸. چطور ۱۰۰۰ تراکنش در ۵ بلوک جا می‌گیرند؟</a><a href="#visual-9">۹. نرخ درخواستی و نرخ گزارش‌شدهٔ Tape</a><a href="#visual-10">۱۰. نرخ دادهٔ موردنیاز کاربران</a><a href="#visual-11">۱۱. از نرخ هدف تا نرخ ثبت در آزمایش شما</a><a href="#visual-12">۱۲. اندازهٔ بیشتر در نرخ ثابت ۱۰ TPS</a><a href="#visual-13">۱۳. تفاوت پاسخ موفق و پاسخ به‌موقع</a><a href="#visual-14">۱۴. تقسیم یک بار ثابت بین اجراکننده‌ها</a><a href="#visual-15">۱۵. چه چیزی را در دو ابزار مقایسه کنیم؟</a><a href="#visual-16">۱۶. اجراهای جدا و هم‌زمان دو هدف</a><a href="#visual-17">۱۷. اندازهٔ بلوک بر حسب تعداد تراکنش</a><a href="#visual-18">۱۸. ظرفیت آغازین برای ۱۰۰ درخواست</a><a href="#visual-19">۱۹. افزایش تعداد اتصال‌ها</a><a href="#visual-20">۲۰. افزایش کلاینت‌ها در دو اتصال ثابت</a><a href="#visual-21">۲۱. مسیر گزارش‌ها هنگام جابه‌جایی</a><a href="#visual-22">۲۲. یک تراکنش، هشت زمان مشاهده</a><a href="#visual-23">۲۳. پخش ۲۰ تلاش روی هشت آنتن</a><a href="#visual-24">۲۴. بار پایش ثابت و بار ممیزی متغیر</a><a href="#visual-25">۲۵. رشد تعداد رکوردها در سه مرحله</a><a href="#visual-26">۲۶. خط زمانی آزمون توقف یک Orderer</a><a href="#visual-27">۲۷. تخمین انرژی با فرض توان ثابت</a><a href="#visual-28">۲۸. زمان CPU فرایند Peer در سازمان دوم</a><a href="#visual-29">۲۹. دو مسیر تولید بار برای یک شبکه</a><a href="#visual-30">۳۰. سه درخواست و سه زمان پاسخ</a><a href="#visual-31">۳۱. اثر ظرفیت اولیه بر ارسال ۱۰۰ درخواست</a><a href="#visual-32">۳۲. دو آنتن و یک گوشی در مرز سلول‌ها</a><a href="#visual-33">۳۳. تغییر کیفیت با ثابت ماندن توان مطلوب</a><a href="#visual-34">۳۴. اثر سهم پهنای باند بر زمان و انرژی</a></div></details>
-<nav id="TOC" role="doc-toc">
-<ul>
-<li><a href="#راهنمای-اجرای-آزمونها-و-تفسیر-نتایج-شبکه-fabric-برای-پایاننامه-6g" id="toc-راهنمای-اجرای-آزمونها-و-تفسیر-نتایج-شبکه-fabric-برای-پایاننامه-6g">راهنمای
-اجرای آزمون‌ها و تفسیر نتایج شبکهٔ Fabric برای پایان‌نامهٔ 6G</a>
-<ul>
-<li><a href="#از-کدام-صفحه-و-با-چه-تنظیماتی-شروع-کنم" id="toc-از-کدام-صفحه-و-با-چه-تنظیماتی-شروع-کنم">۱. از کدام صفحه و با چه
-تنظیماتی شروع کنم؟</a></li>
-<li><a href="#inputs">۱.۱ در هر کادر چه بنویسم و چرا؟</a><ul><li><a href="#load-unit">واحد بار و بایت اسمی</a></li><li><a href="#bytes-demo">تمرین تبدیل بایت به تعداد درخواست</a></li><li><a href="#other-inputs">راهنمای سایر ورودی‌ها</a></li></ul></li>
-<li><a href="#count">۱.۲ محاسبهٔ تعداد اجراها و زمان ارسال</a></li>
-<li><a href="#repeat-load">مثال گام‌به‌گام تکرار هر شرط و سطوح بار</a></li>
-<li><a href="#active-fields">۱.۳ کدام فیلد در کدام آزمون اثر دارد؟</a></li>
-<li><a href="#request-block">۱.۴ آیا هر درخواست یک بلوک است؟</a>
-<ul><li><a href="#tape-example">نمونهٔ واقعی Tape با ۱۰۰۰ درخواست</a></li>
-<li><a href="#ue-load">تبدیل گزارش کاربران 6G به TPS و نرخ داده</a></li></ul></li>
-<li><a href="#caliper-tape">۱.۵ کالیپر و تیپ در شبکهٔ ما چه می‌کنند؟</a>
-<ul><li><a href="#caliper-path">مسیر Caliper و زمان هر درخواست</a></li>
-<li><a href="#tape-path">مسیر Tape و مشاهدهٔ بلوک</a></li>
-<li><a href="#tool-output">خواندن خروجی‌ها و مقایسهٔ منصفانه</a></li></ul></li>
-<li><a href="#radio-model">۱.۶ مدل رادیویی، کیفیت اتصال و انرژی</a></li>
-<li><a href="#هفت-آزمون-فرم-طراحی-آزمایش" id="toc-هفت-آزمون-فرم-طراحی-آزمایش">۲. ده آزمون فرم «طراحی
-آزمایش»</a></li>
-<li><a href="#شش-آزمایش-سلولی-و-تابآوری" id="toc-شش-آزمایش-سلولی-و-تابآوری">۳. شش آزمایش سلولی و تاب‌آوری</a></li>
-<li><a href="#فرهنگ-خروجی-و-فرمولهای-گزارش" id="toc-فرهنگ-خروجی-و-فرمولهای-گزارش">۴. فرهنگ خروجی و فرمول‌های
-گزارش</a></li>
-<li><a href="#تفسیر-نتایج-واقعی-شما" id="toc-تفسیر-نتایج-واقعی-شما">۵.
-تفسیر نتایج واقعی شما</a></li>
-<li><a href="#تهیه-شکل-خروجی-و-پرونده-قابل-بازتولید" id="toc-تهیه-شکل-خروجی-و-پرونده-قابل-بازتولید">۶. تهیهٔ شکل، خروجی و
-پروندهٔ قابل بازتولید</a></li>
-<li><a href="#منابع-پروژه" id="toc-منابع-پروژه">منابع پروژه</a></li>
-</ul></li>
-</ul>
-</nav>
-<h1 id="راهنمای-اجرای-آزمونها-و-تفسیر-نتایج-شبکه-fabric-برای-پایاننامه-6g">راهنمای
-اجرای آزمون‌ها و تفسیر نتایج شبکهٔ Fabric برای پایان‌نامهٔ 6G</h1>
-<p>این راهنما برای صفحهٔ «آزمایشگاه پژوهش» پروژه و استقرار تک‌سروری شما
-نوشته شده است: Fabric 2.5.16، هشت سازمان با یک peer در هر سازمان، سه
-orderer مبتنی بر Raft، دو هستهٔ پردازنده، چهار گیگابایت RAM و دیسک اسمی
-۴۰ گیگابایت. واحد مقایسه در فرم اصلی یک <strong>جفت کانال و
-قرارداد</strong> است. نتایج اجرای واقعی در بخش ۵ آمده‌اند. در بخش
-آزمون‌های تخصصی، مثال‌ها روش تفسیرند؛ برای اعلام مقدار تجربی باید خروجی
-همان آزمون را داشت.</p>
-<p class="steps"><strong>راهنمای پاورقی‌ها</strong> کنار اصطلاح‌های تخصصی، روی شمارهٔ کوچک بزن تا معادل انگلیسی را در پایین همان بخش ببینی. شمارهٔ کنار معادل، تو را به متن برمی‌گرداند.</p>
+</style><style>@font-face{font-family:Guide;src:url(assets/arabic-regular.woff);font-display:swap}
+@font-face{font-family:Guide;src:url(assets/arabic-bold.woff);font-weight:600 900;font-display:swap}
+:root{--navy:#102747;--blue:#204bb9;--line:#dce5f1;--soft:#f1f6fc;--teal:#00756d;--size:18px}
+html{background:#f0f4fa;scroll-padding-top:92px}
+body{padding:0;margin:0;max-width:none;color:#213752;font:var(--size)/2.1 Guide,Tahoma,sans-serif;hyphens:none}
+.wrap,.topbar,.wrap *:not(svg *):not(math *),.topbar *{box-sizing:border-box}
+a,a:visited{color:var(--blue);text-underline-offset:4px}
+:focus-visible{outline:3px solid #3d88e8;outline-offset:3px}
+.topbar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid var(--line);padding:13px max(3%,calc((100vw - 1340px)/2));gap:10px}
+.title,.tools{display:flex;align-items:center;gap:12px}.title,.title:visited{text-decoration:none;color:var(--navy);font:bold 21px system-ui}
+.title svg{background:var(--navy);color:#70efda;padding:8px;border-radius:11px;width:42px;height:42px}
+.title span{font:600 15px Guide,Tahoma,sans-serif;border-inline-start:1px solid var(--line);padding-inline-start:14px}
+.tools{gap:7px}.tools button,.tools .back{background:#fff;border:1px solid #d2dfee;padding:5px 12px;color:var(--navy);border-radius:10px;font:600 14px/1.9 Guide,Tahoma,sans-serif;cursor:pointer;min-height:39px;text-decoration:none}
+.tools button:is(#grow,#shrink){font:20px system-ui;min-width:39px;padding:4px}.tools button:hover,.tools button[aria-pressed=true]{background:#e6f2ff}
+.tools .back{background:#214cc3;border-color:#214cc3;color:white}
+#progress{position:absolute;bottom:-1px;right:0;width:0;height:3px;background:#00ac96}
+.wrap{max-width:1400px;padding:26px 30px 70px;margin:auto;display:grid;align-items:start;gap:26px;grid-template-columns:300px minmax(0,1fr)}
+#indexPanel,.article,.paths a{background:white;box-shadow:0 4px 18px #142d5c07;border-radius:18px;border:1px solid var(--line)}
+#indexPanel{position:sticky;top:92px;max-height:calc(100dvh - 110px);overflow:auto;scrollbar-width:thin;padding:16px;font-size:14px;line-height:1.8}
+#contents>summary{font-size:16px;font-weight:700;color:var(--navy);cursor:pointer}
+.finder{margin:12px 0;position:sticky;top:-16px;padding:8px 0;background:white;z-index:2}
+.finder input{width:100%;border:1px solid #cbd8e9;border-radius:11px;background:#f5f8fd;color:var(--navy);font:inherit;padding:9px 12px}
+#matches{max-height:44vh;overflow:auto}#matches a{border-bottom:1px solid var(--line)}
+#indexPanel a{display:block;text-decoration:none;color:#405570;padding:8px 10px;border-radius:8px}
+#TOC{padding:0;background:none}#indexPanel #TOC a{display:block;padding:8px}
+#TOC .chapter-link span{font-weight:bold;color:#18659c;padding-left:10px}
+#TOC .sub{border-right:2px solid #dce6f4;margin:2px 13px;padding-right:7px;font-size:13px}
+.js #TOC .unit:not(.active) .sub{display:none}
+#indexPanel a:hover,#indexPanel #TOC a[aria-current],.active>.chapter-link{background:#ebf2ff;color:#1642a6!important;font-weight:700}
+#indexPanel .visual-index,#indexPanel .directory{border-top:1px solid var(--line);background:none;padding:12px 2px;margin-top:8px}
+#indexPanel summary{color:var(--teal);cursor:pointer;font-weight:700}
+#indexPanel .visual-index div{display:block}
+main{min-width:0}
+.intro{overflow:hidden;position:relative;isolation:isolate;background:linear-gradient(110deg,#095768,#133c73 46%,#102544);padding:28px 4%;border-radius:22px;color:white}
+.intro .sky{position:absolute;left:0;top:0;width:auto;height:100%;max-width:none;z-index:-1;mask-image:linear-gradient(to right,black 26%,transparent 78%)}
+.intro div{font:600 11px/1.9 system-ui;letter-spacing:2px;text-align:right;color:#83f6e3}
+.intro h1{font-size:clamp(27px,2.45vw,38px);color:white;line-height:1.55;margin:8px 0}.intro p{font-size:15px;color:#d2eaff;margin:6px 0 0}
+.paths{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin:18px 0 22px}
+.paths a{padding:17px;text-decoration:none;color:var(--navy);line-height:1.8;font-size:16px;display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center}
+.paths i{grid-row:span 2;display:grid;place-items:center;background:#e3efff;color:#2553c9;width:43px;height:46px;border-radius:13px}
+.paths a:nth-child(2) i{background:#dff8ef;color:#047a65}.paths a:last-child i{background:#f0ebff;color:#694ac4}
+.paths span{font-size:13px;color:#52667f}.paths a:hover{border-color:#7095e3;box-shadow:0 5px 16px #15367710}
+.article{padding:clamp(18px,3.3vw,50px);min-width:0}
+.article h2{font-size:1.48em;line-height:1.75;border-top:2px solid var(--line);color:var(--navy);padding-top:1.6em;margin:2.6em 0 .55em}
+.article .preface{padding:0;border:0;margin:0;font-size:1.26em}
+.article h3{margin:2em 0 .7em;font-size:1.28em;color:#143b78;border-inline-start:4px solid #058f82;padding-inline-start:14px}
+.article h4,.article #inputs-help h4{font-size:1.11em;color:#075e69;margin:1.6em 0 .55em}
+.article p{margin:.9em 0}.article li{margin-block:.4em}.article :is(ul,ol){padding-inline:1.45em 0}
+.article .steps,.intent{background:#eff8f8;border:1px solid #d5ebe8;border-right:4px solid #088878;border-radius:12px;padding:13px 19px}
+.article .steps p{margin:.25em 0}.article .intent{background:#eff5ff;border-color:#dce8fd;border-right-color:#3567d6;color:#173e74}
+.article code{font: .88em/1.8 ui-monospace,monospace;color:#194c83;background:#edf4fd;padding:2px 5px;border-radius:5px;overflow-wrap:anywhere}
+.article .nref{font-size:.61em}.nref a{color:#3363ab;font-weight:400}
+.gloss{padding:10px 16px;background:#f6f9fd;border-radius:10px;margin:22px 0;color:#285292;font-size:15px}
+.gloss summary{cursor:pointer;font-weight:600}.gloss .enotes{margin:7px 0;background:none;border-top:none;padding:0}.gloss .enotes strong{display:none}
+.article .enotes ul{padding:0}.article .enotes li{margin:0}
+.table-shell{overflow:auto;margin:1.45em 0;border-radius:13px;border:1px solid var(--line)}
+.table-shell table{margin:0;display:table;width:100%;font-size:.89em;line-height:1.9}
+.table-shell :is(th,td){padding:11px 13px;border:0;border-bottom:1px solid var(--line);min-width:78px}
+.table-shell th{background:#eaf1fd;color:#1b417b}.table-shell tbody tr:nth-child(even){background:#f7fafd}
+.table-shell tbody tr:hover{background:#eef7f6}
+.lesson,.article .eqbox{border:1px solid #cfdff0;border-radius:16px;box-shadow:0 4px 14px #0e336509}
+.lesson-top{background:#edf4fe;color:#133968}.lesson figcaption{font-size:.9em;background:#f8fbff;color:#374f6c}
+.article .eqbox{background:#fbfdff;padding:18px}.eqrow{padding:12px 0}.eqrow math{max-width:100%;overflow:auto}
+.eqhead span{background:#1a458a}.eqhead{color:#17396c}
+.article :target:not(li):not(a){outline:2px solid #359e9944;outline-offset:5px}
+.up,.up:visited{position:fixed;bottom:20px;left:18px;display:grid;place-items:center;width:43px;height:43px;color:white;background:#163971;border-radius:50%;font:24px system-ui;text-decoration:none;z-index:20}
+.focus .wrap{display:block;max-width:1000px}.focus #indexPanel,.focus .paths{display:none}
+@media(max-width:1160px){.wrap{padding:18px;gap:16px;grid-template-columns:258px minmax(0,1fr)}.paths a{display:block;padding:12px}.paths strong,.paths span{display:block}.paths i{margin-bottom:6px}.intro .sky{opacity:.6}}
+@media(max-width:930px){.wrap{display:block;max-width:900px;padding:14px}#indexPanel{position:relative;top:auto;margin-bottom:14px;max-height:65vh}.title span{display:none}.intro .sky{opacity:.4}.intro h1{font-size:28px}.article{padding:23px}.tools button,.tools .back{font-size:13px;padding:5px 8px}}
+@media(max-width:620px){.topbar{padding:8px;gap:4px}.title{gap:5px;font-size:14px}.title svg{width:30px;height:30px;padding:6px}.tools{gap:4px}.tools button:is(#grow,#shrink){min-width:31px;min-height:34px;font-size:17px}.tools .back{font-size:12px;min-height:34px}.tools #focusMode{display:none}.wrap{padding:10px}.intro{padding:16px}.intro h1{font-size:23px}.intro .sky{opacity:.2}.intro p{font-size:13px}.paths{grid-template-columns:1fr;gap:7px;margin:12px 0}.paths a{display:grid;padding:9px 14px;font-size:15px}.paths i{margin:0;height:39px;width:39px}.article{padding:15px;font-size:calc(var(--size) - 1px)}.article .eqbox{padding:11px}.table-shell table{min-width:490px}.up{width:34px;height:34px;left:10px;bottom:10px}.article h2{font-size:1.26em}.article h3{font-size:1.16em}.article .steps{padding:10px}.article .eqrow{padding:0}}
+@media print{.topbar,#indexPanel,.paths,.up,.sky,.gloss summary{display:none!important}.wrap,.article,body,html{display:block;background:white;box-shadow:none;border:none;margin:0;padding:0;max-width:none;font-size:11pt}.intro,.intro h1,.intro p,.intro div{color:#123;background:white}.table-shell{overflow:visible}.table-shell table{min-width:0}.gloss{break-inside:auto}.gloss .enotes strong{display:block}}
+header.intro{text-align:right;margin-bottom:0}
+.intro .sky{mask-image:linear-gradient(to right,#000 23%,transparent 60%)}
+@media(max-width:620px){.intro div{font-size:10px}.intro .sky{opacity:.16}.article .preface{font-size:1.1em}.article p{line-height:2}.up{bottom:7px;left:5px}}
+</style></head><body><div class="topbar"><a href="#start" class="title"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><bdi dir="ltr">Fabric 6G</bdi><span>راهنمای پژوهش</span></a><div class="tools"><button type="button" id="shrink" aria-label="کوچک کردن متن">−</button><button type="button" id="grow" aria-label="بزرگ کردن متن">+</button><button type="button" id="focusMode" aria-pressed="false">مطالعهٔ متمرکز</button><a class="back" href="research.html">آزمایشگاه ←</a></div><div id="progress"></div></div>
+<div class="wrap"><aside id="indexPanel"><details open id="contents"><summary>جست‌وجو و فهرست راهنما</summary>
+<div class="finder"><input id="term-search" type="search" placeholder="جست‌وجو در راهنما…" aria-label="جست‌وجوی عنوان، متن و اصطلاح"><div id="matches" aria-live="polite"></div></div>
+<nav id="TOC" aria-label="فصل‌ها"><a href="#start" class="home-link" id="toc-راهنمای-اجرای-آزمونها-و-تفسیر-نتایج-شبکه-fabric-برای-پایاننامه-6g">صفحهٔ آغاز</a><div class="unit"><a href="#از-کدام-صفحه-و-با-چه-تنظیماتی-شروع-کنم" id="toc-از-کدام-صفحه-و-با-چه-تنظیماتی-شروع-کنم" class="chapter-link"><span>۱</span>شروع و تنظیم ورودی‌ها</a><div class="sub"><a href="#inputs">۱.۱ در هر کادر چه بنویسم و چرا؟</a><a href="#count">۱.۲ محاسبهٔ تعداد اجراها و زمان ارسال</a><a href="#active-fields">۱.۳ کدام فیلد در کدام آزمون اثر دارد؟</a><a href="#request-block">۱.۴ آیا هر درخواست یک بلوک است؟</a><a href="#caliper-tape">۱.۵ کالیپر و تیپ در شبکهٔ ما چه می‌کنند؟</a><a href="#radio-model">۱.۶ از آنتن تا دفترکل ‌‌· مدل رادیویی، کیفیت اتصال و انرژی</a></div></div><div class="unit"><a href="#هفت-آزمون-فرم-طراحی-آزمایش" id="toc-هفت-آزمون-فرم-طراحی-آزمایش" class="chapter-link"><span>۲</span>آزمون‌های Caliper و Tape</a><div class="sub"><a href="#منحنی-بار-و-تأخیر-caliper">۲.۱ منحنی بار و تأخیر — Caliper</a><a href="#اندازه-آرگومان-در-tps-ثابت-caliper">۲.۲ اندازهٔ آرگومان در TPS ثابت — Caliper</a><a href="#نرخ-و-تأخیر-پرسوجو-caliper">۲.۳ نرخ و تأخیر پرس‌وجو — Caliper</a><a href="#اثر-تعداد-worker-caliper">۲.۴ اثر تعداد worker — Caliper</a><a href="#مقایسه-caliper-و-tape">۲.۵ مقایسهٔ Caliper و Tape</a><a href="#بار-متوالی-و-همزمان-دو-هدف-caliper">۲.۶ بار متوالی و هم‌زمان دو هدف — Caliper</a><a href="#اندازه-و-تعداد-بلوکها-tape">۲.۷ اندازه و تعداد بلوک‌ها — Tape</a><a href="#tape-burst">۲.۸ اثر ظرفیت ارسال اولیه در Tape</a><a href="#tape-connections">۲.۹ اثر تعداد اتصال‌های Tape</a><a href="#tape-clients">۲.۱۰ اثر تعداد کلاینت در هر اتصال Tape</a></div></div><div class="unit"><a href="#شش-آزمایش-سلولی-و-تابآوری" id="toc-شش-آزمایش-سلولی-و-تابآوری" class="chapter-link"><span>۳</span>شبکهٔ سلولی و تاب‌آوری</a><div class="sub"><a href="#cell-inputs">ورودی‌های فرم «آزمایش‌های سلولی و تاب‌آوری»</a><a href="#تازگی-گزارش-هنگام-جابهجایی">۳.۱ تازگی گزارش هنگام جابه‌جایی</a><a href="#مشاهده-ثبت-در-هشت-سازمان">۳.۲ مشاهدهٔ ثبت در هشت سازمان</a><a href="#تعارض-منبع-مشترک-سلول">۳.۳ تعارض منبع مشترک سلول</a><a href="#اثر-بار-کانال-ممیزی-بر-پایش">۳.۴ اثر بار کانال ممیزی بر پایش</a><a href="#رشد-دفترکل-و-هزینه-خواندن">۳.۵ رشد دفترکل و هزینهٔ خواندن</a><a href="#بازیابی-رهبر-یا-پیرو-raft">۳.۶ بازیابی رهبر یا پیرو Raft</a><a href="#result-check">پیش از گزارش نتیجه</a></div></div><div class="unit"><a href="#فرهنگ-خروجی-و-فرمولهای-گزارش" id="toc-فرهنگ-خروجی-و-فرمولهای-گزارش" class="chapter-link"><span>۴</span>سنجه‌ها و فرمول‌ها</a></div><div class="unit"><a href="#تفسیر-نتایج-واقعی-شما" id="toc-تفسیر-نتایج-واقعی-شما" class="chapter-link"><span>۵</span>تفسیر نتایج واقعی</a><div class="sub"><a href="#الف.-خواندن-کل-شبکه">الف. خواندن کل شبکه</a><a href="#ب.-نوشتن-locationbasedassignment-روی-datachannel">ب. نوشتن LocationBasedAssignment روی datachannel</a><a href="#ج.-آزمایش-تکمیلی-gossip-خارج-از-فرم-پژوهش">ج. آزمایش تکمیلی gossip خارج از فرم پژوهش</a></div></div><div class="unit"><a href="#تهیه-شکل-خروجی-و-پرونده-قابل-بازتولید" id="toc-تهیه-شکل-خروجی-و-پرونده-قابل-بازتولید" class="chapter-link"><span>۶</span>خروجی مقاله و پایان‌نامه</a></div><div class="unit"><a href="#منابع-پروژه" id="toc-منابع-پروژه" class="chapter-link"><span>۷</span>منابع و کد پروژه</a><div class="sub"><a href="#tools-sources">منابع بخش مقایسهٔ ابزارها</a></div></div></nav>
+<details class="visual-index"><summary>فهرست ۳۴ شکل آموزشی و تحلیلی</summary><div><a href="#visual-1">۱. در یک ثانیه چند درخواست فرستاده می‌شود؟</a><a href="#visual-2">۲. هر ردیف یک تکرار است</a><a href="#visual-3">۳. زمان ارسال ۱۰۰ درخواست با سه سرعت</a><a href="#visual-4">۴. یک نرخ ثابت، سه نتیجه</a><a href="#visual-5">۵. افزایش بار چه اثری بر سه سنجه دارد؟</a><a href="#visual-6">۶. اثر انتخاب کل شبکه</a><a href="#visual-7">۷. مسیر نوشتن در Fabric</a><a href="#visual-8">۸. چطور ۱۰۰۰ تراکنش در ۵ بلوک جا می‌گیرند؟</a><a href="#visual-9">۹. نرخ درخواستی و نرخ گزارش‌شدهٔ Tape</a><a href="#visual-10">۱۰. نرخ دادهٔ موردنیاز کاربران</a><a href="#visual-11">۱۱. از نرخ هدف تا نرخ ثبت در آزمایش شما</a><a href="#visual-12">۱۲. اندازهٔ بیشتر در نرخ ثابت ۱۰ TPS</a><a href="#visual-13">۱۳. تفاوت پاسخ موفق و پاسخ به‌موقع</a><a href="#visual-14">۱۴. تقسیم یک بار ثابت بین اجراکننده‌ها</a><a href="#visual-15">۱۵. چه چیزی را در دو ابزار مقایسه کنیم؟</a><a href="#visual-16">۱۶. اجراهای جدا و هم‌زمان دو هدف</a><a href="#visual-17">۱۷. اندازهٔ بلوک بر حسب تعداد تراکنش</a><a href="#visual-18">۱۸. ظرفیت آغازین برای ۱۰۰ درخواست</a><a href="#visual-19">۱۹. افزایش تعداد اتصال‌ها</a><a href="#visual-20">۲۰. افزایش کلاینت‌ها در دو اتصال ثابت</a><a href="#visual-21">۲۱. مسیر گزارش‌ها هنگام جابه‌جایی</a><a href="#visual-22">۲۲. یک تراکنش، هشت زمان مشاهده</a><a href="#visual-23">۲۳. پخش ۲۰ تلاش روی هشت آنتن</a><a href="#visual-24">۲۴. بار پایش ثابت و بار ممیزی متغیر</a><a href="#visual-25">۲۵. رشد تعداد رکوردها در سه مرحله</a><a href="#visual-26">۲۶. خط زمانی آزمون توقف یک Orderer</a><a href="#visual-27">۲۷. تخمین انرژی با فرض توان ثابت</a><a href="#visual-28">۲۸. زمان CPU فرایند Peer در سازمان دوم</a><a href="#visual-29">۲۹. دو مسیر تولید بار برای یک شبکه</a><a href="#visual-30">۳۰. سه درخواست و سه زمان پاسخ</a><a href="#visual-31">۳۱. اثر ظرفیت اولیه بر ارسال ۱۰۰ درخواست</a><a href="#visual-32">۳۲. دو آنتن و یک گوشی در مرز سلول‌ها</a><a href="#visual-33">۳۳. تغییر کیفیت با ثابت ماندن توان مطلوب</a><a href="#visual-34">۳۴. اثر سهم پهنای باند بر زمان و انرژی</a></div></details><details class="directory"><summary>۲۷ فرمول با مثال عددی</summary><div><a href="#eq-1">۱ · از نرخ داده به تعداد درخواست در ثانیه</a><a href="#eq-2">۲ · چند درخواست در کل آزمایش برنامه‌ریزی می‌شود؟</a><a href="#eq-3">۳ · زمان اسمی ارسال در یک اجرا</a><a href="#eq-4">۴ · گذر‌دهی گزارش‌شده در نمونهٔ واقعی Tape</a><a href="#eq-5">۵ · متوسط تعداد تراکنش در هر بلوک</a><a href="#eq-6">۶ · نرخ دادهٔ گزارش‌های سلولی به بیت در ثانیه</a><a href="#eq-7">۷ · Caliper · سرعت واقعی ارسال درخواست‌ها</a><a href="#eq-8">۸ · Caliper · تعداد پاسخ موفق در ثانیه</a><a href="#eq-9">۹ · Caliper · تأخیر میانگین پاسخ‌های موفق</a><a href="#eq-18">۱۰ · فاصلهٔ گوشی از آنتن بر حسب متر</a><a href="#eq-19">۱۱ · افت مسیر در فاصلهٔ یک متر</a><a href="#eq-20">۱۲ · افت مسیر در فاصلهٔ دلخواه</a><a href="#eq-21">۱۳ · توان دریافتی از یک سلول به dBm</a><a href="#eq-22">۱۴ · توان نویز گیرنده به dBm</a><a href="#eq-23">۱۵ · نسبت سیگنال به تداخل و نویز در مقیاس خطی</a><a href="#eq-24">۱۶ · کیفیت لینک در مقیاس دسی‌بل</a><a href="#eq-25">۱۷ · ظرفیت نظری لینک به بیت در ثانیه</a><a href="#eq-26">۱۸ · زمان ارسال محمولهٔ رادیویی به ثانیه</a><a href="#eq-27">۱۹ · انرژی یک ارسال به ژول</a><a href="#eq-10">۲۰ · Tape · نسبت گذردهی گزارش‌شده به نرخ هدف</a><a href="#eq-11">۲۱ · درصد موفقیت از کل درخواست‌های برنامه‌ریزی‌شده</a><a href="#eq-12">۲۲ · درصد پاسخ‌های موفق در مهلت تعیین‌شده</a><a href="#eq-13">۲۳ · Caliper · نرخ دادهٔ موفق به کیلوبیت در ثانیه</a><a href="#eq-14">۲۴ · Tape · نرخ اسمی آرگومان به کیلوبیت در ثانیه</a><a href="#eq-15">۲۵ · انرژی اندازه‌گیری‌شده به ژول</a><a href="#eq-16">۲۶ · انرژی تخمینی با توان ثابت</a><a href="#eq-17">۲۷ · انرژی به‌ازای هر موفقیت</a></div></details></details></aside>
+<main id="start"><header class="intro"><svg class="sky" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 210" fill="none">
+<defs>
+ <pattern id="hero-grid" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".8" fill="#9ddff9" opacity=".38"/></pattern>
+ <radialGradient id="hero-light"><stop stop-color="#6ffff6" stop-opacity=".8"/><stop offset="1" stop-color="#28cafa" stop-opacity="0"/></radialGradient>
+ <g id="hero-tower" stroke="#a4fff3" stroke-width="2" stroke-linejoin="round"><path d="M-21 106 0 0 21 106M-11 55H11L-17 86H17L-11 55M-7 35H7M-15 18Q-32 0-15-18M15 18Q32 0 15-18M-24 27Q-50 0-24-27M24 27Q50 0 24-27"/><circle r="4" fill="#fff"/><circle r="33" stroke="none" fill="url(#hero-light)"/></g>
+ <path id="hero-wave" d="M-10 160Q80 84 189 150T387 146T617 168" stroke="#50e0f0" stroke-width=".8"/>
+ <g id="hero-band"><use href="#hero-wave"/><use href="#hero-wave" y="6"/><use href="#hero-wave" y="12"/><use href="#hero-wave" y="18"/></g>
+</defs>
+<rect width="600" height="210" fill="url(#hero-grid)"/>
+<g opacity=".52"><use href="#hero-band"/><use href="#hero-band" y="24"/><use href="#hero-band" y="48"/><use href="#hero-band" y="72"/></g>
+<path d="M-10 109 72 69 197 52 339 95 410 35 560 92M72 69 120 162 197 52 279 132 339 95 459 172" stroke="#85e4f8" stroke-dasharray="4 5" opacity=".6"/>
+<g fill="#95ffef"><circle cx="120" cy="162" r="4"/><circle cx="279" cy="132" r="4"/><circle cx="410" cy="35" r="4"/></g>
+<use href="#hero-tower" transform="translate(72 69)scale(.61)"/><use href="#hero-tower" x="197" y="52"/><use href="#hero-tower" transform="translate(339 95)scale(.65)"/>
+<g stroke="#81ffee" opacity=".7"><ellipse cx="197" cy="158" rx="43" ry="9"/><ellipse cx="197" cy="158" rx="71" ry="15" opacity=".56"/><ellipse cx="197" cy="158" rx="101" ry="22" opacity=".32"/></g></svg>
+<div dir="ltr">FABRIC 6G &nbsp; / &nbsp; FIELD GUIDE</div><h1 id="راهنمای-اجرای-آزمونها-و-تفسیر-نتایج-شبکه-fabric-برای-پایاننامه-6g">راهنمای آزمایش و تحلیل<br> شبکهٔ 6G با Fabric</h1><p>۱۶ آزمون و سناریو &nbsp; · &nbsp; ۳۴ شکل &nbsp; · &nbsp; ۲۷ فرمول</p></header>
+<nav class="paths" aria-label="مسیرهای مطالعه"><a href="#inputs"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg></i><strong>اولین آزمون را اجرا کنم</strong><span>از انتخاب قرارداد تا تعیین بار</span></a><a href="#radio-model"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4q-7 7 0 14M8 7q-4 4 0 8M16 7q4 4 0 8M19 4q7 7 0 14M9 22l3-11 3 11M12 9a2 2 0 1 0 .1 0"/></svg></i><strong>اثر سیگنال را بفهمم</strong><span>از RSSI و تداخل تا انرژی</span></a><a href="#تفسیر-نتایج-واقعی-شما"><i><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 16v-4M12 16V6M17 16V9"/></svg></i><strong>نتایج را تحلیل کنم</strong><span>از نرخ ثبت تا نمودار مقاله</span></a></nav>
+<div class="article"><h2 class="preface">این راهنما برای چه شبکه‌ای است؟</h2>
+<p>در آزمایشگاه، هر <strong>جفت کانال و قرارداد</strong> یک هدف است. برای نمونه، اجرای یک قرارداد روی دو کانال، دو هدف جدا ایجاد می‌کند. برای شروع، یک هدف انتخاب کن و پیش‌نمایش تعداد درخواست‌ها را ببین.</p>
+<p>نتایج <a href="#تفسیر-نتایج-واقعی-شما">فصل پنجم</a> از اجراهای ثبت‌شدهٔ پروژه آمده‌اند. مثال‌های آموزشی برای تمرین محاسبه و تفسیر سنجه‌ها هستند. برای گزارش آزمایش تازه در مقاله، داده‌های همان اجرا را استخراج کن.</p>
+<details class="gloss"><summary>مشخصات شبکهٔ مرجع و سرور آزمایش</summary><p>روی یک سرور با دو هستهٔ پردازنده، ۴ گیگابایت حافظه و ۴۰ گیگابایت دیسک اسمی، نسخهٔ ۲٫۵٫۱۶ هایپرلجر فابریک با هشت سازمان، یک گرهٔ همتا در هر سازمان و سه گرهٔ ترتیب‌دهندهٔ Raft اجرا شده است.</p></details>
+<p class="steps"><strong>راهنمای پاورقی‌ها</strong> روی شمارهٔ کنار اصطلاح بزن تا معادل انگلیسی آن در پاورقی بخش باز شود. شمارهٔ کنار معادل، تو را به متن برمی‌گرداند.</p>
 <h2 id="از-کدام-صفحه-و-با-چه-تنظیماتی-شروع-کنم">۱. از کدام صفحه و با چه
-تنظیماتی شروع کنم؟</h2>
+تنظیماتی شروع کنم؟</h2><p class="intent">برای اولین اجرا یک قرارداد را انتخاب کن. سپس با تغییر یک ورودی در هر مرحله، اثر آن را روی تعداد درخواست‌ها بررسی کن.</p>
 <p><strong>مرکز عملیات<sup class="nref"><a id="ref-1" href="#term-1" role="doc-noteref" title="Operations Center" aria-label="پاورقی ۱، مرکز عملیات">۱</a></sup>:</strong> پیش از آزمایش<sup class="nref"><a id="ref-2" href="#term-2" role="doc-noteref" title="Experiment" aria-label="پاورقی ۲، آزمایش">۲</a></sup>، عضویت<sup class="nref"><a id="ref-3" href="#term-3" role="doc-noteref" title="Channel Membership" aria-label="پاورقی ۳، عضویت">۳</a></sup> peerها و پوشش
 خواندن<sup class="nref"><a id="ref-4" href="#term-4" role="doc-noteref" title="Read Coverage" aria-label="پاورقی ۴، پوشش خواندن">۴</a></sup> را بررسی کن. پیام<sup class="nref"><a id="ref-5" href="#term-5" role="doc-noteref" title="Message" aria-label="پاورقی ۵، پیام">۵</a></sup> ثبت‌شدهٔ شما،
 <code>PASS_FULL_READ channels=20 peers_per_channel=8 reads=90</code>،
@@ -320,10 +374,10 @@ GetPolicy تابع<sup class="nref"><a id="ref-22" href="#term-22" role="doc-not
 <p><a href="#load-unit">واحد بار</a> · <a href="#nominal-bytes">بایت اسمی</a> · <a href="#actual-bytes">اندازهٔ ثابت</a> · <a href="#input-examples">سه مثال آماده</a> · <a href="#other-inputs">بقیهٔ ورودی‌ها</a> · <a href="#input-limits">محدودهٔ مجاز اعداد</a></p>
 <h4 id="load-unit">«واحد بار» یعنی در هر ثانیه چه چیزی را می‌شمارم؟</h4>
 <p>«بار» مقدار کاری است که می‌خواهی به شبکه بدهی. «سطوح بار» عدد آن را می‌گیرد و «واحد بار» معنی عدد را مشخص می‌کند. اگر در کادر سطوح بار فقط <code>10</code> بنویسی، دو معنی ممکن دارد.</p>
-<table><thead><tr><th>انتخاب در فرم</th><th>معنی عدد ۱۰</th><th>چه زمانی انتخابش کنم؟</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>انتخاب در فرم</th><th>معنی عدد ۱۰</th><th>چه زمانی انتخابش کنم؟</th></tr></thead><tbody>
 <tr><td><code>TPS</code></td><td>هر ثانیه ۱۰ درخواست را هدف بگیر.</td><td>وقتی می‌دانی چند گزارش در ثانیه تولید می‌شود. مثلاً ۱۰ گوشی، هر کدام یک گزارش در ثانیه.</td></tr>
 <tr><td><code>kbit/s</code></td><td>هر ثانیه معادل ۱۰ هزار بیت<sup class="nref"><a id="ref-51" href="#term-51" role="doc-noteref" title="Bit (b)" aria-label="پاورقی ۵۱، بیت">۵۱</a></sup> داده را هدف بگیر.</td><td>وقتی می‌خواهی از حجم داده<sup class="nref"><a id="ref-52" href="#term-52" role="doc-noteref" title="Data Volume" aria-label="پاورقی ۵۲، حجم داده">۵۲</a></sup> به تعداد درخواست برسی. برای این تبدیل باید اندازهٔ یک گزارش را هم بدانی یا فرض کنی.</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>در هر دو حالت ابزار در نهایت یک تعداد درخواست در ثانیه می‌گیرد. این عدد هدف آزمایش است. پس از اجرا، نرخ ارسال<sup class="nref"><a id="ref-53" href="#term-53" role="doc-noteref" title="Send Rate" aria-label="پاورقی ۵۳، نرخ ارسال">۵۳</a></sup> واقعی را با هدف مقایسه کن. در فرم، انتخاب واحد<sup class="nref"><a id="ref-54" href="#term-54" role="doc-noteref" title="Unit" aria-label="پاورقی ۵۴، واحد">۵۴</a></sup> فقط در «منحنی بار و تأخیر<sup class="nref"><a id="ref-55" href="#term-55" role="doc-noteref" title="Load–Latency Curve" aria-label="پاورقی ۵۵، منحنی بار و تأخیر">۵۵</a></sup>» و «اندازه و تعداد بلوک‌ها<sup class="nref"><a id="ref-56" href="#term-56" role="doc-noteref" title="Block Count" aria-label="پاورقی ۵۶، تعداد بلوک">۵۶</a></sup>» فعال است.</p>
 <h4 id="nominal-bytes">«بایت اسمی هر رکورد<sup class="nref"><a id="ref-57" href="#term-57" role="doc-noteref" title="Nominal Bytes per Record" aria-label="پاورقی ۵۷، بایت اسمی هر رکورد">۵۷</a></sup>» یعنی اندازهٔ یک گزارش را چند بایت<sup class="nref"><a id="ref-58" href="#term-58" role="doc-noteref" title="Byte (B)" aria-label="پاورقی ۵۸، بایت">۵۸</a></sup> فرض کنیم؟</h4>
 <p>در این مثال «رکورد<sup class="nref"><a id="ref-59" href="#term-59" role="doc-noteref" title="Record" aria-label="پاورقی ۵۹، رکورد">۵۹</a></sup>» همان یک گزارش گوشی است. «بایت» واحد اندازهٔ داده است. برای نمونه، متن انگلیسی <code>UE-001</code> در UTF-8 شش بایت دارد. گزارش کامل شامل چند مقدار دیگر هم هست. «اسمی» یعنی عددی که برای محاسبه فرض می‌کنی. عدد پیش‌فرض ۱۲۸ فقط یکی از این فرض‌هاست.</p>
@@ -365,7 +419,7 @@ GetPolicy تابع<sup class="nref"><a id="ref-22" href="#term-22" role="doc-not
 <li><a href="#tape-clients">کلاینت در هر اتصال</a> با دو اتصال ثابت، تعداد فرستنده‌های نرم‌افزاری روی هر اتصال را تغییر می‌دهد. مقدار ۴ یعنی ۸ فرستنده در مجموع. برای شبیه‌سازی<sup class="nref"><a id="ref-94" href="#term-94" role="doc-noteref" title="Simulation" aria-label="پاورقی ۹۴، شبیه‌سازی">۹۴</a></sup> گوشی‌های مستقل، داده‌ها و شناسه‌های مستقل هم لازم است.</li></ul>
 <h4 id="input-limits">اگر فرم عددی را قبول نکرد</h4>
 <p>برای عددهای چندتایی از رقم انگلیسی و کاما استفاده کن. برای اعشار نقطه بگذار. مثلاً <code>10.24</code> یک عدد است، اما <code>10,24</code> دو سطح می‌سازد.</p>
-<table><thead><tr><th>ورودی</th><th>محدودهٔ فرم</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>ورودی</th><th>محدودهٔ فرم</th></tr></thead><tbody>
 <tr><td>تراکنش هر اجرا و تکرار</td><td>۱۰ تا ۲۰۰۰ درخواست و ۱ تا ۱۰ تکرار، هر دو صحیح</td></tr>
 <tr><td>سطوح بار</td><td>۱ تا ۶ نرخ. نرخ نهایی هر سطح باید عدد صحیح یکتا از ۱ تا ۵۰۰۰ TPS باشد.</td></tr>
 <tr><td>بایت اسمی</td><td>۱ تا ۱٬۰۴۸٬۵۷۶ بایت، عدد صحیح</td></tr>
@@ -373,7 +427,7 @@ GetPolicy تابع<sup class="nref"><a id="ref-22" href="#term-22" role="doc-not
 <tr><td>TPS ثابت آزمون اندازه</td><td>عدد صحیح ۱ تا ۵۰۰۰</td></tr>
 <tr><td>مهلت و رکورد هر کاربر<sup class="nref"><a id="ref-95" href="#term-95" role="doc-noteref" title="User" aria-label="پاورقی ۹۵، کاربر">۹۵</a></sup></td><td>مهلت حداقل ۱ میلی‌ثانیهٔ صحیح. نرخ هر کاربر حداقل <code>0.000001</code> گزارش در ثانیه.</td></tr>
 <tr><td>سه آزمون اختصاصی Tape</td><td>نرخ ثابت ۱ تا ۱۰۰ و حداکثر برابر شمار درخواست. ۲ تا ۶ سطح صحیح متفاوت. اتصال و کلاینت از ۱ تا ۸ و ظرفیت اولیه<sup class="nref"><a id="ref-96" href="#term-96" role="doc-noteref" title="Initial Burst Capacity" aria-label="پاورقی ۹۶، ظرفیت اولیه">۹۶</a></sup> از نرخ هدف تا شمار درخواست.</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>در حالت نرخ داده، سایت حاصل <code>kbit/s × 1000 ÷ (8 × bytes)</code> را به نزدیک‌ترین عدد صحیح گرد می‌کند. مثلاً با ۱۲۸ بایت، هر دو سطح <code>10</code> و <code>10.24</code> به ۱۰ TPS می‌رسند. اگر این دو را با هم بنویسی، فرم دو سرعت یکسان دریافت می‌کند. برای دو سطح ۵ و ۱۰ TPS با همین اندازه، <code>5.12,10.24</code> را انتخاب کن.</p>
 <p><a href="research.html#experiment">رفتن به فرم طراحی آزمایش</a> · <a href="#repeat-load">دیدن ترتیب اجراها</a></p>
 </section>
@@ -402,12 +456,12 @@ GetPolicy تابع<sup class="nref"><a id="ref-22" href="#term-22" role="doc-not
 <figcaption>هر نقطه یک درخواست است. از چپ به راست، در همان یک ثانیه به‌ترتیب ۵، ۱۰ و ۲۰ درخواست می‌بینی. فاصلهٔ آغاز دو ارسال در ردیف آخر ۵۰ میلی‌ثانیه است.</figcaption></figure>
 <h4>اگر فقط یک ورودی را عوض کنم چه می‌شود؟</h4>
 <p>در جدول زیر دامنه یک قرارداد و تعداد درخواست در هر اجرا ۱۰۰ است. در هر ردیف فقط یک بار روی «شروع آزمایش» کلیک می‌کنی.</p>
-<table><thead><tr><th>سطوح بار (TPS)</th><th>تکرار هر شرط</th><th>تعداد اجرا<sup class="nref"><a id="ref-106" href="#term-106" role="doc-noteref" title="Run Count" aria-label="پاورقی ۱۰۶، تعداد اجرا">۱۰۶</a></sup></th><th>کل درخواست‌ها</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>سطوح بار (TPS)</th><th>تکرار هر شرط</th><th>تعداد اجرا<sup class="nref"><a id="ref-106" href="#term-106" role="doc-noteref" title="Run Count" aria-label="پاورقی ۱۰۶، تعداد اجرا">۱۰۶</a></sup></th><th>کل درخواست‌ها</th></tr></thead><tbody>
 <tr><td><code>10</code></td><td>۱</td><td>۱</td><td>۱۰۰</td></tr>
 <tr><td><code>10</code></td><td>۳</td><td>۳</td><td>۳۰۰</td></tr>
 <tr><td><code>5,10,20</code></td><td>۱</td><td>۳</td><td>۳۰۰</td></tr>
 <tr><td><code>5,10,20</code></td><td>۳</td><td>۹</td><td>۹۰۰</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>دو ردیف میانی هر دو ۳۰۰ درخواست دارند. ردیف دوم نشان می‌دهد نتیجه در نرخ ۱۰ چقدر تکرارپذیر است. ردیف سوم نشان می‌دهد با تغییر نرخ چه اتفاقی می‌افتد، اما برای هر نرخ فقط یک نتیجه دارد.</p>
 <h4>ترتیب واقعی ۹ اجرا در آزمایشگاه</h4>
 <p>در «منحنی بار و تأخیر» با یک قرارداد، ترتیب شروع نرخ‌ها در هر تکرار جابه‌جا می‌شود تا یک نرخ همیشه در ابتدای آزمایش قرار نگیرد. در هر سطر یک نمونهٔ جدید با ۱۰۰ درخواست آغاز می‌شود.</p>
@@ -420,7 +474,7 @@ GetPolicy تابع<sup class="nref"><a id="ref-22" href="#term-22" role="doc-not
 <text x="65" y="64" fill="#15384b" font-size="17">Repeat 1</text><text x="225" y="22" fill="#15384b" font-size="16">Step 1</text><rect x="132" y="39" width="185" height="38" rx="6" fill="#08786f"/><text x="224.5" y="64" fill="#fff" font-size="17">#1   ·   5 TPS</text><text x="421" y="22" fill="#15384b" font-size="16">Step 2</text><rect x="328" y="39" width="185" height="38" rx="6" fill="#345caa"/><text x="420.5" y="64" fill="#fff" font-size="17">#2   ·   10 TPS</text><text x="617" y="22" fill="#15384b" font-size="16">Step 3</text><rect x="524" y="39" width="185" height="38" rx="6" fill="#b7511a"/><text x="616.5" y="64" fill="#fff" font-size="17">#3   ·   20 TPS</text><text x="65" y="123" fill="#15384b" font-size="17">Repeat 2</text><rect x="132" y="98" width="185" height="38" rx="6" fill="#345caa"/><text x="224.5" y="123" fill="#fff" font-size="17">#4   ·   10 TPS</text><rect x="328" y="98" width="185" height="38" rx="6" fill="#b7511a"/><text x="420.5" y="123" fill="#fff" font-size="17">#5   ·   20 TPS</text><rect x="524" y="98" width="185" height="38" rx="6" fill="#08786f"/><text x="616.5" y="123" fill="#fff" font-size="17">#6   ·   5 TPS</text><text x="65" y="182" fill="#15384b" font-size="17">Repeat 3</text><rect x="132" y="157" width="185" height="38" rx="6" fill="#b7511a"/><text x="224.5" y="182" fill="#fff" font-size="17">#7   ·   20 TPS</text><rect x="328" y="157" width="185" height="38" rx="6" fill="#08786f"/><text x="420.5" y="182" fill="#fff" font-size="17">#8   ·   5 TPS</text><rect x="524" y="157" width="185" height="38" rx="6" fill="#345caa"/><text x="616.5" y="182" fill="#fff" font-size="17">#9   ·   10 TPS</text>
 </svg></div>
 <figcaption>هر خانه یک اجرای ۱۰۰ درخواستی است. ترتیب را از چپ به راست بخوان. خانه‌های آبی، نرخ ۱۰ را در اجراهای ۲، ۴ و ۹ نشان می‌دهند. در مجموع ۹۰۰ درخواست برنامه‌ریزی شده است.</figcaption></figure>
-<table id="repeat-schedule"><thead><tr><th>اجرا</th><th>تکرار</th><th>هدف (TPS)</th><th>درخواست</th><th>فاصلهٔ اسمی ارسال<sup class="nref"><a id="ref-107" href="#term-107" role="doc-noteref" title="Nominal Inter-Arrival Time" aria-label="پاورقی ۱۰۷، فاصلهٔ اسمی ارسال">۱۰۷</a></sup> (ms)</th><th>زمان اسمی (ثانیه)</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table id="repeat-schedule"><thead><tr><th>اجرا</th><th>تکرار</th><th>هدف (TPS)</th><th>درخواست</th><th>فاصلهٔ اسمی ارسال<sup class="nref"><a id="ref-107" href="#term-107" role="doc-noteref" title="Nominal Inter-Arrival Time" aria-label="پاورقی ۱۰۷، فاصلهٔ اسمی ارسال">۱۰۷</a></sup> (ms)</th><th>زمان اسمی (ثانیه)</th></tr></thead><tbody>
 <tr><td>۱</td><td>۱</td><td>۵</td><td>۱۰۰</td><td>۲۰۰</td><td>۲۰</td></tr>
 <tr><td>۲</td><td>۱</td><td>۱۰</td><td>۱۰۰</td><td>۱۰۰</td><td>۱۰</td></tr>
 <tr><td>۳</td><td>۱</td><td>۲۰</td><td>۱۰۰</td><td>۵۰</td><td>۵</td></tr>
@@ -430,7 +484,7 @@ GetPolicy تابع<sup class="nref"><a id="ref-22" href="#term-22" role="doc-not
 <tr><td>۷</td><td>۳</td><td>۲۰</td><td>۱۰۰</td><td>۵۰</td><td>۵</td></tr>
 <tr><td>۸</td><td>۳</td><td>۵</td><td>۱۰۰</td><td>۲۰۰</td><td>۲۰</td></tr>
 <tr><td>۹</td><td>۳</td><td>۱۰</td><td>۱۰۰</td><td>۱۰۰</td><td>۱۰</td></tr>
-</tbody><tfoot><tr><th colspan="3">مجموع ۹ اجرا</th><th>۹۰۰</th><th>—</th><th>۱۰۵</th></tr></tfoot></table>
+</tbody><tfoot><tr><th colspan="3">مجموع ۹ اجرا</th><th>۹۰۰</th><th>—</th><th>۱۰۵</th></tr></tfoot></table></div>
 <p>در ۵ TPS، فاصلهٔ اسمی بین ارسال‌ها <code>1000 ÷ 5 = 200 ms</code> و زمان تقریبی ارسال ۱۰۰ درخواست <code>100 ÷ 5 = 20 s</code> است. در یک تکرار مجموع زمان اسمی سه سطح ۳۵ ثانیه و در سه تکرار ۱۰۵ ثانیه است. فاصلهٔ دقیق اولین تا آخرین ارسال منظم شامل ۹۹ فاصله است. زمان واقعی آزمایش به راه‌اندازی<sup class="nref"><a id="ref-108" href="#term-108" role="doc-noteref" title="Startup" aria-label="پاورقی ۱۰۸، راه‌اندازی">۱۰۸</a></sup> ابزار، توان مولد بار<sup class="nref"><a id="ref-109" href="#term-109" role="doc-noteref" title="Load Generator" aria-label="پاورقی ۱۰۹، مولد بار">۱۰۹</a></sup> و انتظار پاسخ‌ها هم بستگی دارد.</p>
 
 <figure class="lesson" id="visual-3">
@@ -443,12 +497,12 @@ GetPolicy تابع<sup class="nref"><a id="ref-22" href="#term-22" role="doc-not
 <figcaption>در هر سه ردیف ۱۰۰ درخواست داریم. چهار برابر شدن نرخ از ۵ به ۲۰، زمان اسمی ارسال را از ۲۰ به ۵ ثانیه می‌رساند. یک دور کامل حدود ۳۵ ثانیه زمان اسمی می‌خواهد.</figcaption></figure>
 <h4>چرا یک شرط را چند بار اجرا کنیم؟</h4>
 <p>مصرف پردازنده<sup class="nref"><a id="ref-110" href="#term-110" role="doc-noteref" title="CPU Usage" aria-label="پاورقی ۱۱۰، مصرف پردازنده">۱۱۰</a></sup>، جابه‌جایی داده<sup class="nref"><a id="ref-111" href="#term-111" role="doc-noteref" title="Data Transfer" aria-label="پاورقی ۱۱۱، جابه‌جایی داده">۱۱۱</a></sup> بین حافظه و دیسک<sup class="nref"><a id="ref-112" href="#term-112" role="doc-noteref" title="Disk" aria-label="پاورقی ۱۱۲، دیسک">۱۱۲</a></sup> و گرم‌شدن قرارداد ممکن است نتیجه را تغییر دهند. برای بررسی پایداری، نمونه‌هایی را کنار هم قرار بده که شرایط یکسان دارند. مثلاً برای نرخ ۱۰، ردیف‌های <strong>۲، ۴ و ۹</strong> جدول بالا را بردار. در CSV نمونه‌ها، هدف و ابزار را ثابت بگیر، <code>target_tps = 10</code> را فیلتر کن و ستون <code>rep</code> را بخوان.</p>
-<table><caption>مثال آموزشی با اعداد فرضی برای سه نمونهٔ کامل<sup class="nref"><a id="ref-113" href="#term-113" role="doc-noteref" title="Complete Sample" aria-label="پاورقی ۱۱۳، نمونهٔ کامل">۱۱۳</a></sup> در نرخ هدف ۱۰ TPS</caption>
+<div class="table-shell" tabindex="0"><table><caption>مثال آموزشی با اعداد فرضی برای سه نمونهٔ کامل<sup class="nref"><a id="ref-113" href="#term-113" role="doc-noteref" title="Complete Sample" aria-label="پاورقی ۱۱۳، نمونهٔ کامل">۱۱۳</a></sup> در نرخ هدف ۱۰ TPS</caption>
 <thead><tr><th>تکرار</th><th>گذردهی<sup class="nref"><a id="ref-114" href="#term-114" role="doc-noteref" title="Throughput" aria-label="پاورقی ۱۱۴، گذردهی">۱۱۴</a></sup> (TPS)</th><th>میانگین تأخیر<sup class="nref"><a id="ref-115" href="#term-115" role="doc-noteref" title="Mean Latency" aria-label="پاورقی ۱۱۵، میانگین تأخیر">۱۱۵</a></sup> (ms)</th></tr></thead>
 <tbody><tr><td>۱</td><td>۹٫۲</td><td>۳۲۰</td></tr>
 <tr><td>۲</td><td>۹٫۶</td><td>۲۹۰</td></tr>
 <tr><td>۳</td><td>۹٫۴</td><td>۳۱۰</td></tr></tbody>
-<tfoot><tr><th>میانگین سه تکرار</th><th>۹٫۴</th><th>۳۰۶٫۶۷</th></tr></tfoot></table>
+<tfoot><tr><th>میانگین سه تکرار</th><th>۹٫۴</th><th>۳۰۶٫۶۷</th></tr></tfoot></table></div>
 
 <figure class="lesson" id="visual-4">
 <div class="lesson-top"><strong>یک نرخ ثابت، سه نتیجه</strong><span>مثال فرضی</span></div>
@@ -486,14 +540,14 @@ GetPolicy تابع<sup class="nref"><a id="ref-22" href="#term-22" role="doc-not
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-97" role="doc-footnote"><a href="#ref-97" aria-label="بازگشت به برنامه‌ریزی‌شده">۹۷ ↩</a> <span>برنامه‌ریزی‌شده</span> <bdi dir="ltr" lang="en">Planned</bdi></li><li id="term-98" role="doc-footnote"><a href="#ref-98" aria-label="بازگشت به آزمون هم‌زمان">۹۸ ↩</a> <span>آزمون هم‌زمان</span> <bdi dir="ltr" lang="en">Concurrent Test</bdi></li><li id="term-99" role="doc-footnote"><a href="#ref-99" aria-label="بازگشت به زمان اسمی ارسال">۹۹ ↩</a> <span>زمان اسمی ارسال</span> <bdi dir="ltr" lang="en">Nominal Send Duration</bdi></li><li id="term-100" role="doc-footnote"><a href="#ref-100" aria-label="بازگشت به یک اجرا">۱۰۰ ↩</a> <span>یک اجرا</span> <bdi dir="ltr" lang="en">Single Run</bdi></li><li id="term-101" role="doc-footnote"><a href="#ref-101" aria-label="بازگشت به زمان کل اجرا">۱۰۱ ↩</a> <span>زمان کل اجرا</span> <bdi dir="ltr" lang="en">Total Run Time</bdi></li><li id="term-102" role="doc-footnote"><a href="#ref-102" aria-label="بازگشت به تکرار هر شرط">۱۰۲ ↩</a> <span>تکرار هر شرط</span> <bdi dir="ltr" lang="en">Repetitions per Condition</bdi></li><li id="term-103" role="doc-footnote"><a href="#ref-103" aria-label="بازگشت به سلول">۱۰۳ ↩</a> <span>سلول</span> <bdi dir="ltr" lang="en">Cell</bdi></li><li id="term-104" role="doc-footnote"><a href="#ref-104" aria-label="بازگشت به گزارش سیگنال">۱۰۴ ↩</a> <span>گزارش سیگنال</span> <bdi dir="ltr" lang="en">Signal Report</bdi></li><li id="term-105" role="doc-footnote"><a href="#ref-105" aria-label="بازگشت به اندازهٔ پیام">۱۰۵ ↩</a> <span>اندازهٔ پیام</span> <bdi dir="ltr" lang="en">Message Size</bdi></li><li id="term-106" role="doc-footnote"><a href="#ref-106" aria-label="بازگشت به تعداد اجرا">۱۰۶ ↩</a> <span>تعداد اجرا</span> <bdi dir="ltr" lang="en">Run Count</bdi></li><li id="term-107" role="doc-footnote"><a href="#ref-107" aria-label="بازگشت به فاصلهٔ اسمی ارسال">۱۰۷ ↩</a> <span>فاصلهٔ اسمی ارسال</span> <bdi dir="ltr" lang="en">Nominal Inter-Arrival Time</bdi></li><li id="term-108" role="doc-footnote"><a href="#ref-108" aria-label="بازگشت به راه‌اندازی">۱۰۸ ↩</a> <span>راه‌اندازی</span> <bdi dir="ltr" lang="en">Startup</bdi></li><li id="term-109" role="doc-footnote"><a href="#ref-109" aria-label="بازگشت به مولد بار">۱۰۹ ↩</a> <span>مولد بار</span> <bdi dir="ltr" lang="en">Load Generator</bdi></li><li id="term-110" role="doc-footnote"><a href="#ref-110" aria-label="بازگشت به مصرف پردازنده">۱۱۰ ↩</a> <span>مصرف پردازنده</span> <bdi dir="ltr" lang="en">CPU Usage</bdi></li><li id="term-111" role="doc-footnote"><a href="#ref-111" aria-label="بازگشت به جابه‌جایی داده">۱۱۱ ↩</a> <span>جابه‌جایی داده</span> <bdi dir="ltr" lang="en">Data Transfer</bdi></li><li id="term-112" role="doc-footnote"><a href="#ref-112" aria-label="بازگشت به دیسک">۱۱۲ ↩</a> <span>دیسک</span> <bdi dir="ltr" lang="en">Disk</bdi></li><li id="term-113" role="doc-footnote"><a href="#ref-113" aria-label="بازگشت به نمونهٔ کامل">۱۱۳ ↩</a> <span>نمونهٔ کامل</span> <bdi dir="ltr" lang="en">Complete Sample</bdi></li><li id="term-114" role="doc-footnote"><a href="#ref-114" aria-label="بازگشت به گذردهی">۱۱۴ ↩</a> <span>گذردهی</span> <bdi dir="ltr" lang="en">Throughput</bdi></li><li id="term-115" role="doc-footnote"><a href="#ref-115" aria-label="بازگشت به میانگین تأخیر">۱۱۵ ↩</a> <span>میانگین تأخیر</span> <bdi dir="ltr" lang="en">Mean Latency</bdi></li><li id="term-116" role="doc-footnote"><a href="#ref-116" aria-label="بازگشت به محور افقی">۱۱۶ ↩</a> <span>محور افقی</span> <bdi dir="ltr" lang="en">Horizontal Axis</bdi></li><li id="term-117" role="doc-footnote"><a href="#ref-117" aria-label="بازگشت به انحراف معیار">۱۱۷ ↩</a> <span>انحراف معیار</span> <bdi dir="ltr" lang="en">Standard Deviation</bdi></li><li id="term-118" role="doc-footnote"><a href="#ref-118" aria-label="بازگشت به اشباع">۱۱۸ ↩</a> <span>اشباع</span> <bdi dir="ltr" lang="en">Saturation</bdi></li><li id="term-119" role="doc-footnote"><a href="#ref-119" aria-label="بازگشت به نرخ واقعی ارسال">۱۱۹ ↩</a> <span>نرخ واقعی ارسال</span> <bdi dir="ltr" lang="en">Actual Send Rate</bdi></li><li id="term-120" role="doc-footnote"><a href="#ref-120" aria-label="بازگشت به سنجه">۱۲۰ ↩</a> <span>سنجه</span> <bdi dir="ltr" lang="en">Metric</bdi></li><li id="term-121" role="doc-footnote"><a href="#ref-121" aria-label="بازگشت به درصد موفقیت">۱۲۱ ↩</a> <span>درصد موفقیت</span> <bdi dir="ltr" lang="en">Success Percentage</bdi></li><li id="term-122" role="doc-footnote"><a href="#ref-122" aria-label="بازگشت به نمودارهای جداگانه">۱۲۲ ↩</a> <span>نمودارهای جداگانه</span> <bdi dir="ltr" lang="en">Separate Charts</bdi></li><li id="term-123" role="doc-footnote"><a href="#ref-123" aria-label="بازگشت به توان فرضی">۱۲۳ ↩</a> <span>توان فرضی</span> <bdi dir="ltr" lang="en">Assumed Power</bdi></li></ul></aside>
 <h3 id="active-fields">۱.۳ کدام فیلد در کدام آزمون اثر دارد؟</h3>
 <p>دامنه، تکرار و شمار درخواست در هر ده آزمون مؤثرند. مقادیر فیلدهای خاکستری را برای تعیین شرایط آزمایش<sup class="nref"><a id="ref-124" href="#term-124" role="doc-noteref" title="Experimental Conditions" aria-label="پاورقی ۱۲۴، شرایط آزمایش">۱۲۴</a></sup> ملاک قرار نده. روی نام هر آزمون بزن تا روش اجرا و تفسیر آن را بخوانی.</p>
-<table><thead><tr><th>آزمون</th><th>ورودی متغیر<sup class="nref"><a id="ref-125" href="#term-125" role="doc-noteref" title="Variable" aria-label="پاورقی ۱۲۵، متغیر">۱۲۵</a></sup></th><th>شرایط هر هدف در یک تکرار</th></tr></thead><tbody id="profile-list"><tr><td><a href="#منحنی-بار-و-تأخیر-caliper">۲.۱ منحنی بار و تأخیر — Caliper</a></td><td>سطوح بار، واحد، اندازهٔ ثابت اختیاری</td><td>یک نمونه برای هر نرخ</td></tr><tr><td><a href="#اندازه-آرگومان-در-tps-ثابت-caliper">۲.۲ اندازهٔ آرگومان در TPS
+<div class="table-shell" tabindex="0"><table><thead><tr><th>آزمون</th><th>ورودی متغیر<sup class="nref"><a id="ref-125" href="#term-125" role="doc-noteref" title="Variable" aria-label="پاورقی ۱۲۵، متغیر">۱۲۵</a></sup></th><th>شرایط هر هدف در یک تکرار</th></tr></thead><tbody id="profile-list"><tr><td><a href="#منحنی-بار-و-تأخیر-caliper">۲.۱ منحنی بار و تأخیر — Caliper</a></td><td>سطوح بار، واحد، اندازهٔ ثابت اختیاری</td><td>یک نمونه برای هر نرخ</td></tr><tr><td><a href="#اندازه-آرگومان-در-tps-ثابت-caliper">۲.۲ اندازهٔ آرگومان در TPS
 ثابت — Caliper</a></td><td>اندازه‌ها و TPS ثابت</td><td>یک نمونه برای هر اندازه</td></tr><tr><td><a href="#نرخ-و-تأخیر-پرسوجو-caliper">۲.۳ نرخ و تأخیر پرس‌وجو —
 Caliper</a></td><td>سطوح بار بر حسب پرس‌وجو در ثانیه<sup class="nref"><a id="ref-126" href="#term-126" role="doc-noteref" title="Queries per Second (QPS)" aria-label="پاورقی ۱۲۶، پرس‌وجو در ثانیه">۱۲۶</a></sup></td><td>یک نمونه برای هر نرخ</td></tr><tr><td><a href="#اثر-تعداد-worker-caliper">۲.۴ اثر تعداد worker — Caliper</a></td><td>دو حالت از پیش تعیین‌شده</td><td>۱ و ۲ worker در ۱۰ TPS</td></tr><tr><td><a href="#مقایسه-caliper-و-tape">۲.۵ مقایسهٔ Caliper و Tape</a></td><td>دو ابزار از پیش تعیین‌شده</td><td>یک بار با هر ابزار در ۱۰ TPS</td></tr><tr><td><a href="#بار-متوالی-و-همزمان-دو-هدف-caliper">۲.۶ بار متوالی و هم‌زمان دو
 هدف — Caliper</a></td><td>فقط کل شبکه</td><td>عرض ۱ و ۲ در ۱۰ TPS برای هر هدف</td></tr><tr><td><a href="#اندازه-و-تعداد-بلوکها-tape">۲.۷ اندازه و تعداد بلوک‌ها —
 Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape برای هر نرخ</td></tr>
 <tr><td><a href="#tape-burst">۲.۸ ظرفیت ارسال اولیه</a></td><td>Burst و نرخ ثابت</td><td>دو اتصال، دو کلاینت در هر اتصال<sup class="nref"><a id="ref-127" href="#term-127" role="doc-noteref" title="Clients per Connection" aria-label="پاورقی ۱۲۷، کلاینت در هر اتصال">۱۲۷</a></sup></td></tr>
 <tr><td><a href="#tape-connections">۲.۹ تعداد اتصال‌ها</a></td><td>اتصال و نرخ ثابت</td><td>دو کلاینت در هر اتصال</td></tr>
-<tr><td><a href="#tape-clients">۲.۱۰ کلاینت در هر اتصال</a></td><td>کلاینت و نرخ ثابت</td><td>دو اتصال</td></tr></tbody></table>
+<tr><td><a href="#tape-clients">۲.۱۰ کلاینت در هر اتصال</a></td><td>کلاینت و نرخ ثابت</td><td>دو اتصال</td></tr></tbody></table></div>
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-124" role="doc-footnote"><a href="#ref-124" aria-label="بازگشت به شرایط آزمایش">۱۲۴ ↩</a> <span>شرایط آزمایش</span> <bdi dir="ltr" lang="en">Experimental Conditions</bdi></li><li id="term-125" role="doc-footnote"><a href="#ref-125" aria-label="بازگشت به متغیر">۱۲۵ ↩</a> <span>متغیر</span> <bdi dir="ltr" lang="en">Variable</bdi></li><li id="term-126" role="doc-footnote"><a href="#ref-126" aria-label="بازگشت به پرس‌وجو در ثانیه">۱۲۶ ↩</a> <span>پرس‌وجو در ثانیه</span> <bdi dir="ltr" lang="en">Queries per Second (QPS)</bdi></li><li id="term-127" role="doc-footnote"><a href="#ref-127" aria-label="بازگشت به کلاینت در هر اتصال">۱۲۷ ↩</a> <span>کلاینت در هر اتصال</span> <bdi dir="ltr" lang="en">Clients per Connection</bdi></li></ul></aside>
 <h3 id="request-block">۱.۴ آیا هر درخواست یک بلوک است؟</h3>
 <div class="steps"><strong>خیر. در فرم، درخواست‌ها را می‌شماری و در دفترکل، بلوک‌ها را مشاهده می‌کنی.</strong>
@@ -502,14 +556,14 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 <p>در کانال <code>datachannel</code>، یک درخواست نوشتن برای قرارداد <code>LocationBasedSignalStrength</code> می‌تواند به شکل زیر باشد. این نمایشِ ورودی تابع است. در فرم آزمایشگاه، مولد بار آرگومان‌ها را می‌سازد.</p>
 <pre dir="ltr"><code>RecordSignalStrength("UE-001", "-75", "1250", "3400", "42")</code></pre>
 <p>به‌ترتیب، <code>entityID</code> شناسهٔ دستگاه، <code>signal</code> مقدار سیگنال، <code>x</code> و <code>y</code> مختصات دستگاه و <code>seed</code> بذر چیدمان آنتن‌ها هستند. عدد ۴۲ در این مثال باید با چیدمان موجود سازگار باشد. قرارداد با توجه به موقعیت، سلول سرویس‌دهنده را انتخاب و شرایط پذیرش<sup class="nref"><a id="ref-131" href="#term-131" role="doc-noteref" title="Admission" aria-label="پاورقی ۱۳۱، پذیرش">۱۳۱</a></sup> را بررسی می‌کند. درخواست ممکن است در همین مرحله به دلیل پوشش نامناسب رد شود.</p>
-<table><thead><tr><th>اصطلاح</th><th>چه چیزی را توصیف می‌کند؟</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>اصطلاح</th><th>چه چیزی را توصیف می‌کند؟</th></tr></thead><tbody>
 <tr><td>درخواست (Request)</td><td>یک بار تلاش<sup class="nref"><a id="ref-132" href="#term-132" role="doc-noteref" title="Attempt" aria-label="پاورقی ۱۳۲، تلاش">۱۳۲</a></sup> کلاینت برای اجرای یک تابع مانند ثبت گزارش سیگنال یا خواندن وضعیت.</td></tr>
 <tr><td>دادهٔ کاربردی (Payload)</td><td>محتوای گزارش. در نمودارهای نرخ آرگومان، فقط بایت‌های آرگومان‌های تابع<sup class="nref"><a id="ref-133" href="#term-133" role="doc-noteref" title="Function Arguments" aria-label="پاورقی ۱۳۳، آرگومان‌های تابع">۱۳۳</a></sup> شمرده می‌شوند. امضا<sup class="nref"><a id="ref-134" href="#term-134" role="doc-noteref" title="Signature" aria-label="پاورقی ۱۳۴، امضا">۱۳۴</a></sup>، گواهی<sup class="nref"><a id="ref-135" href="#term-135" role="doc-noteref" title="Digital Certificate" aria-label="پاورقی ۱۳۵، گواهی">۱۳۵</a></sup> و سربار ارتباطات<sup class="nref"><a id="ref-136" href="#term-136" role="doc-noteref" title="Communication Overhead" aria-label="پاورقی ۱۳۶، سربار ارتباطات">۱۳۶</a></sup> نیز در انتقال واقعی فضا می‌گیرند.</td></tr>
 <tr><td>تراکنش (Transaction)</td><td>در مسیر نوشتن، نتیجهٔ شبیه‌سازی همراه با تأییدیه‌ها<sup class="nref"><a id="ref-137" href="#term-137" role="doc-noteref" title="Endorsement" aria-label="پاورقی ۱۳۷، تأییدیه">۱۳۷</a></sup> برای ترتیب‌دهی<sup class="nref"><a id="ref-138" href="#term-138" role="doc-noteref" title="Ordering" aria-label="پاورقی ۱۳۸، ترتیب‌دهی">۱۳۸</a></sup> ارسال می‌شود. شناسهٔ تراکنش<sup class="nref"><a id="ref-139" href="#term-139" role="doc-noteref" title="Transaction ID (TxID)" aria-label="پاورقی ۱۳۹، شناسهٔ تراکنش">۱۳۹</a></sup> یا <code>txid</code> برای پیگیری همان عملیات است.</td></tr>
 <tr><td>بلوک (Block)</td><td>بسته‌ای از تراکنش‌های مرتب‌شدهٔ یک کانال که به بلوک قبلی پیوند دارد. تراکنش‌های چند قرارداد در یک کانال می‌توانند در یک بلوک باشند.</td></tr>
 <tr><td>دفترکل (Ledger)</td><td>تاریخچه<sup class="nref"><a id="ref-140" href="#term-140" role="doc-noteref" title="History" aria-label="پاورقی ۱۴۰، تاریخچه">۱۴۰</a></sup>ٔ بلوک‌ها و پایگاه وضعیت جاری<sup class="nref"><a id="ref-141" href="#term-141" role="doc-noteref" title="World State" aria-label="پاورقی ۱۴۱، وضعیت جاری">۱۴۱</a></sup> همان کانال. هر Peer عضو، نسخهٔ محلی خود را نگهداری می‌کند.</td></tr>
 <tr><td>وضعیت جاری (World State)</td><td>آخرین مقدار معتبر هر کلید<sup class="nref"><a id="ref-142" href="#term-142" role="doc-noteref" title="Key" aria-label="پاورقی ۱۴۲، کلید">۱۴۲</a></sup>. اگر ده نوشتن معتبر، یک کلید را به‌روز کنند، تاریخچه ده تغییر دارد و برای آن کلید یک مقدار جاری باقی می‌ماند.</td></tr>
-</tbody></table>
+</tbody></table></div>
 
 <figure class="lesson" id="visual-7">
 <div class="lesson-top"><strong>مسیر نوشتن در Fabric</strong><span>طرح آموزشی</span></div>
@@ -538,11 +592,11 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 </svg></div>
 <figcaption>هر مربع کوچک نمایندهٔ ۲۰ تراکنش است. در این مثال فرضی هر بلوک ۱۰ مربع و ۲۰۰ تراکنش دارد. تعداد بلوک‌های مشاهده‌شده در اجرای واقعی پایین‌تر آمده است.</figcaption></figure>
 <p>فرض کن سقف هر بلوک ۲۰۰ پیام باشد و ۱۰۰۰ تراکنش بدون ترافیک دیگر، پیش از پایان مهلت و بدون برخورد به حد بایت‌ها، در بلوک‌های کاملاً پر قرار بگیرند. در این مثال فرضی ۵ بلوک خواهیم داشت. اگر زمان انتظار زودتر تمام شود، بلوک کوچک‌تری تشکیل می‌شود.</p>
-<table><thead><tr><th>پارامتر<sup class="nref"><a id="ref-151" href="#term-151" role="doc-noteref" title="Parameter" aria-label="پاورقی ۱۵۱، پارامتر">۱۵۱</a></sup></th><th>مقدار در الگوی پروژه</th><th>اثر</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>پارامتر<sup class="nref"><a id="ref-151" href="#term-151" role="doc-noteref" title="Parameter" aria-label="پاورقی ۱۵۱، پارامتر">۱۵۱</a></sup></th><th>مقدار در الگوی پروژه</th><th>اثر</th></tr></thead><tbody>
 <tr><td><code>MaxMessageCount</code></td><td>۵۰۰</td><td>با رسیدن شمار پیام‌ها<sup class="nref"><a id="ref-152" href="#term-152" role="doc-noteref" title="Message Count" aria-label="پاورقی ۱۵۲، شمار پیام‌ها">۱۵۲</a></sup> به این سقف، دسته<sup class="nref"><a id="ref-153" href="#term-153" role="doc-noteref" title="Batch" aria-label="پاورقی ۱۵۳، دسته">۱۵۳</a></sup> بسته می‌شود.</td></tr>
 <tr><td><code>PreferredMaxBytes</code></td><td dir="ltr">2 MB</td><td>اگر افزودن پیام بعدی حجم دسته<sup class="nref"><a id="ref-154" href="#term-154" role="doc-noteref" title="Batch Size in Bytes" aria-label="پاورقی ۱۵۴، حجم دسته">۱۵۴</a></sup> را از حد ترجیحی<sup class="nref"><a id="ref-155" href="#term-155" role="doc-noteref" title="Preferred Limit" aria-label="پاورقی ۱۵۵، حد ترجیحی">۱۵۵</a></sup> عبور دهد، دستهٔ فعلی زودتر بسته می‌شود. پیام بزرگ‌ترِ مجاز می‌تواند بلوک جداگانه‌ای بگیرد.</td></tr>
 <tr><td><code>BatchTimeout</code></td><td>۲ ثانیه</td><td>با رسیدن اولین پیامِ دستهٔ جدید، انتظار شروع می‌شود. پس از پایان مهلت، دستهٔ باز حتی با تعداد کم پیام بسته می‌شود.</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>مقادیر بالا از <code>config/configtx.yaml</code> مخزن<sup class="nref"><a id="ref-156" href="#term-156" role="doc-noteref" title="Repository" aria-label="پاورقی ۱۵۶، مخزن">۱۵۶</a></sup> آمده‌اند. برای گزارش پایان‌نامه، مقدارهای فعال را از پیکربندی<sup class="nref"><a id="ref-157" href="#term-157" role="doc-noteref" title="Configuration" aria-label="پاورقی ۱۵۷، پیکربندی">۱۵۷</a></sup> همان کانال در زمان آزمون ثبت کن. «مهلت پاسخ کلاینت» در فرم، آستانه<sup class="nref"><a id="ref-158" href="#term-158" role="doc-noteref" title="Threshold" aria-label="پاورقی ۱۵۸، آستانه">۱۵۸</a></sup>ٔ سنجش زمان پاسخ<sup class="nref"><a id="ref-159" href="#term-159" role="doc-noteref" title="Response Time" aria-label="پاورقی ۱۵۹، زمان پاسخ">۱۵۹</a></sup> است و تنظیم <code>BatchTimeout</code> کانال را تغییر نمی‌دهد.</p>
 <p>در این راهنما، گرهٔ همتا<sup class="nref"><a id="ref-160" href="#term-160" role="doc-noteref" title="Peer" aria-label="پاورقی ۱۶۰، گرهٔ همتا">۱۶۰</a></sup> قرارداد هوشمند<sup class="nref"><a id="ref-161" href="#term-161" role="doc-noteref" title="Smart Contract" aria-label="پاورقی ۱۶۱، قرارداد هوشمند">۱۶۱</a></sup> را اجرا و دفترکل را نگهداری می‌کند. گرهٔ ترتیب‌دهنده<sup class="nref"><a id="ref-162" href="#term-162" role="doc-noteref" title="Orderer" aria-label="پاورقی ۱۶۲، گرهٔ ترتیب‌دهنده">۱۶۲</a></sup> در تعیین ترتیب تراکنش‌ها و تشکیل بلوک‌ها شرکت دارد. در این شبکه، گره‌های<sup class="nref"><a id="ref-163" href="#term-163" role="doc-noteref" title="Node" aria-label="پاورقی ۱۶۳، گره">۱۶۳</a></sup> ترتیب‌دهنده با الگوریتم اجماع<sup class="nref"><a id="ref-164" href="#term-164" role="doc-noteref" title="Consensus" aria-label="پاورقی ۱۶۴، اجماع">۱۶۴</a></sup> Raft ترتیب مشترک تراکنش‌ها را تعیین می‌کنند.</p>
 <h4 id="tape-example">نمونهٔ واقعی Tape با ۱۰۰۰ درخواست</h4>
@@ -550,13 +604,13 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 <div class="eqbox" id="eq-4"><div class="eqhead"><span>۰۴</span><strong>گذر‌دهی گزارش‌شده در نمونهٔ واقعی Tape</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><mtext>TPS</mtext><mo>=</mo></mrow><mfrac><mrow><msub><mi>N</mi><mtext>report</mtext></msub></mrow><mrow><msub><mi>T</mi><mtext>report</mtext></msub></mrow></mfrac></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mfrac><mrow><mn>1000</mn></mrow><mrow><mn>13.23284</mn></mrow></mfrac><mrow><mo>≈</mo><mn>75.57</mn></mrow></math></div><p>صورت کسر شمار گزارش‌شدهٔ ابزار و مخرج<sup class="nref"><a id="ref-165" href="#term-165" role="doc-noteref" title="Denominator" aria-label="پاورقی ۱۶۵، مخرج">۱۶۵</a></sup> مدت گزارش بر حسب ثانیه است. برای شمارش ثبت‌های معتبر، نتیجهٔ اعتبارسنجی هر تراکنش را جداگانه بررسی کن.</p></div>
 <div class="eqbox" id="eq-5"><div class="eqhead"><span>۰۵</span><strong>متوسط تعداد تراکنش در هر بلوک</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><msub><mi>B</mi><mtext>avg</mtext></msub><mo>=</mo></mrow><mfrac><mrow><msub><mi>N</mi><mtext>tx</mtext></msub></mrow><mrow><msub><mi>N</mi><mtext>blocks</mtext></msub></mrow></mfrac></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mfrac><mrow><mn>1000</mn></mrow><mrow><mn>6</mn></mrow></mfrac><mrow><mo>≈</mo><mn>166.67</mn></mrow></math></div><p>در این مثال ۱۰۰۰ تراکنش در ۶ بلوک یکتا دیده شده‌اند. این میانگین تعداد تراکنش است. برای تعیین حجم بلوک به بایت، به اندازهٔ واقعی بلوک نیاز داریم.</p></div>
 
-<table><thead><tr><th>شاخص</th><th>مقدار گزارش‌شده</th><th>تفسیر</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>شاخص</th><th>مقدار گزارش‌شده</th><th>تفسیر</th></tr></thead><tbody>
 <tr><td>شمار خلاصهٔ Tape</td><td>۱۰۰۰</td><td>برای تعیین تعداد ثبت معتبر باید وضعیت اعتبارسنجی تراکنش‌ها را هم بررسی کرد.</td></tr>
 <tr><td>مدت گزارش ابزار<sup class="nref"><a id="ref-166" href="#term-166" role="doc-noteref" title="Tool-Reported Duration" aria-label="پاورقی ۱۶۶، مدت گزارش ابزار">۱۶۶</a></sup></td><td>۱۳٫۲۳ ثانیه</td><td>طول بازهٔ گزارش<sup class="nref"><a id="ref-167" href="#term-167" role="doc-noteref" title="Reporting Interval" aria-label="پاورقی ۱۶۷، بازهٔ گزارش">۱۶۷</a></sup> Tape است. این عدد تأخیر یک گزارش نیست.</td></tr>
 <tr><td>گذردهی گزارش‌شده<sup class="nref"><a id="ref-168" href="#term-168" role="doc-noteref" title="Reported Throughput" aria-label="پاورقی ۱۶۸، گذردهی گزارش‌شده">۱۶۸</a></sup></td><td dir="ltr">75.57 TPS</td><td>تقسیم ۱۰۰۰ بر زمان دقیق ابزار، حدود ۷۵٫۵۷ می‌شود. ظرفیت ارسال اولیه<sup class="nref"><a id="ref-169" href="#term-169" role="doc-noteref" title="Burst Capacity" aria-label="پاورقی ۱۶۹، ظرفیت ارسال اولیه">۱۶۹</a></sup> می‌تواند باعث اختلاف با نرخ هدف شود.</td></tr>
 <tr><td>تعداد بلوک مشاهده‌شده</td><td>۶</td><td>هر شمارهٔ بلوک در این نمونه یک بار شمرده شده است.</td></tr>
 <tr><td>میانگین تراکنش در بلوک</td><td>۱۶۶٫۶۷</td><td>مجموع تعداد تراکنش‌های دیده‌شده در بلوک‌های یکتا تقسیم بر تعداد آن بلوک‌ها. در این نمونه <code>1000 ÷ 6 ≈ 166.67</code> است.</td></tr>
-</tbody></table>
+</tbody></table></div>
 
 <figure class="lesson" id="visual-9">
 <div class="lesson-top"><strong>نرخ درخواستی و نرخ گزارش‌شدهٔ Tape</strong><span>اجرای واقعی</span></div>
@@ -572,13 +626,13 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 <p>فرض کن هر گزارش با یک فراخوانی ارسال شود. اگر <code>U</code> تعداد کاربران، <code>f</code> تعداد گزارش هر کاربر در ثانیه و <code>S</code> اندازهٔ هر گزارش به بایت باشد، بار موردنیاز <code>TPS = U × f</code> و نرخ دادهٔ کاربردی<sup class="nref"><a id="ref-174" href="#term-174" role="doc-noteref" title="Application Data Rate" aria-label="پاورقی ۱۷۴، نرخ دادهٔ کاربردی">۱۷۴</a></sup> <code>R = U × f × S × 8</code> بیت بر ثانیه است.</p>
 <div class="eqbox" id="eq-6"><div class="eqhead"><span>۰۶</span><strong>نرخ دادهٔ گزارش‌های سلولی به بیت در ثانیه</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><mi>R</mi><mo>=</mo><mn>8</mn><mo>×</mo><mi>U</mi><mo>×</mo><mi>f</mi><mo>×</mo><mi>S</mi></mrow></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><mn>8</mn><mo>×</mo><mn>10</mn><mo>×</mo><mn>1</mn><mo>×</mo><mn>256</mn><mo>=</mo><mn>20480</mn></mrow></math></div><p>۱۰ کاربر، هر کدام یک گزارش ۲۵۶ بایتی در ثانیه، در مجموع ۱۰ درخواست و ۲۰٬۴۸۰ بیت داده در ثانیه تولید می‌کنند. این مقدار معادل ۲۰٫۴۸ کیلوبیت در ثانیه است.</p></div>
 
-<table><thead><tr><th>تعداد کاربر<sup class="nref"><a id="ref-175" href="#term-175" role="doc-noteref" title="User Count" aria-label="پاورقی ۱۷۵، تعداد کاربر">۱۷۵</a></sup></th><th>گزارش هر کاربر در ثانیه</th><th>بار هدف<sup class="nref"><a id="ref-176" href="#term-176" role="doc-noteref" title="Target Load" aria-label="پاورقی ۱۷۶، بار هدف">۱۷۶</a></sup> (TPS)</th><th>نرخ برای ۲۵۶ بایت (Mbit/s)</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>تعداد کاربر<sup class="nref"><a id="ref-175" href="#term-175" role="doc-noteref" title="User Count" aria-label="پاورقی ۱۷۵، تعداد کاربر">۱۷۵</a></sup></th><th>گزارش هر کاربر در ثانیه</th><th>بار هدف<sup class="nref"><a id="ref-176" href="#term-176" role="doc-noteref" title="Target Load" aria-label="پاورقی ۱۷۶، بار هدف">۱۷۶</a></sup> (TPS)</th><th>نرخ برای ۲۵۶ بایت (Mbit/s)</th></tr></thead><tbody>
 <tr><td>۱۰</td><td>۱</td><td>۱۰</td><td>۰٫۰۲۰۴۸</td></tr>
 <tr><td>۵۰</td><td>۱</td><td>۵۰</td><td>۰٫۱۰۲۴</td></tr>
 <tr><td>۱۰۰</td><td>۱</td><td>۱۰۰</td><td>۰٫۲۰۴۸</td></tr>
 <tr><td>۵۰۰</td><td>۱</td><td>۵۰۰</td><td>۱٫۰۲۴</td></tr>
 <tr><td>۱۰۰۰</td><td>۱</td><td>۱۰۰۰</td><td>۲٫۰۴۸</td></tr>
-</tbody></table>
+</tbody></table></div>
 
 <figure class="lesson" id="visual-10">
 <div class="lesson-top"><strong>نرخ دادهٔ موردنیاز کاربران</strong><span>مدل نظری</span></div>
@@ -665,7 +719,7 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 <p>با نرخ هدف ۱۰ و ظرفیت اولیهٔ ۱۰، برای ۹۰ مجوز بعدی حدود ۹ ثانیه زمان لازم است. با ظرفیت اولیهٔ ۱۰۰، هر ۱۰۰ مجوز از ابتدا موجودند. این به معنی پایان فوری آزمایش نیست. تأیید، ساخت بلوک و مشاهدهٔ آن همچنان زمان می‌برند.</p>
 <p>در «مقایسهٔ Caliper و Tape»، پروژه برای Tape به‌طور پیش‌فرض ۸ اتصال و ۱۰ کلاینت در هر اتصال تنظیم می‌کند و گزینهٔ Burst را صریح نمی‌فرستد. در کد مرجع بررسی‌شدهٔ Tape پیش‌فرض آن ۱۰۰۰ است. نسخهٔ نصب‌شده روی سرور را با <code>~/go/bin/tape --help</code> بررسی کن. سه آزمون اختصاصی جدید سایت تنظیم‌های متفاوت دارند که در بخش‌های ۲.۸ تا ۲.۱۰ آمده‌اند.</p>
 <h4>چرا حتی روی یک قرارداد نتایج متفاوت می‌شوند؟</h4>
-<table><thead><tr><th>عامل در این پروژه</th><th>Caliper</th><th>Tape</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>عامل در این پروژه</th><th>Caliper</th><th>Tape</th></tr></thead><tbody>
 <tr><td>تنظیم سرعت</td><td>زمان‌بندی<sup class="nref"><a id="ref-198" href="#term-198" role="doc-noteref" title="Scheduling" aria-label="پاورقی ۱۹۸، زمان‌بندی">۱۹۸</a></sup> نرخ ثابت میان workerها</td><td>نرخ تأمین مجوز و ظرفیت اولیه</td></tr>
 <tr><td>آرگومان ثبت سیگنال</td><td>شناسهٔ ساخته‌شده برای هر فراخوانی</td><td>آرگومان ثابت در همان نمونه</td></tr>
 <tr><td>هم‌زمانی مولد بار</td><td>تعداد worker</td><td>اتصال، کلاینت هر اتصال و مراحل داخلی ابزار</td></tr>
@@ -673,10 +727,10 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 <tr><td>تأخیر</td><td>گزارش ابزار و زمان هر درخواست در صورت وجود داده</td><td>در خروجی<sup class="nref"><a id="ref-199" href="#term-199" role="doc-noteref" title="Output" aria-label="پاورقی ۱۹۹، خروجی">۱۹۹</a></sup> معمول این پروژه، زمان بلوک و مدت کل در دسترس است</td></tr>
 <tr><td>نرخ داده</td><td>بایت‌های ثبت‌شده در ردگیری<sup class="nref"><a id="ref-200" href="#term-200" role="doc-noteref" title="Tracing" aria-label="پاورقی ۲۰۰، ردگیری">۲۰۰</a></sup> درخواست‌ها</td><td>تخمین از اندازهٔ پیکربندی‌شده و TPS ابزار</td></tr>
 <tr><td>کاربرد در پایان‌نامه</td><td>تأخیر، مهلت، اثر اندازهٔ پیام و نرخ خواندن</td><td>اثر Burst، اتصال‌ها و چگونگی تشکیل بلوک‌ها</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>اگر تابع ابتدا مقدار یک کلید را بخواند و سپس آن را تغییر دهد، دو درخواست هم‌زمان ممکن است هر دو نسخهٔ قدیمی را بخوانند. پس از ثبت تغییر اول، تراکنش دوم ممکن است به دلیل تعارض نسخه<sup class="nref"><a id="ref-201" href="#term-201" role="doc-noteref" title="Version Conflict" aria-label="پاورقی ۲۰۱، تعارض نسخه">۲۰۱</a></sup> (MVCC) نامعتبر شود. تکرار شناسهٔ یکسان به‌تنهایی اثبات تعارض<sup class="nref"><a id="ref-202" href="#term-202" role="doc-noteref" title="Conflict" aria-label="پاورقی ۲۰۲، تعارض">۲۰۲</a></sup> نیست. باید کلیدهای خوانده‌شده و کد اعتبارسنجی را بررسی کرد. حتی با شناسه‌های متفاوت هم یک آنتن مشترک می‌تواند محل رقابت باشد.</p>
 <h4 id="tool-output">در فایل‌های خروجی کدام عدد را بخوانم؟</h4>
-<table><thead><tr><th>پرسش</th><th>ستون یا فایل</th><th>تفسیر</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>پرسش</th><th>ستون یا فایل</th><th>تفسیر</th></tr></thead><tbody>
 <tr><td>چه نرخی خواستم؟</td><td><code>target_tps</code></td><td>تنظیم اولیهٔ هر هدف. برای تشخیص بار واقعی به زمان ارسال‌ها نیاز داری.</td></tr>
 <tr><td>عملاً چه نرخی فرستادم؟</td><td><code>measured_send_tps</code> و <code>trace_send_tps</code></td><td>اولی نرخ گزارش‌شدهٔ ابزار، دومی نرخ محاسبه‌شده از شروع فراخوانی‌های کلاینت است. نبود مقدار را با نرخ هدف پر نکن.</td></tr>
 <tr><td>چند عملیات در ثانیه تمام شد؟</td><td><code>throughput_tps</code>، <code>response_tps</code>، <code>client_valid_tps</code></td><td>به‌ترتیب گذردهی نوشتن ابزار، نرخ پاسخ خواندن و نرخ موفق نوشتن از اولین ارسال تا آخرین پاسخ کلاینت. برای مورد آخر باید ردگیری و شمار نتایج سازگار باشند.</td></tr>
@@ -684,7 +738,7 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 <tr><td>آیا داده در مهلت رسید؟</td><td><code>within_deadline</code></td><td>شمار پاسخ‌های موفق در مهلت. برای سهم به‌موقع از کل، این تعداد را بر شمار درخواست برنامه‌ریزی‌شده تقسیم کن.</td></tr>
 <tr><td>چقدر داده جابه‌جا شد؟</td><td><code>committed_args_bps</code> و <code>tape_configured_bps</code></td><td>در اولی مجموع بایت آرگومان‌های موفق × ۸ بر زمان پنجرهٔ کلاینت تقسیم می‌شود. دومی بایت پیکربندی‌شده × ۸ × TPS گزارش‌شدهٔ Tape است. این اعداد نرخ کل ترافیک لینک رادیویی را تعیین نمی‌کنند.</td></tr>
 <tr><td>چه زمانی بلوک دیده شد؟</td><td><code>peer_gap_mean_ms</code> و <code>peer_gap_count</code></td><td>میانگین فاصلهٔ مشاهدهٔ شماره‌بلوک‌های متوالی در Peer و تعداد فاصله‌های قابل محاسبه. از روی آن‌ها نمی‌توان P95 تأخیر هر درخواست را محاسبه کرد.</td></tr>
-</tbody></table>
+</tbody></table></div>
 <div class="steps"><strong>نمونه‌ای از خروجی واقعی شما</strong>
 <p>در <a href="#tape-example">اجرای تاریخی ثبت سیگنال با Tape</a>، ابزار برای هدف ۲۰، تعداد ۱۰۰۰ و مدت ۱۳٫۲۳ ثانیه، حدود ۷۵٫۵۷ TPS گزارش کرد. در <a href="#visual-11">اجرای Caliper برای تخصیص آنتن</a>، در هدف ۲۰، نرخ ارسال ۱۱٫۷۹ و گذردهی ابزار حدود ۹٫۲ بود و یک درخواست رد شد. قراردادها، تعداد درخواست‌ها و شرایط استقرار متفاوت بوده‌اند. از نسبت این دو عدد نمی‌توان گفت یکی از ابزارها یا خود شبکه چند برابر سریع‌تر است.</p>
 <p>در فایل‌های اولیهٔ Tape ممکن است ستون رد با صفر پر شده باشد. برای ادعای موفقیت صددرصدی، خلاصهٔ ابزار کافی نیست. اگر نتیجهٔ درخواست جداگانه موجود نیست، در جدول مقاله «گزارش نشده» بنویس.</p></div>
@@ -723,10 +777,10 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 <div class="eqbox" id="eq-26"><div class="eqhead"><span>۲۶</span><strong>زمان ارسال محمولهٔ رادیویی<sup class="nref"><a id="ref-259" href="#term-259" role="doc-noteref" title="Radio Payload" aria-label="پاورقی ۲۵۹، محمولهٔ رادیویی">۲۵۹</a></sup> به ثانیه</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><mi>t</mi><mo>=</mo></mrow><mfrac><mrow><mi>D</mi></mrow><mrow><mi>C</mi></mrow></mfrac></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mfrac><mrow><mn>3808</mn></mrow><mrow><mn>100000</mn></mrow></mfrac><mrow><mo>=</mo><mn>0.03808</mn></mrow></math></div><p>D اندازهٔ محموله به بیت است. برای ۳۸۰۸ بیت و ظرفیت ۱۰۰ هزار بیت در ثانیه، زمان ارسال ۳۸٫۰۸ میلی‌ثانیه می‌شود. مقدار پیش‌فرض ۳۸۰۸ بیت برابر ۴۷۶ بایت است. تغییر بایت اسمی در فرم پژوهش لزوماً این پارامتر قرارداد را تغییر نمی‌دهد.</p></div>
 <div class="eqbox" id="eq-27"><div class="eqhead"><span>۲۷</span><strong>انرژی یک ارسال<sup class="nref"><a id="ref-260" href="#term-260" role="doc-noteref" title="Transmission Energy" aria-label="پاورقی ۲۶۰، انرژی یک ارسال">۲۶۰</a></sup> به ژول</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><msub><mi>E</mi><mtext>tx</mtext></msub><mo>=</mo><msub><mi>P</mi><mtext>UE</mtext></msub><mo>×</mo><mi>t</mi></mrow></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><mn>0.1995</mn><mo>×</mo><mn>0.03808</mn><mo>≈</mo><mn>0.0076</mn></mrow></math></div><p>توان فرستندهٔ کاربر<sup class="nref"><a id="ref-261" href="#term-261" role="doc-noteref" title="UE Transmit Power" aria-label="پاورقی ۲۶۱، توان فرستندهٔ کاربر">۲۶۱</a></sup>، ۲۳ dBm، حدود ۰٫۱۹۹۵ وات است. حاصل تقریباً ۷٫۶ میلی‌ژول<sup class="nref"><a id="ref-262" href="#term-262" role="doc-noteref" title="Millijoule (mJ)" aria-label="پاورقی ۲۶۲، میلی‌ژول">۲۶۲</a></sup> یا ۷۶۰۰ میکروژول<sup class="nref"><a id="ref-263" href="#term-263" role="doc-noteref" title="Microjoule (µJ)" aria-label="پاورقی ۲۶۳، میکروژول">۲۶۳</a></sup> می‌شود. برای این محاسبه توان گوشی<sup class="nref"><a id="ref-264" href="#term-264" role="doc-noteref" title="UE Transmit Power" aria-label="پاورقی ۲۶۴، توان گوشی">۲۶۴</a></sup> را به وات تبدیل کن. توان ۴۶ dBm آنتن در محاسبهٔ قدرت دریافتی به کار رفت.</p></div>
 <figure class="lesson" id="visual-34"><div class="lesson-top"><strong>اثر سهم پهنای باند بر زمان و انرژی</strong><span>مثال آموزشی</span></div><label class="zoom"><input type="checkbox"> بزرگ‌نمایی شکل</label><div class="canvas" tabindex="0" role="region" aria-label="اثر سهم پهنای باند بر زمان و انرژی"><svg viewBox="0 0 660 205" role="img" aria-label="اثر سهم پهنای باند بر زمان و انرژی" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma,sans-serif" font-size="19" fill="#163744" text-anchor="middle"><text x="330" y="29" fill="#173747" direction="rtl">زمان ارسال یک پیام ۳۸۰۸ بیتی</text><text x="82" y="72" fill="#173747" direction="ltr">100 kHz</text><rect x="153" y="54" width="248" height="23" rx="6" fill="#08746e"/><text x="520" y="72" fill="#173747" direction="ltr">38.08 ms · 7.60 mJ</text><text x="82" y="123" fill="#173747" direction="ltr">200 kHz</text><rect x="153" y="105" width="124" height="23" rx="6" fill="#08746e"/><text x="520" y="123" fill="#173747" direction="ltr">19.04 ms · 3.80 mJ</text><text x="82" y="174" fill="#173747" direction="ltr">400 kHz</text><rect x="153" y="156" width="62" height="23" rx="6" fill="#08746e"/><text x="520" y="174" fill="#173747" direction="ltr">9.52 ms · 1.90 mJ</text></svg></div><figcaption>در این تمرین، SINR صفر دسی‌بل و توان کاربر ۲۳ dBm ثابت‌اند. فقط سهم کاربر در همان سلول عوض می‌شود. دو برابر شدن سهم در این شرایط زمان و انرژی ارسال را نصف می‌کند. نرخ تراکنش‌های Fabric را باید جدا اندازه گرفت.</figcaption></figure><p>کد ظرفیت را از توان دریافتی آنتن‌ها برآورد می‌کند و همان ظرفیت را برای زمان ارسال با توان کاربر به کار می‌برد. بنابراین این محاسبه یک تقریب برای هزینهٔ ارسال است. مدل مستقلی برای تمام جزئیات مسیر برگشت، حرکت سریع، بازفرست بسته‌ها<sup class="nref"><a id="ref-265" href="#term-265" role="doc-noteref" title="Packet Retransmission" aria-label="پاورقی ۲۶۵، بازفرست بسته‌ها">۲۶۵</a></sup>، مصرف مدار گوشی یا زمان‌بندی واقعی ایستگاه پایه<sup class="nref"><a id="ref-266" href="#term-266" role="doc-noteref" title="Base Station" aria-label="پاورقی ۲۶۶، ایستگاه پایه">۲۶۶</a></sup> در این رابطه وجود ندارد.</p>
-<table><thead><tr><th>کدام انرژی؟</th><th>از کجا بخوانم؟</th><th>چگونه گزارش کنم؟</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>کدام انرژی؟</th><th>از کجا بخوانم؟</th><th>چگونه گزارش کنم؟</th></tr></thead><tbody>
 <tr><td>یک ارسال مدل‌شده</td><td><code>energyMicroJ</code> و <code>txTimeMicroS</code></td><td>میکروژول و میکروثانیه<sup class="nref"><a id="ref-267" href="#term-267" role="doc-noteref" title="Microsecond (µs)" aria-label="پاورقی ۲۶۷، میکروثانیه">۲۶۷</a></sup> را برای تبدیل به ژول و ثانیه بر یک میلیون تقسیم کن. مقدار منفی یک برای نرخ نامعتبر را مصرف واقعی حساب نکن.</td></tr>
 <tr><td>باتری<sup class="nref"><a id="ref-268" href="#term-268" role="doc-noteref" title="Battery" aria-label="پاورقی ۲۶۸، باتری">۲۶۸</a></sup> هر شناسه</td><td><code>EnergyOf</code> و <code>trackEnergy</code></td><td>با فعال بودن حسابداری<sup class="nref"><a id="ref-269" href="#term-269" role="doc-noteref" title="Accounting" aria-label="پاورقی ۲۶۹، حسابداری">۲۶۹</a></sup>، انرژی هر ارسال پذیرفته‌شده پس از ثبت معتبر از بودجه کم می‌شود. کمبود انرژی می‌تواند پذیرش را متوقف کند. مقدار اولیه<sup class="nref"><a id="ref-270" href="#term-270" role="doc-noteref" title="Initial Value" aria-label="پاورقی ۲۷۰، مقدار اولیه">۲۷۰</a></sup>ٔ پیش‌فرض ۵ ژول است. با شناسهٔ تازه، باتری دیگری را بررسی می‌کنی.</td></tr>
-<tr><td>سرور اجرای آزمون</td><td><a href="#eq-15">شمارندهٔ انرژی</a> یا <a href="#eq-16">توان فرضی در مدت آزمون</a></td><td>محدودهٔ حسگر<sup class="nref"><a id="ref-271" href="#term-271" role="doc-noteref" title="Sensor" aria-label="پاورقی ۲۷۱، حسگر">۲۷۱</a></sup>، زمان و روش محاسبه را بنویس. توان فرضی را به‌عنوان اندازه‌گیری سخت‌افزاری گزارش نکن. جمع این مقدار با انرژی مدل‌شده<sup class="nref"><a id="ref-272" href="#term-272" role="doc-noteref" title="Modeled Energy" aria-label="پاورقی ۲۷۲، انرژی مدل‌شده">۲۷۲</a></sup>ٔ گوشی نیاز به تعریف صریح مرز سیستم دارد.</td></tr></tbody></table>
+<tr><td>سرور اجرای آزمون</td><td><a href="#eq-15">شمارندهٔ انرژی</a> یا <a href="#eq-16">توان فرضی در مدت آزمون</a></td><td>محدودهٔ حسگر<sup class="nref"><a id="ref-271" href="#term-271" role="doc-noteref" title="Sensor" aria-label="پاورقی ۲۷۱، حسگر">۲۷۱</a></sup>، زمان و روش محاسبه را بنویس. توان فرضی را به‌عنوان اندازه‌گیری سخت‌افزاری گزارش نکن. جمع این مقدار با انرژی مدل‌شده<sup class="nref"><a id="ref-272" href="#term-272" role="doc-noteref" title="Modeled Energy" aria-label="پاورقی ۲۷۲، انرژی مدل‌شده">۲۷۲</a></sup>ٔ گوشی نیاز به تعریف صریح مرز سیستم دارد.</td></tr></tbody></table></div>
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-254" role="doc-footnote"><a href="#ref-254" aria-label="بازگشت به کیفیت سیگنال">۲۵۴ ↩</a> <span>کیفیت سیگنال</span> <bdi dir="ltr" lang="en">Signal Quality</bdi></li><li id="term-255" role="doc-footnote"><a href="#ref-255" aria-label="بازگشت به ظرفیت نظری لینک">۲۵۵ ↩</a> <span>ظرفیت نظری لینک</span> <bdi dir="ltr" lang="en">Theoretical Link Capacity</bdi></li><li id="term-256" role="doc-footnote"><a href="#ref-256" aria-label="بازگشت به کیلوهرتز">۲۵۶ ↩</a> <span>کیلوهرتز</span> <bdi dir="ltr" lang="en">Kilohertz (kHz)</bdi></li><li id="term-257" role="doc-footnote"><a href="#ref-257" aria-label="بازگشت به ظرفیت شانون">۲۵۷ ↩</a> <span>ظرفیت شانون</span> <bdi dir="ltr" lang="en">Shannon Capacity</bdi></li><li id="term-258" role="doc-footnote"><a href="#ref-258" aria-label="بازگشت به پهنای باند مؤثر">۲۵۸ ↩</a> <span>پهنای باند مؤثر</span> <bdi dir="ltr" lang="en">Effective Bandwidth</bdi></li><li id="term-259" role="doc-footnote"><a href="#ref-259" aria-label="بازگشت به محمولهٔ رادیویی">۲۵۹ ↩</a> <span>محمولهٔ رادیویی</span> <bdi dir="ltr" lang="en">Radio Payload</bdi></li><li id="term-260" role="doc-footnote"><a href="#ref-260" aria-label="بازگشت به انرژی یک ارسال">۲۶۰ ↩</a> <span>انرژی یک ارسال</span> <bdi dir="ltr" lang="en">Transmission Energy</bdi></li><li id="term-261" role="doc-footnote"><a href="#ref-261" aria-label="بازگشت به توان فرستندهٔ کاربر">۲۶۱ ↩</a> <span>توان فرستندهٔ کاربر</span> <bdi dir="ltr" lang="en">UE Transmit Power</bdi></li><li id="term-262" role="doc-footnote"><a href="#ref-262" aria-label="بازگشت به میلی‌ژول">۲۶۲ ↩</a> <span>میلی‌ژول</span> <bdi dir="ltr" lang="en">Millijoule (mJ)</bdi></li><li id="term-263" role="doc-footnote"><a href="#ref-263" aria-label="بازگشت به میکروژول">۲۶۳ ↩</a> <span>میکروژول</span> <bdi dir="ltr" lang="en">Microjoule (µJ)</bdi></li><li id="term-264" role="doc-footnote"><a href="#ref-264" aria-label="بازگشت به توان گوشی">۲۶۴ ↩</a> <span>توان گوشی</span> <bdi dir="ltr" lang="en">UE Transmit Power</bdi></li><li id="term-265" role="doc-footnote"><a href="#ref-265" aria-label="بازگشت به بازفرست بسته‌ها">۲۶۵ ↩</a> <span>بازفرست بسته‌ها</span> <bdi dir="ltr" lang="en">Packet Retransmission</bdi></li><li id="term-266" role="doc-footnote"><a href="#ref-266" aria-label="بازگشت به ایستگاه پایه">۲۶۶ ↩</a> <span>ایستگاه پایه</span> <bdi dir="ltr" lang="en">Base Station</bdi></li><li id="term-267" role="doc-footnote"><a href="#ref-267" aria-label="بازگشت به میکروثانیه">۲۶۷ ↩</a> <span>میکروثانیه</span> <bdi dir="ltr" lang="en">Microsecond (µs)</bdi></li><li id="term-268" role="doc-footnote"><a href="#ref-268" aria-label="بازگشت به باتری">۲۶۸ ↩</a> <span>باتری</span> <bdi dir="ltr" lang="en">Battery</bdi></li><li id="term-269" role="doc-footnote"><a href="#ref-269" aria-label="بازگشت به حسابداری">۲۶۹ ↩</a> <span>حسابداری</span> <bdi dir="ltr" lang="en">Accounting</bdi></li><li id="term-270" role="doc-footnote"><a href="#ref-270" aria-label="بازگشت به مقدار اولیه">۲۷۰ ↩</a> <span>مقدار اولیه</span> <bdi dir="ltr" lang="en">Initial Value</bdi></li><li id="term-271" role="doc-footnote"><a href="#ref-271" aria-label="بازگشت به حسگر">۲۷۱ ↩</a> <span>حسگر</span> <bdi dir="ltr" lang="en">Sensor</bdi></li><li id="term-272" role="doc-footnote"><a href="#ref-272" aria-label="بازگشت به انرژی مدل‌شده">۲۷۲ ↩</a> <span>انرژی مدل‌شده</span> <bdi dir="ltr" lang="en">Modeled Energy</bdi></li></ul></aside>
 <h4 id="rf-study">۱.۶.۴ کدام داده را برای پایان‌نامه بردارم؟</h4>
 <p>اسکریپت اولیه با بذر ۴۲، هشت آنتن و مربع ۱۰ کیلومتری تنظیم شده است. مقدارهای این بخش پیش‌فرض کد هستند. برای هر کانال و قرارداد، تنظیمات همان اجرای آزمایش را ثبت کن. در فرایند انتخاب سلول<sup class="nref"><a id="ref-273" href="#term-273" role="doc-noteref" title="Cell Selection" aria-label="پاورقی ۲۷۳، انتخاب سلول">۲۷۳</a></sup>، وضعیت منابع هم می‌تواند بر کنترل پذیرش<sup class="nref"><a id="ref-274" href="#term-274" role="doc-noteref" title="Admission Control" aria-label="پاورقی ۲۷۴، کنترل پذیرش">۲۷۴</a></sup> و توزیع بار<sup class="nref"><a id="ref-275" href="#term-275" role="doc-noteref" title="Load Balancing" aria-label="پاورقی ۲۷۵، توزیع بار">۲۷۵</a></sup> اثر بگذارد. در شروع معمول، کنترل ظرفیت<sup class="nref"><a id="ref-276" href="#term-276" role="doc-noteref" title="Capacity Control" aria-label="پاورقی ۲۷۶، کنترل ظرفیت">۲۷۶</a></sup> با سقف صفر غیرفعال است و حسابداری طیف<sup class="nref"><a id="ref-277" href="#term-277" role="doc-noteref" title="Spectrum Accounting" aria-label="پاورقی ۲۷۷، حسابداری طیف">۲۷۷</a></sup> و باتری نیز خاموش‌اند. داشتن مقدار <code>energyMicroJ</code> در رکورد به‌تنهایی فعال بودن حسابداری باتری<sup class="nref"><a id="ref-278" href="#term-278" role="doc-noteref" title="Battery Accounting" aria-label="پاورقی ۲۷۸، حسابداری باتری">۲۷۸</a></sup> را اثبات نمی‌کند.</p>
@@ -737,17 +791,17 @@ Tape</a></td><td>سطوح بار و واحد</td><td>یک نمونهٔ Tape بر
 <li><strong>رکورد معتبر را بازیابی کن<sup class="nref"><a id="ref-282" href="#term-282" role="doc-noteref" title="Retrieve" aria-label="پاورقی ۲۸۲، بازیابی کن">۲۸۲</a></sup>.</strong> پس از ثبت موفق روی همین قرارداد، <code dir="ltr">QueryAsset("ue-01")</code> آخرین وضعیت آن شناسه را می‌خواند. اگر چند بار همان شناسه را می‌نویسی، خروجی هر گام را به همراه زمان و شناسهٔ تراکنش جدا ذخیره کن. یک خواندن در پایان مسیر همهٔ نقاط را برنمی‌گرداند.</li>
 </ol>
 <div class="steps"><strong>تمرین خواندن گزارش یک سلول</strong><p>فرض کن <code>distanceM=500</code>، <code>rssiMilliDbm=-70000</code> و <code>sinrMilliDb=-6313</code> باشند. روی پاسخ زیر بزن و بررسی کن آیا برای این سلول می‌توان از روی RSSI به‌تنهایی پذیرش را پیش‌بینی کرد.</p><details><summary>مشاهدهٔ پاسخ و دلیل تصمیم</summary><p>فاصله ۵۰۰ متر، توان دریافتی منفی ۷۰ dBm و کیفیت منفی ۶٫۳۱۳ dB است. با آستانهٔ منفی ۶، این سلول رد می‌شود. در حالت بررسی چند نامزد، برای نتیجهٔ نهایی باید بقیهٔ نامزدها و محدودیت منابع<sup class="nref"><a id="ref-283" href="#term-283" role="doc-noteref" title="Resource Constraint" aria-label="پاورقی ۲۸۳، محدودیت منابع">۲۸۳</a></sup> را نیز ببینی.</p></details></div>
-<table><thead><tr><th>پرسش پژوهش</th><th>محور افقی و عمودی</th><th>چه چیزی را ثابت نگه دارم؟</th></tr></thead><tbody>
+<div class="table-shell" tabindex="0"><table><thead><tr><th>پرسش پژوهش</th><th>محور افقی و عمودی</th><th>چه چیزی را ثابت نگه دارم؟</th></tr></thead><tbody>
 <tr><td>افت مسیر چقدر است؟</td><td>فاصلهٔ متری از یک آنتن و RSSI بر حسب dBm</td><td>همان آنتن را در رتبه‌بندی دنبال کن، حتی وقتی سلول خدمت‌دهنده<sup class="nref"><a id="ref-284" href="#term-284" role="doc-noteref" title="Serving Cell" aria-label="پاورقی ۲۸۴، سلول خدمت‌دهنده">۲۸۴</a></sup> عوض می‌شود. بذر، شناسه و توان ثابت<sup class="nref"><a id="ref-285" href="#term-285" role="doc-noteref" title="Constant Power" aria-label="پاورقی ۲۸۵، توان ثابت">۲۸۵</a></sup> باشند.</td></tr>
 <tr><td>رد رادیویی<sup class="nref"><a id="ref-286" href="#term-286" role="doc-noteref" title="Radio Rejection" aria-label="پاورقی ۲۸۶، رد رادیویی">۲۸۶</a></sup> کجا رخ می‌دهد؟</td><td>بازه‌های SINR و درصد رد<sup class="nref"><a id="ref-287" href="#term-287" role="doc-noteref" title="Rejection Percentage" aria-label="پاورقی ۲۸۷، درصد رد">۲۸۷</a></sup> پوشش از کل تلاش‌های هر بازه</td><td>آستانه و سیاست اتصال<sup class="nref"><a id="ref-288" href="#term-288" role="doc-noteref" title="Association Policy" aria-label="پاورقی ۲۸۸، سیاست اتصال">۲۸۸</a></sup> ثابت باشند. دادهٔ تلاش‌های ردشده را از گزارش پیش از پذیرش و خطاها بگیر. دادهٔ موفق‌ها به‌تنهایی کافی نیست.</td></tr>
 <tr><td>کیفیت چه اثری بر هزینه دارد؟</td><td>SINR و انرژی هر ارسال به میکروژول</td><td>توان کاربر، تعداد بیت و سهم باند<sup class="nref"><a id="ref-289" href="#term-289" role="doc-noteref" title="Bandwidth Share" aria-label="پاورقی ۲۸۹، سهم باند">۲۸۹</a></sup> را ثابت بگیر. ظرفیت و زمان را هم نگه دار.</td></tr>
 <tr><td>اثر بار روی ثبت چیست؟</td><td>TPS هدف و دو نمودار جدا برای TPS معتبر و تأخیر صدک ۹۵</td><td>مسیر، شناسه‌ها، وضعیت منابع و الگوی درخواست<sup class="nref"><a id="ref-290" href="#term-290" role="doc-noteref" title="Request Pattern" aria-label="پاورقی ۲۹۰، الگوی درخواست">۲۹۰</a></sup> یکسان باشند. تعداد رد پوشش، خطای ابزار و تراکنش نامعتبر را جدا درج کن.</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>این جدول طرح تحلیل است. فایل CSV بنچمارک ممکن است همهٔ فیلدهای رادیویی را نداشته باشد. در این صورت خروجی قرارداد را نیز ذخیره کن. برای هر آزمایش، کلید ارتباطی بین گزارش رادیویی و نمونهٔ ابزار را پیش از اجرا تعیین کن. اگر فقط آمار تجمیعی داری، دربارهٔ رابطهٔ تک‌تک درخواست‌ها نتیجه‌گیری نکن.</p>
 <p><strong>حدود نتیجهٔ پژوهش</strong> با این تنظیمات، یک مدل سلولی<sup class="nref"><a id="ref-291" href="#term-291" role="doc-noteref" title="Cellular Model" aria-label="پاورقی ۲۹۱، مدل سلولی">۲۹۱</a></sup> با فرکانس مرجع ۳٫۵ گیگاهرتز<sup class="nref"><a id="ref-292" href="#term-292" role="doc-noteref" title="Gigahertz (GHz)" aria-label="پاورقی ۲۹۲، گیگاهرتز">۲۹۲</a></sup> در کنار شبکهٔ Fabric<sup class="nref"><a id="ref-293" href="#term-293" role="doc-noteref" title="Hyperledger Fabric Network" aria-label="پاورقی ۲۹۳، شبکهٔ Fabric">۲۹۳</a></sup> ارزیابی می‌شود. ظرفیت شانون نرخ نظری لینک است، نرخ دادهٔ ابزار از آرگومان‌ها به دست می‌آید و TPS شمار عملیات در ثانیه است. زمان رادیویی محاسبه‌شده را به‌صورت خودکار به تأخیر کلاینت اضافه نکن. برای ادعای تأخیر انتها‌به‌انتهای<sup class="nref"><a id="ref-294" href="#term-294" role="doc-noteref" title="End-to-End Latency" aria-label="پاورقی ۲۹۴، تأخیر انتها‌به‌انتهای">۲۹۴</a></sup> 6G به مدل زمانی مسیر کامل یا اندازه‌گیری مستقل<sup class="nref"><a id="ref-295" href="#term-295" role="doc-noteref" title="Independent Measurement" aria-label="پاورقی ۲۹۵، اندازه‌گیری مستقل">۲۹۵</a></sup> نیاز داری.</p>
 <p>برای بررسی محاسبات، <a href="https://github.com/mohammadlohrasbi/6g-network-raft/blob/14871832f91214d921047f0c49f0c48c7a2b268f/reference/radio.go">توابع ریاضی رادیو</a>، <a href="https://github.com/mohammadlohrasbi/6g-network-raft/blob/14871832f91214d921047f0c49f0c48c7a2b268f/scripts/generateChaincodes_spatial.sh">کد تولید قراردادها و پذیرش سلول</a> و <a href="https://github.com/mohammadlohrasbi/6g-network-raft/blob/14871832f91214d921047f0c49f0c48c7a2b268f/scripts/seed-network.sh">تنظیم چیدمان اولیه</a> را ببین.</p>
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-273" role="doc-footnote"><a href="#ref-273" aria-label="بازگشت به انتخاب سلول">۲۷۳ ↩</a> <span>انتخاب سلول</span> <bdi dir="ltr" lang="en">Cell Selection</bdi></li><li id="term-274" role="doc-footnote"><a href="#ref-274" aria-label="بازگشت به کنترل پذیرش">۲۷۴ ↩</a> <span>کنترل پذیرش</span> <bdi dir="ltr" lang="en">Admission Control</bdi></li><li id="term-275" role="doc-footnote"><a href="#ref-275" aria-label="بازگشت به توزیع بار">۲۷۵ ↩</a> <span>توزیع بار</span> <bdi dir="ltr" lang="en">Load Balancing</bdi></li><li id="term-276" role="doc-footnote"><a href="#ref-276" aria-label="بازگشت به کنترل ظرفیت">۲۷۶ ↩</a> <span>کنترل ظرفیت</span> <bdi dir="ltr" lang="en">Capacity Control</bdi></li><li id="term-277" role="doc-footnote"><a href="#ref-277" aria-label="بازگشت به حسابداری طیف">۲۷۷ ↩</a> <span>حسابداری طیف</span> <bdi dir="ltr" lang="en">Spectrum Accounting</bdi></li><li id="term-278" role="doc-footnote"><a href="#ref-278" aria-label="بازگشت به حسابداری باتری">۲۷۸ ↩</a> <span>حسابداری باتری</span> <bdi dir="ltr" lang="en">Battery Accounting</bdi></li><li id="term-279" role="doc-footnote"><a href="#ref-279" aria-label="بازگشت به نسخهٔ قرارداد">۲۷۹ ↩</a> <span>نسخهٔ قرارداد</span> <bdi dir="ltr" lang="en">Contract Version</bdi></li><li id="term-280" role="doc-footnote"><a href="#ref-280" aria-label="بازگشت به کلید مشترک">۲۸۰ ↩</a> <span>کلید مشترک</span> <bdi dir="ltr" lang="en">Shared Key</bdi></li><li id="term-281" role="doc-footnote"><a href="#ref-281" aria-label="بازگشت به تعارض نسخهٔ داده">۲۸۱ ↩</a> <span>تعارض نسخهٔ داده</span> <bdi dir="ltr" lang="en">Multi-Version Concurrency Control (MVCC) Conflict</bdi></li><li id="term-282" role="doc-footnote"><a href="#ref-282" aria-label="بازگشت به بازیابی کن">۲۸۲ ↩</a> <span>بازیابی کن</span> <bdi dir="ltr" lang="en">Retrieve</bdi></li><li id="term-283" role="doc-footnote"><a href="#ref-283" aria-label="بازگشت به محدودیت منابع">۲۸۳ ↩</a> <span>محدودیت منابع</span> <bdi dir="ltr" lang="en">Resource Constraint</bdi></li><li id="term-284" role="doc-footnote"><a href="#ref-284" aria-label="بازگشت به سلول خدمت‌دهنده">۲۸۴ ↩</a> <span>سلول خدمت‌دهنده</span> <bdi dir="ltr" lang="en">Serving Cell</bdi></li><li id="term-285" role="doc-footnote"><a href="#ref-285" aria-label="بازگشت به توان ثابت">۲۸۵ ↩</a> <span>توان ثابت</span> <bdi dir="ltr" lang="en">Constant Power</bdi></li><li id="term-286" role="doc-footnote"><a href="#ref-286" aria-label="بازگشت به رد رادیویی">۲۸۶ ↩</a> <span>رد رادیویی</span> <bdi dir="ltr" lang="en">Radio Rejection</bdi></li><li id="term-287" role="doc-footnote"><a href="#ref-287" aria-label="بازگشت به درصد رد">۲۸۷ ↩</a> <span>درصد رد</span> <bdi dir="ltr" lang="en">Rejection Percentage</bdi></li><li id="term-288" role="doc-footnote"><a href="#ref-288" aria-label="بازگشت به سیاست اتصال">۲۸۸ ↩</a> <span>سیاست اتصال</span> <bdi dir="ltr" lang="en">Association Policy</bdi></li><li id="term-289" role="doc-footnote"><a href="#ref-289" aria-label="بازگشت به سهم باند">۲۸۹ ↩</a> <span>سهم باند</span> <bdi dir="ltr" lang="en">Bandwidth Share</bdi></li><li id="term-290" role="doc-footnote"><a href="#ref-290" aria-label="بازگشت به الگوی درخواست">۲۹۰ ↩</a> <span>الگوی درخواست</span> <bdi dir="ltr" lang="en">Request Pattern</bdi></li><li id="term-291" role="doc-footnote"><a href="#ref-291" aria-label="بازگشت به مدل سلولی">۲۹۱ ↩</a> <span>مدل سلولی</span> <bdi dir="ltr" lang="en">Cellular Model</bdi></li><li id="term-292" role="doc-footnote"><a href="#ref-292" aria-label="بازگشت به گیگاهرتز">۲۹۲ ↩</a> <span>گیگاهرتز</span> <bdi dir="ltr" lang="en">Gigahertz (GHz)</bdi></li><li id="term-293" role="doc-footnote"><a href="#ref-293" aria-label="بازگشت به شبکهٔ Fabric">۲۹۳ ↩</a> <span>شبکهٔ Fabric</span> <bdi dir="ltr" lang="en">Hyperledger Fabric Network</bdi></li><li id="term-294" role="doc-footnote"><a href="#ref-294" aria-label="بازگشت به تأخیر انتها‌به‌انتهای">۲۹۴ ↩</a> <span>تأخیر انتها‌به‌انتهای</span> <bdi dir="ltr" lang="en">End-to-End Latency</bdi></li><li id="term-295" role="doc-footnote"><a href="#ref-295" aria-label="بازگشت به اندازه‌گیری مستقل">۲۹۵ ↩</a> <span>اندازه‌گیری مستقل</span> <bdi dir="ltr" lang="en">Independent Measurement</bdi></li></ul></aside>
-<h2 id="هفت-آزمون-فرم-طراحی-آزمایش">۲. ده آزمون فرم «طراحی آزمایش»</h2>
+<h2 id="هفت-آزمون-فرم-طراحی-آزمایش">۲. ده آزمون فرم «طراحی آزمایش»</h2><p class="intent">برای بررسی تأخیر از منحنی بار شروع کن. برای تحلیل بلوک‌ها و ظرفیت ارسال، به آزمون‌های Tape برو.</p>
 <h3 id="منحنی-بار-و-تأخیر-caliper">۲.۱ منحنی بار و تأخیر — Caliper</h3>
 <figure class="lesson" id="visual-11">
 <div class="lesson-top"><strong>از نرخ هدف تا نرخ ثبت<sup class="nref"><a id="ref-296" href="#term-296" role="doc-noteref" title="Commit Rate" aria-label="پاورقی ۲۹۶، نرخ ثبت">۲۹۶</a></sup> در آزمایش شما</strong><span>اجرای واقعی</span></div>
@@ -955,7 +1009,7 @@ batching را ثابت نگه دار. <code>blocks</code> شمار بلوک‌ه
 
 <p>اعلام Orderer در این پنج سنجهٔ Peer وارد نمی‌شود. بار دیگرِ همان کانال ممکن است در بلوک‌ها دیده شود. Tape آرگومان یکسان را تکرار می‌کند. در نسخهٔ بررسی‌شده شمار خلاصهٔ Tape از حجم برنامه‌ریزی‌شده می‌آید. فیلد تاریخی <code>committed</code> و وضعیت کامل برای Tape اعتبار تک‌تک تراکنش‌ها را اثبات نمی‌کنند. برای ادعای ثبت معتبر، کد اعتبارسنجی را مستقل بررسی کن. فاصلهٔ بلوک‌ها را به عنوان تأخیر هر تراکنش گزارش نکن. نمودارهای مبتنی بر مشاهدهٔ Peer برای خروجی‌های قدیمی فاقد این داده نمایش داده نمی‌شوند.</p>
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-304" role="doc-footnote"><a href="#ref-304" aria-label="بازگشت به مقایسهٔ کانال‌ها">۳۰۴ ↩</a> <span>مقایسهٔ کانال‌ها</span> <bdi dir="ltr" lang="en">Channel Comparison</bdi></li></ul></aside>
-<h2 id="شش-آزمایش-سلولی-و-تابآوری">۳. شش آزمایش سلولی و تاب‌آوری</h2>
+<h2 id="شش-آزمایش-سلولی-و-تابآوری">۳. شش آزمایش سلولی و تاب‌آوری</h2><p class="intent">ابتدا مشخص کن مشکل مربوط به کیفیت رادیویی، رقابت بر سر یک منبع یا دسترس‌پذیری شبکه است.</p>
 <p>برای سناریوهای تخصصی، فرم پیش‌فرض ۲۰ درخواست در سطح و نرخ ۵ را در
 فیلدهای فعال پیشنهاد می‌کند؛ نرخ و تعداد برخی سناریوها در کد کنترل
 می‌شوند. پس از هر اجرا «CSV مشاهدات<sup class="nref"><a id="ref-305" href="#term-305" role="doc-noteref" title="Observations" aria-label="پاورقی ۳۰۵، مشاهدات">۳۰۵</a></sup>»، «CSV سنجه‌ها» و «JSON کامل» را نگه
@@ -1114,7 +1168,7 @@ datachannel بررسی و با تأیید صریح کاربر یک orderer را 
 <figcaption>توان فرضی ۲۰ وات ضرب در ۱۵ ثانیه، ۳۰۰ ژول است. با ۱۰۰ موفقیت، انرژی تخمینی هر موفقیت ۳ ژول می‌شود.</figcaption></figure>
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-331" role="doc-footnote"><a href="#ref-331" aria-label="بازگشت به خلاصهٔ آماری">۳۳۱ ↩</a> <span>خلاصهٔ آماری</span> <bdi dir="ltr" lang="en">Statistical Summary</bdi></li><li id="term-332" role="doc-footnote"><a href="#ref-332" aria-label="بازگشت به نمونه‌های کامل">۳۳۲ ↩</a> <span>نمونه‌های کامل</span> <bdi dir="ltr" lang="en">Complete Samples</bdi></li></ul></aside>
 <h2 id="فرهنگ-خروجی-و-فرمولهای-گزارش">۴. فرهنگ خروجی و فرمول‌های
-گزارش</h2>
+گزارش</h2><p class="intent">قبل از مقایسهٔ دو عدد، واحد، بازهٔ زمانی و تعداد درخواست‌هایی را که در مخرج آمده‌اند بررسی کن.</p>
 <p>در مثال‌های آموزشی زیر، هر بار ابتدا واحد خروجی را مشخص کن. اگر مخرج صفر یا دادهٔ لازم در دسترس نباشد، مقدار را «ناموجود» ثبت کن.</p><div class="eqbox" id="eq-11"><div class="eqhead"><span>۱۱</span><strong>درصد موفقیت از کل درخواست‌های برنامه‌ریزی‌شده</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><msub><mi>P</mi><mtext>ok</mtext></msub><mo>=</mo><mn>100</mn><mo>×</mo></mrow><mfrac><mrow><msub><mi>N</mi><mtext>ok</mtext></msub></mrow><mrow><msub><mi>N</mi><mtext>plan</mtext></msub></mrow></mfrac></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><mn>100</mn><mo>×</mo></mrow><mfrac><mrow><mn>96</mn></mrow><mrow><mn>100</mn></mrow></mfrac><mrow><mo>=</mo><mn>96</mn></mrow></math></div><p>اگر از ۱۰۰ درخواست برنامه‌ریزی‌شده، ۹۶ مورد موفق شوند، سهم موفقیت ۹۶ درصد است. چهار مورد باقی‌مانده را با توجه به لاگ<sup class="nref"><a id="ref-333" href="#term-333" role="doc-noteref" title="Log" aria-label="پاورقی ۳۳۳، لاگ">۳۳۳</a></sup> به رد، ارسال‌نشده یا وضعیت نامعلوم تفکیک کن.</p></div>
 <div class="eqbox" id="eq-12"><div class="eqhead"><span>۱۲</span><strong>درصد پاسخ‌های موفق در مهلت تعیین‌شده</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><msub><mi>P</mi><mtext>time</mtext></msub><mo>=</mo><mn>100</mn><mo>×</mo></mrow><mfrac><mrow><msub><mi>N</mi><mtext>timely</mtext></msub></mrow><mrow><msub><mi>N</mi><mtext>plan</mtext></msub></mrow></mfrac></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><mn>100</mn><mo>×</mo></mrow><mfrac><mrow><mn>82</mn></mrow><mrow><mn>100</mn></mrow></mfrac><mrow><mo>=</mo><mn>82</mn></mrow></math></div><p>اگر ۸۲ مورد از ۹۶ موفقیت تا مهلت ۱۰۰۰ میلی‌ثانیه رخ دهند، ۱۴ پاسخ موفق دیر رسیده‌اند. سهم پاسخ به‌موقع از برنامهٔ ۱۰۰ درخواستی، ۸۲ درصد است.</p></div>
 <div class="eqbox" id="eq-13"><div class="eqhead"><span>۱۳</span><strong>Caliper · نرخ دادهٔ موفق به کیلوبیت در ثانیه</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><msub><mi>R</mi><mtext>ok</mtext></msub><mo>=</mo></mrow><mfrac><mrow><mn>8</mn><mo>×</mo><mo>Σ</mo><msub><mi>S</mi><mtext>i</mtext></msub></mrow><mrow><mn>1000</mn><mo>×</mo><msub><mi>T</mi><mtext>client</mtext></msub></mrow></mfrac></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mfrac><mrow><mn>8</mn><mo>×</mo><mn>1280</mn></mrow><mrow><mn>1000</mn><mo>×</mo><mn>2</mn></mrow></mfrac><mrow><mo>=</mo><mn>5.12</mn></mrow></math></div><p>مجموع بایت آرگومان‌های درخواست‌های موفق در این مثال ۱۲۸۰ بایت است. آن را در ۸ ضرب می‌کنیم تا بیت به دست آید، سپس بر ۱۰۰۰ و طول پنجرهٔ دوثانیه‌ای تقسیم می‌کنیم.</p></div>
@@ -1123,7 +1177,7 @@ datachannel بررسی و با تأیید صریح کاربر یک orderer را 
 <div class="eqbox" id="eq-16"><div class="eqhead"><span>۱۶</span><strong>انرژی تخمینی با توان ثابت</strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><msub><mi>E</mi><mtext>est</mtext></msub><mo>=</mo><mi>P</mi><mo>×</mo><mi>T</mi></mrow></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><mn>20</mn><mo>×</mo><mn>15</mn><mo>=</mo><mn>300</mn></mrow></math></div><p>با فرض توان ثابت ۲۰ وات در کل ۱۵ ثانیهٔ اجرای کار، انرژی تخمینی ۳۰۰ ژول است. در مقاله توان فرضی و بازهٔ زمانی<sup class="nref"><a id="ref-339" href="#term-339" role="doc-noteref" title="Time Interval" aria-label="پاورقی ۳۳۹، بازهٔ زمانی">۳۳۹</a></sup> را ذکر کن.</p></div>
 <div class="eqbox" id="eq-17"><div class="eqhead"><span>۱۷</span><strong>انرژی به‌ازای هر موفقیت<sup class="nref"><a id="ref-340" href="#term-340" role="doc-noteref" title="Energy per Successful Operation" aria-label="پاورقی ۳۴۰، انرژی به‌ازای هر موفقیت">۳۴۰</a></sup></strong></div><div class="eqrow" dir="ltr"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mrow><msub><mi>E</mi><mtext>ok</mtext></msub><mo>=</mo></mrow><mfrac><mrow><mi>E</mi></mrow><mrow><msub><mi>N</mi><mtext>ok</mtext></msub></mrow></mfrac></math><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" dir="ltr"><mfrac><mrow><mn>300</mn></mrow><mrow><mn>100</mn></mrow></mfrac><mrow><mo>=</mo><mn>3</mn></mrow></math></div><p>با ۱۰۰ موفقیت در همان بازه، سهم هر موفقیت ۳ ژول برآورد می‌شود. چون انرژی کل از مدل توان ثابت آمده است، این نتیجه نیز تخمینی است.</p></div>
 
-<table>
+<div class="table-shell" tabindex="0"><table>
 <colgroup>
 <col style="width: 33%" />
 <col style="width: 33%" />
@@ -1222,9 +1276,9 @@ datachannel بررسی و با تأیید صریح کاربر یک orderer را 
 متفاوت است. علت افت کارایی را با یک شاخص تنها تعیین نکن.</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-333" role="doc-footnote"><a href="#ref-333" aria-label="بازگشت به لاگ">۳۳۳ ↩</a> <span>لاگ</span> <bdi dir="ltr" lang="en">Log</bdi></li><li id="term-334" role="doc-footnote"><a href="#ref-334" aria-label="بازگشت به نرخ اسمی">۳۳۴ ↩</a> <span>نرخ اسمی</span> <bdi dir="ltr" lang="en">Nominal Rate</bdi></li><li id="term-335" role="doc-footnote"><a href="#ref-335" aria-label="بازگشت به سربار شبکه">۳۳۵ ↩</a> <span>سربار شبکه</span> <bdi dir="ltr" lang="en">Network Overhead</bdi></li><li id="term-336" role="doc-footnote"><a href="#ref-336" aria-label="بازگشت به انرژی اندازه‌گیری‌شده">۳۳۶ ↩</a> <span>انرژی اندازه‌گیری‌شده</span> <bdi dir="ltr" lang="en">Measured Energy</bdi></li><li id="term-337" role="doc-footnote"><a href="#ref-337" aria-label="بازگشت به شمارندهٔ معتبر">۳۳۷ ↩</a> <span>شمارندهٔ معتبر</span> <bdi dir="ltr" lang="en">Valid Counter</bdi></li><li id="term-338" role="doc-footnote"><a href="#ref-338" aria-label="بازگشت به سرریز">۳۳۸ ↩</a> <span>سرریز</span> <bdi dir="ltr" lang="en">Overflow</bdi></li><li id="term-339" role="doc-footnote"><a href="#ref-339" aria-label="بازگشت به بازهٔ زمانی">۳۳۹ ↩</a> <span>بازهٔ زمانی</span> <bdi dir="ltr" lang="en">Time Interval</bdi></li><li id="term-340" role="doc-footnote"><a href="#ref-340" aria-label="بازگشت به انرژی به‌ازای هر موفقیت">۳۴۰ ↩</a> <span>انرژی به‌ازای هر موفقیت</span> <bdi dir="ltr" lang="en">Energy per Successful Operation</bdi></li><li id="term-341" role="doc-footnote"><a href="#ref-341" aria-label="بازگشت به تعریف عملی">۳۴۱ ↩</a> <span>تعریف عملی</span> <bdi dir="ltr" lang="en">Operational Definition</bdi></li><li id="term-342" role="doc-footnote"><a href="#ref-342" aria-label="بازگشت به میانه">۳۴۲ ↩</a> <span>میانه</span> <bdi dir="ltr" lang="en">Median (P50)</bdi></li><li id="term-343" role="doc-footnote"><a href="#ref-343" aria-label="بازگشت به صدک تجمیعی">۳۴۳ ↩</a> <span>صدک تجمیعی</span> <bdi dir="ltr" lang="en">Pooled Percentile</bdi></li><li id="term-344" role="doc-footnote"><a href="#ref-344" aria-label="بازگشت به رکوردهای خام">۳۴۴ ↩</a> <span>رکوردهای خام</span> <bdi dir="ltr" lang="en">Raw Records</bdi></li><li id="term-345" role="doc-footnote"><a href="#ref-345" aria-label="بازگشت به منابع میزبان">۳۴۵ ↩</a> <span>منابع میزبان</span> <bdi dir="ltr" lang="en">Host Resources</bdi></li><li id="term-346" role="doc-footnote"><a href="#ref-346" aria-label="بازگشت به پنجرهٔ ابزار">۳۴۶ ↩</a> <span>پنجرهٔ ابزار</span> <bdi dir="ltr" lang="en">Tool Measurement Window</bdi></li><li id="term-347" role="doc-footnote"><a href="#ref-347" aria-label="بازگشت به حافظهٔ اصلی">۳۴۷ ↩</a> <span>حافظهٔ اصلی</span> <bdi dir="ltr" lang="en">Random Access Memory (RAM)</bdi></li><li id="term-348" role="doc-footnote"><a href="#ref-348" aria-label="بازگشت به فضای مبادله">۳۴۸ ↩</a> <span>فضای مبادله</span> <bdi dir="ltr" lang="en">Swap Space</bdi></li><li id="term-349" role="doc-footnote"><a href="#ref-349" aria-label="بازگشت به نمونه‌برداری">۳۴۹ ↩</a> <span>نمونه‌برداری</span> <bdi dir="ltr" lang="en">Sampling</bdi></li><li id="term-350" role="doc-footnote"><a href="#ref-350" aria-label="بازگشت به جابه‌جایی فعال صفحات">۳۵۰ ↩</a> <span>جابه‌جایی فعال صفحات</span> <bdi dir="ltr" lang="en">Active Paging</bdi></li></ul></aside>
-<h2 id="تفسیر-نتایج-واقعی-شما">۵. تفسیر نتایج واقعی شما</h2>
+<h2 id="تفسیر-نتایج-واقعی-شما">۵. تفسیر نتایج واقعی شما</h2><p class="intent">نتایج خواندن و نوشتن را جدا بخوان. برای تفسیر افت گذردهی، وضعیت منابع میزبان را هم در نظر بگیر.</p>
 <h3 id="الف.-خواندن-کل-شبکه">الف. خواندن کل شبکه</h3>
 <p>اجرای 2379ffb6-a630-4ea3-9c87-c8bdd1c2e043 با وضعیت finished، یک
 worker، یک تکرار، هدف ۵ پرس‌وجو در ثانیه و ده درخواست برای هر هدف پایان
@@ -1249,7 +1303,7 @@ LocationBasedAssignment روی datachannel</h3>
 <p>اجرای 6a8b14c5-e81d-41cb-a51d-2ced30edb69c با Caliper و ۱۰۰ درخواست
 در هر سطح انجام شد. هر سطح فقط یک مشاهده است. نرخ ارسال در جدول از trace
 کلاینت و گذردهی از گزارش ابزار گرفته شده است.</p>
-<table style="width:100%;">
+<div class="table-shell" tabindex="0"><table style="width:100%;">
 <colgroup>
 <col style="width: 14%" />
 <col style="width: 14%" />
@@ -1299,7 +1353,7 @@ LocationBasedAssignment روی datachannel</h3>
 <td style="text-align: right;">گزارش نشده</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <figure>
 <svg id="svg_4e0794e926dc3c540d81" alt="مقایسهٔ نرخ هدف، ارسال واقعی و گذردهی گزارش‌شده در سه اجرای تک‌تکراری. نقطهٔ باز آخر، نمونهٔ دارای یک رد رادیویی را مشخص می‌کند." width="504pt" height="259.2pt" viewBox="0 0 504 259.2">
  <metadata>
@@ -2428,7 +2482,7 @@ peer در هر دقیقه از ۱۰٫۶۰ به ۶٫۵۰ و سپس ۱۰٫۸۱ ث�
 <figcaption>در این آزمایش، فاصلهٔ درخواست وضعیت در پروتکل انتشار شایعه<sup class="nref"><a id="ref-352" href="#term-352" role="doc-noteref" title="Gossip Protocol" aria-label="پاورقی ۳۵۲، پروتکل انتشار شایعه">۳۵۲</a></sup> تغییر کرد. در هر دقیقه از سه مرحلهٔ متوالی، با تغییر فاصلهٔ درخواست وضعیت از ۴ به ۸ و سپس ۴ ثانیه، زمان CPU به مقدار اولیه نزدیک شد. این اندازه‌گیری فقط مربوط به فرایند Peer سازمان دوم است.</figcaption></figure>
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-352" role="doc-footnote"><a href="#ref-352" aria-label="بازگشت به پروتکل انتشار شایعه">۳۵۲ ↩</a> <span>پروتکل انتشار شایعه</span> <bdi dir="ltr" lang="en">Gossip Protocol</bdi></li></ul></aside>
 <h2 id="تهیه-شکل-خروجی-و-پرونده-قابل-بازتولید">۶. تهیهٔ شکل، خروجی و
-پروندهٔ قابل بازتولید</h2>
+پروندهٔ قابل بازتولید</h2><p class="intent">شکل، دادهٔ خام و تنظیمات مربوط به همان اجرا را کنار هم نگه دار.</p>
 <p>۱. در «اجراها و نتایج» شناسهٔ اجرا<sup class="nref"><a id="ref-353" href="#term-353" role="doc-noteref" title="Run ID" aria-label="پاورقی ۳۵۳، شناسهٔ اجرا">۳۵۳</a></sup> را برای آزمایش موردنظر انتخاب کن. برای بازتولیدپذیری<sup class="nref"><a id="ref-354" href="#term-354" role="doc-noteref" title="Reproducibility" aria-label="پاورقی ۳۵۴، بازتولیدپذیری">۳۵۴</a></sup>، از JSON، نسخه،
 ابزار، دامنه، تاریخ، سیاست، مهلت و تنظیمات بار را ثبت کن. اگر خروجی نسخهٔ
 قدیمی است، سنجه‌های افزوده‌شدهٔ بعدی ممکن است خالی باشند. راهنمای شکل‌ها بر
@@ -2461,7 +2515,7 @@ trace، برای بار هم‌زمان از CSV کل دامنه و برای س�
 نزدیک صفر است یا نودها ناپایدارند، ابتدا علت را بررسی کن. زمان و تغییر
 فضای آزاد این گام را پیش از تعمیم به ماتریس<sup class="nref"><a id="ref-359" href="#term-359" role="doc-noteref" title="Matrix" aria-label="پاورقی ۳۵۹، ماتریس">۳۵۹</a></sup> سه‌تکراری بسنج.</p>
 <aside class="enotes" aria-label="پاورقی اصطلاحات"><strong>پاورقی · معادل انگلیسی اصطلاحات</strong><ul><li id="term-353" role="doc-footnote"><a href="#ref-353" aria-label="بازگشت به شناسهٔ اجرا">۳۵۳ ↩</a> <span>شناسهٔ اجرا</span> <bdi dir="ltr" lang="en">Run ID</bdi></li><li id="term-354" role="doc-footnote"><a href="#ref-354" aria-label="بازگشت به بازتولیدپذیری">۳۵۴ ↩</a> <span>بازتولیدپذیری</span> <bdi dir="ltr" lang="en">Reproducibility</bdi></li><li id="term-355" role="doc-footnote"><a href="#ref-355" aria-label="بازگشت به قراردادهای پرت">۳۵۵ ↩</a> <span>قراردادهای پرت</span> <bdi dir="ltr" lang="en">Outlier Contracts</bdi></li><li id="term-356" role="doc-footnote"><a href="#ref-356" aria-label="بازگشت به چاپ برداری">۳۵۶ ↩</a> <span>چاپ برداری</span> <bdi dir="ltr" lang="en">Vector Printing</bdi></li><li id="term-357" role="doc-footnote"><a href="#ref-357" aria-label="بازگشت به زیرساخت">۳۵۷ ↩</a> <span>زیرساخت</span> <bdi dir="ltr" lang="en">Infrastructure</bdi></li><li id="term-358" role="doc-footnote"><a href="#ref-358" aria-label="بازگشت به کمبود حافظه">۳۵۸ ↩</a> <span>کمبود حافظه</span> <bdi dir="ltr" lang="en">Out of Memory (OOM)</bdi></li><li id="term-359" role="doc-footnote"><a href="#ref-359" aria-label="بازگشت به ماتریس">۳۵۹ ↩</a> <span>ماتریس</span> <bdi dir="ltr" lang="en">Matrix</bdi></li></ul></aside>
-<h2 id="منابع-پروژه">منابع پروژه</h2>
+<h2 id="منابع-پروژه">منابع پروژه</h2><p class="intent">با مراجعه به نسخهٔ کد و تنظیمات زمان اجرا، روش اندازه‌گیری را بررسی کن.</p>
 <h3 id="tools-sources">منابع بخش مقایسهٔ ابزارها</h3>
 <ul>
 <li><a href="https://github.com/hyperledger-caliper/caliper">پروژهٔ Caliper</a> و <a href="https://github.com/Hyperledger-TWGC/tape/blob/master/README.md">راهنمای Tape</a></li>
@@ -2480,5 +2534,117 @@ trace، برای بار هم‌زمان از CSV کل دامنه و برای س�
 سناریوها</a> و <a href="https://github.com/mohammadlohrasbi/6g-network-raft/blob/bfba2f98c2e1a921490dcca482745ad382a8125f/server/study-raft.js">آزمون
 Raft</a></li>
 </ul>
-</div></body>
-</html>
+</div></main></div><a class="up" href="#start" aria-label="بالای راهنما">↑</a><script>(() => {
+ const $=id=>document.getElementById(id);
+ const all=q=>Array.from(document.querySelectorAll(q));
+ const small=matchMedia('(max-width:930px)');
+ const contents=$('contents');
+ const focused=()=>document.body.classList.contains('focus');
+ function focusMode(on){
+   document.body.classList.toggle('focus',on);
+   $('focusMode').setAttribute('aria-pressed',String(on));
+   $('focusMode').textContent=on?'نمایش فهرست':'مطالعهٔ متمرکز';
+ }
+ function resize(){contents.open=!small.matches;if(small.matches)focusMode(false)}
+ resize();small.addEventListener('change',resize);
+ const fa=new Intl.NumberFormat('fa-IR');
+ const notes=all('.enotes');
+ notes.forEach(note=>{
+   const group=document.createElement('details'),title=document.createElement('summary');
+   group.className='gloss';
+   title.textContent='پاورقی‌های این بخش · '+fa.format(note.querySelectorAll('li').length)+' معادل انگلیسی';
+   note.before(group);group.append(title,note);
+ });
+ const chapters=all('.article h2[id],.article h3[id]');
+ const chaptersNav=new Map(all('#TOC a').map(a=>[decodeURIComponent(a.hash.slice(1)),a]));
+ const bar=$('progress');
+ let last,queued=false;
+ function position(){
+   queued=false;
+   const end=document.documentElement.scrollHeight-innerHeight;
+   bar.style.width=Math.min(100,Math.max(0,100*scrollY/Math.max(1,end)))+'%';
+   let key='start';
+   for(const h of chapters){if(h.getBoundingClientRect().top>135)break;key=h.id}
+   if(last===key)return;
+   last=key;
+   const link=chaptersNav.get(key);
+   if(!link)return;
+   all('#TOC [aria-current]').forEach(a=>a.removeAttribute('aria-current'));
+   all('#TOC .active').forEach(d=>d.classList.remove('active'));
+   link.closest('.unit')?.classList.add('active');
+   link.setAttribute('aria-current','location');
+   if(!small.matches&&!focused()&&!$('term-search').value&&!$('indexPanel').matches(':hover')){
+     const box=$('indexPanel'),gap=link.getBoundingClientRect().top-box.getBoundingClientRect().top;
+     if(gap<78||gap>box.clientHeight-65)box.scrollTop+=gap-125;
+   }
+ }
+ function maintain(fn){
+   const anchor=all('.article h2,.article h3,.article p,.article figure,.article .eqbox').find(n=>n.getBoundingClientRect().bottom>100);
+   const y=anchor?.getBoundingClientRect().top;
+   fn();
+   if(anchor&&scrollY>300)scrollBy(0,anchor.getBoundingClientRect().top-y);
+   position();
+ }
+ $('focusMode').onclick=()=>maintain(()=>focusMode(!focused()));
+ let size=18;
+ for(const [id,step] of [['grow',1],['shrink',-1]])$(id).onclick=()=>maintain(()=>{
+   size=Math.max(16,Math.min(24,size+step));
+   document.documentElement.style.setProperty('--size',size+'px');
+   $('grow').disabled=size===24;$('shrink').disabled=size===16;
+ });
+ const input=$('term-search'),matches=$('matches');
+ function normalize(t){return t.toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[\u064b-\u065f\u200c\s]/g,'')}
+ function textOf(el){const copy=el.cloneNode(true);copy.querySelectorAll('sup,svg,math').forEach(x=>x.remove());return copy.textContent.replace(/\s+/g,' ').trim()}
+ const items=[];
+ let parent;
+ for(const el of all('.article h2[id],.article h3[id],.article h4[id],.article .enotes li[id],.article .lesson[id],.article .eqbox[id],.article p')){
+   if(el.matches('p')){
+     if(parent&&!el.closest('.eqbox,.enotes'))parent.extra+=normalize(textOf(el));
+     continue;
+   }
+   let label;
+   if(el.matches('li'))label=el.querySelector('span').textContent+' · '+el.querySelector('bdi').textContent;
+   else if(el.matches('.eqbox'))label='فرمول '+fa.format(+el.id.slice(3))+' · '+textOf(el.querySelector('strong'));
+   else if(el.matches('.lesson'))label='شکل '+fa.format(+el.id.slice(7))+' · '+textOf(el.querySelector('strong'));
+   else label=textOf(el);
+   const item={id:el.id,label,key:normalize(label),extra:''};
+   items.push(item);
+   if(el.matches('h2,h3,h4'))parent=item;
+ }
+ input.oninput=()=>{
+   const term=normalize(input.value);
+   matches.replaceChildren();
+   if(!term)return;
+   const found=items.filter(x=>x.key.includes(term)).concat(items.filter(x=>!x.key.includes(term)&&x.extra.includes(term)));
+   if(!found.length)matches.textContent='نتیجه‌ای پیدا نشد.';
+   for(const row of found){const a=document.createElement('a');a.href='#'+row.id;a.textContent=row.label;matches.append(a)}
+ };
+ input.onkeydown=e=>{if(e.key==='Enter')matches.querySelector('a')?.click();if(e.key==='Escape'){input.value='';input.oninput()}};
+ function reveal(hash){
+   if(!hash)return;
+   let dest;
+   try{dest=$(decodeURIComponent(hash.slice(1)))}catch{return}
+   if(!dest)return;
+   if(dest.closest('#indexPanel')){focusMode(false);contents.open=true}
+   else if(small.matches)contents.open=false;
+   for(let el=dest;el;el=el.parentElement)if(el.tagName==='DETAILS')el.open=true;
+   dest.scrollIntoView({block:'start'});
+ }
+ document.addEventListener('click',e=>{
+   const a=e.target.closest('a[href^="#"]');
+   if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+   if(!$(decodeURIComponent(a.hash.slice(1))))return;
+   e.preventDefault();
+   if(matches.contains(a)){input.value="";matches.replaceChildren()}
+   if(location.hash!==a.hash)location.hash=a.hash;
+   reveal(a.hash);
+ });
+ window.addEventListener('hashchange',()=>reveal(location.hash));
+ window.addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(position)}},{passive:true});
+ const printGroups=all('.gloss');
+ window.addEventListener('beforeprint',()=>printGroups.forEach(d=>{d.dataset.wasOpen=d.open?'1':'0';d.open=true}));
+ window.addEventListener('afterprint',()=>printGroups.forEach(d=>d.open=d.dataset.wasOpen==='1'));
+ document.body.classList.add('js');
+ position();if(location.hash)document.fonts.ready.then(()=>reveal(location.hash));
+})();
+</script></body></html>
