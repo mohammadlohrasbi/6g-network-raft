@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 210" fill="none">
+<defs>
+ <pattern id="grid" width="19" height="19" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r=".8" fill="#9ddff9" opacity=".38"/></pattern>
+ <radialGradient id="light"><stop stop-color="#6ffff6" stop-opacity=".8"/><stop offset="1" stop-color="#28cafa" stop-opacity="0"/></radialGradient>
+ <g id="tower" stroke="#a4fff3" stroke-width="2" stroke-linejoin="round"><path d="M-21 106 0 0 21 106M-11 55H11L-17 86H17L-11 55M-7 35H7M-15 18Q-32 0-15-18M15 18Q32 0 15-18M-24 27Q-50 0-24-27M24 27Q50 0 24-27"/><circle r="4" fill="#fff"/><circle r="33" stroke="none" fill="url(#light)"/></g>
+ <path id="wave" d="M-10 160Q80 84 189 150T387 146T617 168" stroke="#50e0f0" stroke-width=".8"/>
+ <g id="band"><use href="#wave"/><use href="#wave" y="6"/><use href="#wave" y="12"/><use href="#wave" y="18"/></g>
+</defs>
+<rect width="600" height="210" fill="url(#grid)"/>
+<g opacity=".52"><use href="#band"/><use href="#band" y="24"/><use href="#band" y="48"/><use href="#band" y="72"/></g>
+<path d="M-10 109 72 69 197 52 339 95 410 35 560 92M72 69 120 162 197 52 279 132 339 95 459 172" stroke="#85e4f8" stroke-dasharray="4 5" opacity=".6"/>
+<g fill="#95ffef"><circle cx="120" cy="162" r="4"/><circle cx="279" cy="132" r="4"/><circle cx="410" cy="35" r="4"/></g>
+<use href="#tower" transform="translate(72 69)scale(.61)"/><use href="#tower" x="197" y="52"/><use href="#tower" transform="translate(339 95)scale(.65)"/>
+<g stroke="#81ffee" opacity=".7"><ellipse cx="197" cy="158" rx="43" ry="9"/><ellipse cx="197" cy="158" rx="71" ry="15" opacity=".56"/><ellipse cx="197" cy="158" rx="101" ry="22" opacity=".32"/></g></svg>

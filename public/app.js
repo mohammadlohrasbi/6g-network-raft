@@ -181,8 +181,14 @@ document.addEventListener('DOMContentLoaded', () => {
   
   // Render network map if container exists
   if (document.getElementById('network-map')) {
-    renderNetworkMap();
-    log('Network map rendered', 'info');
+    try {
+      if (!window.vis?.Network) throw new Error('Network graph library unavailable');
+      renderNetworkMap();
+      log('Network map rendered', 'info');
+    } catch (err) {
+      document.getElementById('network-map').hidden=true;
+      log('Graph unavailable. Ledger controls remain available.', 'warn');
+    }
   }
   
   loadBtn.addEventListener('click', loadAssets);

@@ -30,6 +30,7 @@ async function request(url, body) {
 }
 function controls() {
   const network=field('scope').value==='network';
+  field('planNote').hidden=!network;
   field('contract').disabled=field('channel').disabled=network;
   field('profile').querySelector('[value="parallel"]').disabled=!network;
   if(!network && field('profile').value==='parallel')field('profile').value='load';
@@ -48,12 +49,16 @@ function controls() {
   field('rates').disabled=!['load','blocks','reads'].includes(field('profile').value);
   field('rateUnit').disabled=field('rates').disabled||profile==='reads';
   field('recordBytes').disabled=field('rateUnit').disabled||field('rateUnit').value!=='kbps';
+  for (const id of ['channel','contract','sizes','fixedTps','fixedBytes','rates','rateUnit','recordBytes']) {
+    const input=field(id);
+    input.closest('label').hidden=input.disabled;
+  }
   field('startResearch').disabled = !channels.length || (!network&&!field('contract').value) || busy || submitting;
 }
 function plan() {
   controls();
   const key=field('profile').value;
-  const n=field('scope').value==='network'?channels.flatMap(c=>c.contracts).filter(t=>key==='reads'||t.writable).length:1;
+  const n=field('scope').value==='network'?channels.flatMap(c=>c.contracts).filter(t=>key==='reads'||t.writable).length:Number(Boolean(field('contract').value));
   const sweep=tapeProfiles[key];
   const levels=tapeLevels();
   const rate=Number(field('tapeRate').value);
@@ -65,9 +70,14 @@ function plan() {
     field('tapeLevels').setCustomValidity(valid?'':'سطوح یا نرخ هدف را مطابق راهنمای Tape اصلاح کن.');
   }
   const samples=n*(sweep?levels.length:key==='load'||key==='blocks'||key==='reads'?rates().length:key==='payload'?field('sizes').value.split(/[,،]/).length:2)*Number(field('repeat').value);
+  const fmtCount=value=>channels.length&&Number.isFinite(value)&&value>=0?value.toLocaleString('fa-IR'):'—';
+  field('numTargets').textContent=fmtCount(n);
+  field('numRuns').textContent=fmtCount(samples);
+  field('numTx').textContent=fmtCount(samples*Number(field('tx').value));
+  field('toolName').textContent=sweep||key==='blocks'?'Tape':key==='tools'?'Caliper + Tape':'Caliper';
   const converted=field('recordBytes').disabled?'':' بار هر هدف به TPS گرد می‌شود: '+rates().map(k=>Math.round(k*1000/(8*Number((key==='load'&&field('fixedBytes').value)||field('recordBytes').value)))).join('، ')+' .';
   const description=sweep ? 'Tape با نرخ هدف '+rate+' و تغییر '+sweep.label+'.' : descriptions[key];
-  field('plan').textContent=description+converted+' تعداد اجرا: '+samples+'، تراکنش درخواستی: '+samples*Number(field('tx').value);
+  field('plan').textContent=description+converted;
 }
 function tapeLevels(){return field('tapeLevels').value.split(/[,،]/).map(Number);}
 function rates(){return field('rates').value.split(/[,،]/).map(v=>Number(v.trim()));}
@@ -172,6 +182,18 @@ async function refresh(preferred){
 }
 const showError=e=>field('error').textContent=e.message;
 field('experiment').oninput=plan;
+field('contract').onchange=plan;
+const labLinks=document.querySelector('.lab-links');
+function updateLabLink(){
+  const current=location.hash||'#experiment';
+  if(current==='#method')field('method').open=true;
+  for(const a of labLinks.children) {
+    if(a.hash===current)a.setAttribute('aria-current','location');
+    else a.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange',updateLabLink);
+updateLabLink();
 field('channel').onchange=field('profile').onchange=contracts;
 field('historyRuns').onchange=()=>refresh().catch(showError);
 field('experiment').onsubmit=async e=>{
@@ -182,6 +204,7 @@ field('experiment').onsubmit=async e=>{
       tape_levels:tapeLevels(),tape_rate:Number(field('tapeRate').value),
       sizes:field('sizes').value.split(/[,،]/).map(Number),fixed_tps:Number(field('fixedTps').value),fixed_bytes:field('fixedBytes').value?Number(field('fixedBytes').value):null,scope:field('scope').value,rate_unit:field('rateUnit').value,record_bytes:Number(field('recordBytes').value),rates:field('rates').disabled?[5,10,20]:rates(),deadline_ms:Number(field('deadline').value),reports_per_second:Number(field('reports').value),profile:field('profile').value,channel:field('channel').value,contract:field('contract').value,repeat:Number(field('repeat').value),txNumber:Number(field('tx').value)})).json();
     await refresh(r.id);
+    location.hash='results';
   } catch(err){showError(err);} finally{submitting=false;controls();}
 };
 field('stop').onclick=async()=>{
