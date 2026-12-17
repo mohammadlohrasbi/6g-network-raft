@@ -1,0 +1,77 @@
+'use strict';
+const fs=require('fs'),path=require('path');
+const engine=require('./dynamic-c');
+const dir=path.resolve(__dirname,'../test-tools/dynamic-c');
+const file=id=>path.join(dir,id+'.json');
+const uuid=/^[0-9a-f-]{36}$/;
+let current=null,last=null;
+function sample(r){
+ const mem=fs.readFileSync('/proc/meminfo','utf8');
+ const mib=name=>Math.floor(Number(mem.match(new RegExp(name+': *([0-9]+)'))?.[1])/1024);
+ const stat=fs.statfsSync(dir);
+ const s={ms:r.elapsed,freeDiskMiB:Math.floor(stat.bavail*stat.bsize/1048576),
+   availableMiB:mib('MemAvailable'),freeSwapMiB:mib('SwapFree'),swapMiB:mib('SwapTotal'),
+   cpu:fs.readFileSync('/proc/stat','utf8').split('\n')[0].trim().split(/\s+/).slice(1,9).map(Number)};
+ if(![s.freeDiskMiB,s.availableMiB,s.freeSwapMiB].every(Number.isFinite))throw Error('خواندن منابع سرور ممکن نشد.');
+ const prev=r.samples.at(-1);
+ if(prev){
+   const delta=s.cpu.map((v,i)=>v-prev.cpu[i]);
+   const total=delta.reduce((a,b)=>a+b,0);
+   if(total>0)s.hostBusyPct=Math.round(1000*(total-delta[3]-delta[4])/total)/10;
+ }
+ r.samples.push(s);
+ if(s.freeDiskMiB<1024||s.availableMiB<320||(s.swapMiB>0&&s.freeSwapMiB<128))
+   throw Error('کمبود منابع سرور. فضای دیسک، حافظه و Swap را بررسی کنید.');
+}
+function save(r){
+ const dst=file(r.id);
+ fs.writeFileSync(dst+'.tmp',JSON.stringify(r),{mode:0o600});
+ fs.renameSync(dst+'.tmp',dst);
+}
+function mount(router,ready){
+ router.get('/dynamic-c',(req,res)=>{
+   const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.json')&&uuid.test(n.slice(0,-5))).map(n=>({id:n.slice(0,-5),time:fs.statSync(path.join(dir,n)).mtimeMs})).sort((a,b)=>b.time-a.time):[];
+   res.json({groups:engine.groups,targets:engine.targets.map(t=>t.id),files,active:current?.id,last:last?.id});
+ });
+ router.get('/dynamic-c/:id',(req,res)=>{
+   const id=req.params.id;
+   if(!uuid.test(id))return res.sendStatus(404);
+   if(current?.id===id)return res.json(current);
+   if(last?.id===id)return res.json(last);
+   if(!fs.existsSync(file(id)))return res.sendStatus(404);
+   const r=JSON.parse(fs.readFileSync(file(id),'utf8'));
+   if(['running','preparing','draining'].includes(r.status)){
+     r.status='interrupted';
+     for(const row of r.rows)if(row.outcome==='pending')row.outcome='unconfirmed';
+   }
+   res.json(r);
+ });
+ router.post('/dynamic-c/stop',(req,res)=>{
+   if(!current||current.id!==req.body?.id)return res.sendStatus(409);
+   current.stop=true;
+   res.json({id:current.id});
+ });
+ router.post('/dynamic-c/:action',(req,res)=>{
+   const action=req.params.action;
+   let c;
+   try{c=engine.config(req.body);}catch(e){return res.status(400).json({error:e.message});}
+   if(action==='preview')return res.json(engine.preview(c));
+   if(action!=='start'||req.body.confirm!==true)return res.sendStatus(400);
+   const check=ready();
+   if(current||!check)return res.status(409).json({error:'ابتدا پوشش خواندن را در مرکز عملیات کامل کنید و منتظر پایان سایر آزمون‌ها بمانید.'});
+   const r=engine.newRun(c,'fabric');r.checkId=check;
+   try{fs.mkdirSync(dir,{recursive:true,mode:0o700});sample(r);save(r);}
+   catch(e){return res.status(409).json({error:e.message});}
+   current=r;
+   let checkpoint=0;
+   engine.execute(r,engine.gatewayClient(),run=>{
+     sample(run);
+     if(run.elapsed>=checkpoint){save(run);checkpoint=run.elapsed+15000;}
+   }).catch(e=>{r.status='failed';r.error=e.message;}).finally(()=>{
+     try{save(r);}catch(e){r.saveError=e.message;}
+     last=r;current=null;
+   });
+   res.status(202).json({id:r.id});
+ });
+}
+module.exports={mount,busy:()=>!!current,sample};

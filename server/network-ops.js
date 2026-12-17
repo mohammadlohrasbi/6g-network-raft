@@ -52,6 +52,14 @@ router.use((req, res, next) => {
 });
 const research = require('./research');
 const studies=require('./study-routes');
+const dynamicC=require('./dynamic-routes');
+dynamicC.mount(router,()=>{
+  if(active||studies.busy()||research.busy()||runner.listJobs().some(j=>j.status==='running'))return false;
+  const checked=state();
+  return checked.status==='ready'&&checked.id;
+});
+router.use((req,res,next)=>req.method==='POST'&&dynamicC.busy()
+  ?res.status(409).json({error:'سناریوی C در حال اجراست.'}):next());
 router.use('/studies',(req,res,next)=>req.method==='POST' && req.path==='/' &&
   (active||research.busy()||runner.listJobs().some(j=>j.status==='running'))?res.sendStatus(409):next(),studies);
 router.use((req,res,next)=>req.method==='POST'&&studies.busy()?res.sendStatus(409):next());
@@ -139,6 +147,6 @@ router.get('/runs/:id/:name', (req,res) => {
   if (!['run.log','reads.csv'].includes(name)) return res.sendStatus(404);
   res.download(path.join(dir,id,name),id+'-'+name);
 });
-router.blockBenchDuringDeploy = (req,res,next) => active || studies.busy() || research.busy()
+router.blockBenchDuringDeploy = (req,res,next) => dynamicC.busy() || active || studies.busy() || research.busy()
   ? res.status(409).json({error:'Wait for the network check to finish.'}) : next();
 module.exports=router;

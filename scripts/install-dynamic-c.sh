@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# One-shot addition to an existing dashboard. Does not run any Fabric operations.
+set -euo pipefail
+cd /root/6g-network-raft
+rev=${1:?release SHA}
+[[ $rev =~ ^[a-f0-9]{40}$ ]]
+base=0ca12a2ab2a718955af64b8d97b196de0848dbc5
+git merge-base --is-ancestor "$base" "$rev"
+exec 9>/run/lock/6g-dynamic-install.lock
+flock -n 9
+files=(public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
+work=$(mktemp -d /root/dynamic-backup.XXXXXXXX)
+echo "Backup: $work"
+mkdir -p "$work"/{old,new}/{public,server}
+for f in "${files[@]}"; do
+  [[ ! -L "$f" ]]
+  git show "$rev:$f" > "$work/new/$f"
+  if [[ -f "$f" ]]; then
+    cp -p "$f" "$work/old/$f"
+    if cmp -s "$f" "$work/new/$f"; then continue; fi
+    case "$f" in
+      public/test-guide-fa.html)
+        python3 - "$f" "$work/new/$f" <<'PYGUIDE'
+from pathlib import Path
+import sys
+source,staged=map(Path,sys.argv[1:])
+old=source.read_text()
+new=staged.read_text()
+if 'id="dynamic-c"' in old:
+    if new[new.index('<h2 id="dynamic-c">'):new.rindex('</div>',0,new.index('</main>'))] not in old:
+        sys.exit("STOP: existing appendix differs")
+    staged.write_text(old)
+else:
+    mark='<nav id="TOC"'
+    pos=old.index('</nav>',old.index(mark))
+    nav=new[new.index('<div class="unit"><a href="#dynamic-c" class='):new.index('</nav>',new.index(mark))]
+    body=new[new.index('<h2 id="dynamic-c">'):new.rindex('</div>',0,new.index('</main>'))]
+    old=old[:pos]+nav+old[pos:]
+    pos=old.rindex('</div>',0,old.index('</main>'))
+    old=old[:pos]+body+old[pos:]
+    marker='<div class="article"><div class="jumpgrid">'
+    old=old.replace(marker,marker+'<a href="#dynamic-c">پیوست C · آزمایش شبکهٔ پویا ←</a>',1)
+    staged.write_text(old)
+PYGUIDE
+        ;;
+      public/research.html|server/network-ops.js)
+        # Apply just the additions to the currently installed file. Never replace local prose.
+        git diff -U1 "$base" "$rev" -- "$f" > "$work/patch"
+        cp "$f" "$work/new/$f"
+        (cd "$work/new" && git apply --check "$work/patch" && git apply "$work/patch") || {
+          echo "STOP: incompatible local edits in $f"; exit 1; } ;;
+      *) echo "STOP: local file differs: $f"; exit 1 ;;
+    esac
+  fi
+done
+for f in bench-catalog.js contract-fn-map.js scenario-core.js; do
+  cp "server/$f" "$work/new/server/"
+done
+cp server/connection.js "$work/new/server/"
+for f in "$work/new"/server/*.js "$work/new/public/dynamic-c.js"; do node --check "$f"; done
+node --test "$work/new/server/dynamic-c.test.js"
+changed=()
+rollback(){
+  trap - ERR
+  for f in "${changed[@]}"; do
+    if [[ -f "$work/old/$f" ]]; then cp -p "$work/old/$f" "$f"; else rm -f -- "$f"; fi
+  done
+  systemctl restart dashboard.service || true
+  echo "ROLLBACK: $work"
+  exit 1
+}
+trap rollback ERR
+for f in "${files[@]}"; do
+  if cmp -s "$work/new/$f" "$f"; then continue; fi
+  changed+=("$f")
+  install -m 644 "$work/new/$f" "$f"
+done
+if (( ${#changed[@]} )); then systemctl restart dashboard.service; fi
+url=http://127.0.0.1:3000
+curl --noproxy '*' -fsS --retry 8 --retry-all-errors --retry-delay 1 "$url/dynamic-c.html" -o "$work/page"
+grep -Fq 'dynamic-c.js' "$work/page"
+code=$(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' "$url/api/network-ops/dynamic-c")
+test "$code" = 403
+trap - ERR
+echo PASS_DYNAMIC_C_INSTALLED

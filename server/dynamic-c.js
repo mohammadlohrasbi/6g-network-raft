@@ -1,0 +1,209 @@
+'use strict';
+const {allTargets,buildArgs,BENCH_SEED}=require('./bench-catalog');
+const {makeRng}=require('./scenario-core');
+const {randomUUID}=require('crypto');
+const {performance}=require('perf_hooks');
+const targets=allTargets();
+const byName=new Map(targets.map(t=>[t.id,t]));
+const groups=[
+ ['radio',25,'datachannel connectivitychannel'],
+ ['resource',15,'resourcechannel managementchannel optimizationchannel'],
+ ['monitor',15,'networkchannel monitoringchannel performancechannel'],
+ ['iot',15,'iotchannel'],
+ ['traffic',10,'trafficchannel sessionchannel'],
+ ['security',5,'authchannel securitychannel accesschannel'],
+ ['analytics',5,'analyticschannel'],
+ ['audit',5,'auditchannel'],
+ ['other',5,'policychannel compliancechannel integrationchannel faultchannel']
+];
+function config(body={}){
+ if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Invalid configuration');
+ if(body.weights!==undefined&&(!Array.isArray(body.weights)||body.weights.length!==groups.length))throw Error('Nine weights required');
+ const c={};
+ for(const [name,value,min,max] of [['users',3,1,40],['iot',2,1,40],['seed',42,1,2147483647],['speed',15,0,60],['tps',2,1,20],['seconds',150,10,600],['limit',3,1,8]]){
+   const n=body[name]??value;
+   if(!Number.isInteger(n)||n<min||n>max)throw Error('Invalid '+name);
+   c[name]=n;
+ }
+ if(c.tps*c.seconds>3000)throw Error('حداکثر ۳۰۰۰ درخواست در هر اجرا');
+ c.weights=groups.map(([key,w],i)=>{
+   const v=body.weights?.[i]??w;
+   if(!Number.isInteger(v)||v<0||v>100)throw Error(key);
+   return v;
+ });
+ if(c.weights.reduce((a,b)=>a+b,0)!==100)throw Error('جمع وزن‌ها باید صد باشد.');
+ return c;
+}
+// Four equal phases in time, exact total N. Half-open intervals avoid double arrivals.
+function schedule(c){
+ const n=c.seconds*c.tps, times=[];
+ let done=0;
+ for(const [phase,end] of [0.125,0.375,0.875,1].entries()){
+   const count=Math.round(end*n)-done;
+   for(let j=0;j<count;j++)times.push({phase:phase+1,due:Math.round((phase+j/count)*c.seconds*250)});
+   done+=count;
+ }
+ return times;
+}
+function layout(sites){
+ if(!Array.isArray(sites)||sites.length!==8)throw Error('هشت آنتن لازم است.');
+ return Array.from({length:8},(_,i)=>{
+   const a=sites.find(x=>x.antennaID==='antenna-'+(i+1));
+   if(!a||![a.x,a.y].every(n=>Number.isFinite(n)&&n>=0&&n<=10000))throw Error('Invalid antenna layout');
+   return {x:a.x,y:a.y,id:a.antennaID,org:i+1};
+ });
+}
+function planner(c,sites,runId){
+ const rng=makeRng(c.seed), prefix='dc-'+runId;
+ const buckets=groups.map(([,w,list])=>targets.filter(t=>list.split(' ').includes(t.channel)));
+ const cycle=targets.slice();
+ for(let i=cycle.length-1;i>0;i--){
+   const j=Math.floor(rng()*(i+1));[cycle[i],cycle[j]]=[cycle[j],cycle[i]];
+ }
+ const devices=Array.from({length:c.users+c.iot},(_,i)=>{
+   const angle=rng()*Math.PI*2;
+   return {key:prefix+'-d'+i,iot:i>=c.users,x:rng()*10000,y:rng()*10000,
+     dx:Math.cos(angle),dy:Math.sin(angle),stage:0,busy:false};
+ });
+ const bounce=n=>10000-Math.abs(((n%20000+20000)%20000)-10000);
+ let cover=0,actor=0,slot=0;
+ return (seq,time)=>{
+   let kind=['coverage','weighted','flow'][slot++%3],d,t,group='';
+   if(kind==='flow'){
+     for(let i=0;i<devices.length;i++){
+       const next=devices[actor++%devices.length];
+       if(!next.busy){d=next;break;}
+     }
+     if(!d)kind='weighted';
+   }
+   if(kind==='coverage')t=cycle[cover++%cycle.length];
+   if(kind==='weighted'){
+     let ticket=rng()*100;
+     const i=c.weights.findIndex(w=>(ticket-=w)<0);
+     group=groups[i][0];
+     t=buckets[i][Math.floor(rng()*buckets[i].length)];
+   }
+   if(!d){
+     const sensor=t.contract.includes('IoT')||t.params.includes('deviceID');
+     d=devices[(sensor?c.users:0)+Math.floor(rng()*(sensor?c.iot:c.users))];
+   }
+   const distance=d.iot?0:c.speed*time/1000;
+   const x=Math.round(bounce(d.x+d.dx*distance)),y=Math.round(bounce(d.y+d.dy*distance));
+   const dist=s=>Math.hypot(s.x-x,s.y-y);
+   const site=sites.reduce((a,b)=>dist(a)<=dist(b)?a:b);
+   const changed=!!d.last&&d.last!==site.id;
+   if(kind==='flow'){
+     const route=d.iot?['authchannel/AuthenticateIoT','iotchannel/LocationBasedIoTConnection',
+       'iotchannel/LocationBasedIoTBandwidth','iotchannel/MonitorIoT','auditchannel/LogIoTAudit']:
+       ['authchannel/AuthenticateUser','datachannel/LocationBasedAssignment',
+        'datachannel/LocationBasedSignalStrength','datachannel/LocationBasedBandwidth','auditchannel/LogUserAudit'];
+     t=byName.get(changed&&d.stage>0?'connectivitychannel/LocationBasedRoaming':route[d.stage]);
+     d.busy=true;
+   }
+   const args=t.writable?buildArgs(t.contract,seq,prefix):[];
+   t.params.forEach((p,i)=>{
+     if(p==='x'||p==='y')args[i]=String(p==='x'?x:y);
+     if(p==='antennaID')args[i]=site.id;
+     if(kind==='flow'&&['userID','entityID','deviceID'].includes(p))args[i]=d.key;
+   });
+   const row={seq,kind,group,device:d.key,sensor:d.iot,x,y,nearest:site.id,org:site.org,
+     channel:t.channel,contract:t.contract,fn:t.writable?t.fn:t.readAllFn,op:t.writable?'write':'read',
+     bytes:args.reduce((s,arg)=>s+Buffer.byteLength(arg),0)};
+   if(kind==='flow'){row.step=d.stage;row.previous=d.previous??null;row.handover=changed&&d.stage>0;}
+   return {row,args,finish(ok){
+     if(kind!=='flow')return;
+     d.busy=false;d.previous=seq;
+     if(ok){d.last=site.id;d.stage=row.handover?1:(d.stage+1)%5;}
+     else{d.stage=0;d.last=null;}
+   }};
+ };
+}
+function gatewayClient(){
+ const pool=new Map();
+ async function contract(org,ch,cc){
+   if(!pool.has(org))pool.set(org,require('./connection').connectGateway(org));
+   return (await pool.get(org)).gateway.getNetwork(ch).getContract(cc);
+ }
+ return {
+  async sites(){
+   const cc=await contract(1,'datachannel','LocationBasedSignalStrength');
+   return layout(JSON.parse(Buffer.from(await cc.evaluateTransaction('NetworkStatus')).toString()));
+  },
+  async send(r,args){
+   const cc=await contract(r.org,r.channel,r.contract);
+   const proposal=cc.newProposal(r.fn,{arguments:args});
+   r.txid=proposal.getTransactionId();
+   if(r.op==='read'){await proposal.evaluate();return 'read_ok';}
+   const endorsed=await proposal.endorse();
+   const commit=await endorsed.submit();
+   const status=await commit.getStatus();
+   r.code=Number(status.code);r.block=String(status.blockNumber);
+   return status.successful?'valid':'invalid';
+  },
+  async close(){for(const v of await Promise.allSettled(pool.values()))if(v.status==='fulfilled'){
+    v.value.gateway.close();v.value.client.close();
+  }}
+ };
+}
+function newRun(c,mode){
+ return {id:randomUUID(),mode,config:c,layoutSeed:BENCH_SEED,created:new Date().toISOString(),
+  status:'preparing',planned:c.tps*c.seconds,rows:[],samples:[],elapsed:0,stop:false};
+}
+function preview(c){
+ const r=newRun(c,'preview');
+ const sites=Array.from({length:8},(_,i)=>({id:'antenna-'+(i+1),org:i+1,x:1250+2500*(i%4),y:i<4?2500:7500}));
+ const plan=planner(c,sites,r.id);
+ schedule(c).forEach(({phase,due},i)=>{
+   const task=plan(i,due);
+   r.rows.push({...task.row,phase,due,outcome:'planned'});task.finish(true);
+ });
+ r.sites=sites;r.status='preview';return r;
+}
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
+async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait){
+ const pending=new Set(),c=r.config;
+ let start,bad=0;
+ try{
+   sample(r);
+   r.sites=await client.sites();
+   const plan=planner(c,r.sites,r.id);
+   r.status='running';start=clock();r.startEpoch=Date.now();
+   let check=0;
+   const elapsed=()=>Math.round(clock()-start);
+   for(const [seq,{phase,due}] of schedule(c).entries()){
+     if(r.stop)break;
+     await sleep(due-elapsed());
+     if(r.stop)break;
+     r.elapsed=elapsed();
+     if(r.elapsed>=c.seconds*1000){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
+     if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
+     if(pending.size>=c.limit||elapsed()-due>500/c.tps+250){
+       r.rows.push({seq,due,phase,outcome:pending.size>=c.limit?'busy':'late'});continue;
+     }
+     const task=plan(seq,elapsed()),row=task.row;
+     Object.assign(row,{phase,due,start:elapsed(),outcome:'pending'});
+     r.rows.push(row);
+     const p=Promise.resolve().then(()=>client.send(row,task.args)).then(status=>{row.outcome=status;})
+      .catch(e=>{row.outcome='unconfirmed';row.error=String(e.message||e).slice(0,240);})
+      .finally(()=>{
+        row.end=elapsed();row.ms=row.end-row.start;
+        const ok=['valid','read_ok'].includes(row.outcome);
+        task.finish(ok);pending.delete(p);
+        bad=ok?0:bad+1;
+        if(bad>=6){r.stop=true;r.reason='شش درخواست پیاپی بدون موفقیت';}
+      });
+     pending.add(p);
+   }
+   if(!r.stop)await sleep(c.seconds*1000-elapsed());
+ }catch(e){r.error=String(e.message||e).slice(0,350);}
+ finally{
+   r.status='draining';
+   await Promise.allSettled(pending);
+   if(start!==undefined)r.elapsed=Math.round(clock()-start);
+   await client.close();
+   r.status=r.error?'failed':r.stop?'stopped':r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))?'partial':'finished';
+   r.ended=new Date().toISOString();
+ }
+ return r;
+}
+module.exports={targets,groups,config,schedule,planner,preview,execute,newRun,gatewayClient,layout};
