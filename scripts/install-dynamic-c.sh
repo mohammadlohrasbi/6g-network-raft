@@ -59,27 +59,70 @@ done
 cp server/connection.js "$work/new/server/"
 for f in "$work/new"/server/*.js "$work/new/public/dynamic-c.js"; do node --check "$f"; done
 node --test "$work/new/server/dynamic-c.test.js"
+url=http://127.0.0.1:3000
+probe(){
+  curl --noproxy '*' --connect-timeout 2 --max-time 5 -fsS "$url/$1" -o "$work/$2" 2>"$work/probe.err"
+}
+wait_api(){
+  local start=$SECONDS
+  echo "Waiting for dashboard API (up to 120s)..."
+  while (( SECONDS-start < 120 )); do
+    if probe api/bench/catalog catalog.json && systemctl is-active --quiet dashboard.service; then
+      echo "Dashboard API ready after $((SECONDS-start))s"
+      return 0
+    fi
+    sleep 2
+  done
+  cat "$work/probe.err" >&2
+  return 1
+}
 changed=()
+since=$(date +%s)
 rollback(){
   trap - ERR
+  set +e
+  echo "Installation failed at line $1. Diagnostics: $work/dashboard.log" >&2
+  journalctl -u dashboard.service --since "@$since" -n 60 --no-pager > "$work/dashboard.log" 2>&1
+  tail -20 "$work/dashboard.log" >&2
+  local failed=0 f
   for f in "${changed[@]}"; do
-    if [[ -f "$work/old/$f" ]]; then cp -p "$work/old/$f" "$f"; else rm -f -- "$f"; fi
+    if [[ -f "$work/old/$f" ]]; then cp -p "$work/old/$f" "$f" || failed=1
+    else rm -f -- "$f" || failed=1; fi
   done
-  systemctl restart dashboard.service || true
-  echo "ROLLBACK: $work"
+  if (( failed )); then echo "RESTORE_FAILED: $work" >&2
+  elif (( ${#changed[@]} )); then
+    echo "ROLLBACK: $work"
+    if systemctl restart dashboard.service && wait_api; then echo 'PASS_RESTORED_API'
+    else echo 'RESTORED_API_UNCONFIRMED' >&2; fi
+  fi
   exit 1
 }
-trap rollback ERR
+trap 'rollback "$LINENO"' ERR
 for f in "${files[@]}"; do
   if cmp -s "$work/new/$f" "$f"; then continue; fi
   changed+=("$f")
   install -m 644 "$work/new/$f" "$f"
 done
 if (( ${#changed[@]} )); then systemctl restart dashboard.service; fi
-url=http://127.0.0.1:3000
-curl --noproxy '*' -fsS --retry 8 --retry-all-errors --retry-delay 1 "$url/dynamic-c.html" -o "$work/page"
-grep -Fq 'dynamic-c.js' "$work/page"
-code=$(curl --noproxy '*' -sS -o /dev/null -w '%{http_code}' "$url/api/network-ops/dynamic-c")
+wait_api
+probe dynamic-c.html page
+cmp "$work/new/public/dynamic-c.html" "$work/page"
+probe dynamic-c.js client.js
+cmp "$work/new/public/dynamic-c.js" "$work/client.js"
+code=$(curl --noproxy '*' --connect-timeout 2 --max-time 8 -sS -o /dev/null -w '%{http_code}' "$url/api/network-ops/dynamic-c")
 test "$code" = 403
 trap - ERR
 echo PASS_DYNAMIC_C_INSTALLED
+node - <<'NODE'
+const r={elapsed:0,samples:[]};
+const fs=require('fs');
+try {
+  fs.mkdirSync('test-tools/dynamic-c',{recursive:true,mode:0o700});
+  require('./server/dynamic-routes').sample(r);
+  console.log('RESOURCE_CHECK_PASS');
+} catch(e) {
+  console.log('PREVIEW_ONLY:',e.message);
+}
+const s=r.samples[0];
+if(s) console.log('Available MiB: disk='+s.freeDiskMiB+' RAM='+s.availableMiB+' swap='+s.freeSwapMiB);
+NODE
