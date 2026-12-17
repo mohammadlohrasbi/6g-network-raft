@@ -10,7 +10,7 @@ const pairedUI=(()=>{
  const picker=el('pairName'),box=el('pairFields');
  let targets,inputs;
  function init(data){
-   targets=data;
+   targets=data;suiteUI.init(groups,titles);
    for(const [title,items] of groups){
      const g=document.createElement('optgroup');g.label=title;
      for(const [k,v] of Object.entries(items))g.append(new Option(v,k));
@@ -21,7 +21,8 @@ const pairedUI=(()=>{
  function configure(){
    const name=picker.value;
    inputs={};box.replaceChildren();
-   el('fault').hidden=name!=='raft';el('faultCheck').checked=false;
+   el('suiteSetup').hidden=name!=='suite';
+   el('fault').hidden=name!=='raft'&&!(name==='suite'&&suiteUI.names().includes('raft'));el('faultCheck').checked=false;
    el('pairHint').textContent=!name?'بار پویای مستقل مانند قبل اجرا می‌شود.':
    'بار آزمون به بار C اضافه می‌شود. با پایان آزمون، ارسال C هم تمام می‌شود. سقف چرخه‌ها را متناسب با زمان آزمایش تعیین کنید.';
    if(!name)return;
@@ -35,6 +36,11 @@ const pairedUI=(()=>{
      }
      x.required=k!=='fixed_bytes';x.id='pair_'+k;
      inputs[k]=x;label.append(x);box.append(label);return x;
+   }
+   if(name==='suite'){
+     el('pairHint').textContent='در هر مرحله یک آزمون با بار متحرک کل شبکه اجرا می‌شود. تنظیمات زیر برای آزمون‌های مرتبط مشترک‌اند. قبل از شروع، تعداد درخواست‌ها را در پیش‌نمایش ببینید.';
+     add('cycles','سقف چرخه در هر مرحله',Math.max(1,Math.min(60,Math.floor(12000/(+el('seconds').value*+el('tps').value)))),1,60);
+     suiteUI.settings(add);return;
    }
    add('cycles','حداکثر چرخهٔ C',3,1,60);
    if(name in groups[2][1]){
@@ -76,11 +82,13 @@ const pairedUI=(()=>{
      else if(x.type==='text')test[k]=x.value.split(/[,،]/).map(Number);
      else test[k]=x.type==='number'?Number(x.value):x.value;
    }
-   if(test.name==='raft')test.confirmFault=el('faultCheck').checked;
+   if(test.name==='suite'){test.names=suiteUI.names();test.width=+test.width;}
+   if(test.name==='raft'||test.names?.includes('raft'))test.confirmFault=el('faultCheck').checked;
    return test;
  }
  function show(r){
-   const t=r.test,p=el('pairResult');p.replaceChildren();p.hidden=!t;
+   const t=r.test,p=el('pairResult');p.replaceChildren();p.hidden=!t&&!r.suite;
+   if(r.suite)suiteUI.report(r,p);
    if(!t)return;
    function line(tag,s){const x=document.createElement(tag);x.textContent=s;p.append(x);return x;}
    line('h2','آزمون همراه · '+titles[t.name]);

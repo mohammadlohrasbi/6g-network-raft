@@ -2,7 +2,7 @@
 // Pair a single native study with C. The native engine owns its own data and cleanup.
 const research=['load','payload','reads','workers','tools','parallel','blocks','tapeBurst','tapeConnections','tapeClients'];
 const studies=['freshness','spread','hotspot','interference','growth','raft'];
-function prepare(spec,c,live,check,adapter){
+function prepare(spec,c,live,check,adapter,width){
  if(spec==null)return null;
  const name=spec.name;
  const type=research.includes(name)?'research':studies.includes(name)?'studies':null;
@@ -17,6 +17,10 @@ function prepare(spec,c,live,check,adapter){
  if(type==='research'&&!['contract','network'].includes(spec.scope))throw Error('دامنهٔ آزمون را انتخاب کنید.');
  const api=adapter||require(type==='research'?'./research':'./study-routes').paired;
  const child=api.prepare({...spec,...(name==='raft'?{tps:1}:{}),profile:name,kind:name,confirm:name==='raft'},check,!live);
+ if(width&&type==='research'&&name!=='parallel'){
+   child.conditions=child.conditions.map(level=>({...level,width}));
+   child.concurrency=width;
+ }
  const info={name,type,cycles,maxSeconds:cycles*c.seconds,status:'planned',
    ...(type==='research'?{scope:child.scope,channel:child.channel,contract:child.contract,conditions:child.conditions,
     targets:child.targets.length,repeat:child.repeat,txNumber:child.txNumber,

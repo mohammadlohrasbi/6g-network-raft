@@ -9,7 +9,8 @@ git merge-base --is-ancestor "$base" "$rev"
 exec 9>/run/lock/6g-dynamic-install.lock
 flock -n 9
 previous=dcad748faba907e1198c673093edbf0e27cbfda4
-files=(public/dynamic-tests.js public/research.js public/studies.js server/research.js server/study-routes.js server/dynamic-tests.js server/dynamic-tests.test.js public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
+paired=27ea97913f0a262601373863af6a2253a30162a1
+files=(public/dynamic-suite.js server/dynamic-suite.js public/dynamic-tests.js public/research.js public/studies.js server/research.js server/study-routes.js server/dynamic-tests.js server/dynamic-tests.test.js public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
 work=$(mktemp -d /root/dynamic-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
@@ -20,6 +21,7 @@ for f in "${files[@]}"; do
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
     if oldsha=$(git rev-parse --verify "$previous:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
+    if oldsha=$(git rev-parse --verify "$paired:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     case "$f" in
       public/test-guide-fa.html)
         python3 - "$f" "$work/new/$f" <<'PYGUIDE'
@@ -28,12 +30,14 @@ import sys
 source,staged=map(Path,sys.argv[1:])
 old=source.read_text()
 new=staged.read_text()
-if 'id="dynamic-c"' in old and 'id="dc-tests"' not in old:
+if 'id="dynamic-c"' in old and 'id="dc-suite"' not in old:
+    anchor='dc-tests' if 'id="dc-tests"' in old else 'dc-results'
+    first='dc-suite' if anchor=='dc-tests' else 'dc-tests'
     pos=old.rindex('</div>',0,old.index('</main>'))
-    extra=new[new.index('<h3 id="dc-tests">'):new.rindex('</div>',0,new.index('</main>'))]
+    extra=new[new.index('<h3 id="'+first+'">'):new.rindex('</div>',0,new.index('</main>'))]
     old=old[:pos]+extra+old[pos:]
-    pos=old.index('</a>',old.index('<a href="#dc-results">'))+4
-    link=new[new.index('<a href="#dc-tests">'):new.index('</a>',new.index('<a href="#dc-tests">'))+4]
+    pos=old.index('</a>',old.index('<a href="#'+anchor+'">'))+4
+    link=new[new.index('<a href="#'+first+'">'):new.index('</a>',new.index('<a href="#dc-suite">'))+4]
     staged.write_text(old[:pos]+link+old[pos:])
 elif 'id="dynamic-c"' in old:
     if new[new.index('<h2 id="dynamic-c">'):new.rindex('</div>',0,new.index('</main>'))] not in old:
@@ -121,6 +125,8 @@ if (( ${#changed[@]} )); then systemctl restart dashboard.service; fi
 wait_api
 probe dynamic-c.html page
 cmp "$work/new/public/dynamic-c.html" "$work/page"
+probe dynamic-suite.js suite.js
+cmp "$work/new/public/dynamic-suite.js" "$work/suite.js"
 probe dynamic-tests.js tests.js
 cmp "$work/new/public/dynamic-tests.js" "$work/tests.js"
 probe dynamic-c.js client.js

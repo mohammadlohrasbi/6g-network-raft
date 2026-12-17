@@ -56,3 +56,48 @@ test('cycle cap, resource failure and stop drain the child',async()=>{
    const r=await simulate(mode);assert.equal(r.test.status,'cancelled');assert.equal(r.status,mode==='guard'?'failed':'stopped');
  }
 });
+const suite=require('./dynamic-suite');
+const all={...spec,name:'suite',names:[...tests.studies,...tests.research],width:2,cycles:3,connections:[1,2],bursts:[1,2]};
+test('dynamic suite covers native network targets, preserves parallel contrast and schedules Raft last',()=>{
+ let data;
+ endpoints['/dynamic-c/:action']({params:{action:'preview'},body:{test:all}},{json(x){data=x;},status(n){throw Error(String(n));}});
+ const stages=data.suite.stages;
+ assert.equal(stages.length,16);
+ assert.equal(stages.at(-1).name,'raft');
+ for(const stage of stages.slice(0,10)){
+   assert.equal(stage.scope,'network');
+   assert.equal(stage.targets,stage.name==='reads'?90:89);
+   assert.deepEqual(stage.conditions.map(x=>x.width),stage.name==='parallel'?[1,2]:stage.conditions.map(()=>2));
+ }
+ assert.throws(()=>suite.prepare(all,d.config(),true),/Orderer/);
+ for(const change of [{names:[]},{names:['load','load']},{names:['bogus']},{width:8},{cycles:61}]){
+   assert.throws(()=>suite.prepare({...all,...change},d.config(),false));
+ }
+});
+test('full suite keeps stages separate, drains in order and stops on resource or operator abort',async()=>{
+ for(const stop of [false,true]){
+   const bundle=suite.prepare(all,d.config(),false),create=()=>d.newRun(d.config(),'mock');
+   const first=create();first.checkId='check';
+   const ids=new Set();let active=false;
+   await suite.execute(bundle,first,{create,ready:()=>first.checkId,activate(){assert.equal(active,false);active=true;},
+     save(r){JSON.stringify(r);},async run(r,pair){
+       assert.ok(!ids.has(r.id));ids.add(r.id);
+       r.rows=d.targets.map((t,i)=>({...t,start:i,end:i+1,ms:1,bytes:10,outcome:t.writable?'valid':'read_ok'}));
+       r.startEpoch=1000;r.elapsed=100;
+       pair.info.ended=new Date(1020).toISOString();pair.info.status='finished';
+       r.stop=stop;r.status=stop?'stopped':'finished';await new Promise(setImmediate);active=false;
+     }});
+   assert.equal(ids.size,stop?1:16);assert.equal(bundle.report.status,stop?'stopped':'finished');
+   const m=bundle.report.stages[0].coverage;
+   assert.equal(m.during,20);assert.equal(m.successful,90);assert.equal(m.channels,20);assert.equal(m.valid,89);
+ }
+});
+test('short native study leaves C running for real target coverage without replaying child',async()=>{
+ const cfg=d.config(),r=d.newRun(cfg,'mock');r.suite={};let time=0,launches=0;
+ const p=tests.prepare({...spec,name:'spread'},cfg,true,null,{
+   prepare:()=>({rows:[],id:'demo'}),async launch(child){launches++;child.status='finished';}
+ });
+ await d.execute(r,{sites:async()=>d.preview(cfg).sites,send:async x=>x.op==='read'?'read_ok':'valid',close:async()=>{}},
+   ()=>{},()=>time,async n=>{time+=Math.max(n,0);await new Promise(setImmediate);},p);
+ assert.equal(launches,1);assert.equal(new Set(r.rows.map(x=>x.channel+'/'+x.contract)).size,90);
+});

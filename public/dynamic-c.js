@@ -137,7 +137,7 @@ $('plan').oninput=e=>{if(e.target!==$('allow'))$('allow').checked=false;if(!['al
 $('plan').onsubmit=e=>{e.preventDefault();if(!active)action(async()=>show(await call('/preview',values())));};
 $('start').onclick=()=>action(async()=>{
  if(!$('plan').reportValidity()||!$('allow').checked||active)return;
- if(values().test?.name==='raft'&&!$('faultCheck').checked)throw Error('قطع گره را جداگانه تأیید کنید.');
+ if((values().test?.name==='raft'||values().test?.names?.includes('raft'))&&!$('faultCheck').checked)throw Error('قطع گره را جداگانه تأیید کنید.');
  const r=await call('/start',{...values(),confirm:true});active=r.id;$('faultCheck').checked=false;$('allow').checked=false;await poll();
 });
 $('stop').onclick=()=>action(async()=>{await call('/stop',{id:active});$('note').textContent='ارسال تازه متوقف می‌شود. منتظر پاسخ درخواست‌های جاری بمانید.';});
@@ -147,6 +147,9 @@ action(async()=>{
  catalog.groups.forEach(([,w],i)=>input('weights','w'+i,labels[i],w,0,100));
  budget();
  if(active)await poll();
+ else if(catalog.files.some(f=>f.id===new URLSearchParams(location.search).get('stage'))){
+   $('history').value=new URLSearchParams(location.search).get('stage');show(await call('/'+$('history').value));
+ }
  else if(catalog.last||catalog.files.length)show(await call('/'+(catalog.last||catalog.files[0].id)));
  else show(await call('/preview',values()));
 });

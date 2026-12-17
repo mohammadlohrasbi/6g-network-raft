@@ -177,22 +177,25 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    const elapsed=()=>Math.round(clock()-start);
    const timeline=schedule(c),cycles=pair?.info.cycles||1;
    r.planned=timeline.length*cycles;
+   const issued=new Set();
+   const complete=()=>pair?.done&&(!r.suite||pair.info.status==='failed'||issued.size===targets.length);
    for(let seq=0;seq<r.planned;seq++){
      const slot=timeline[seq%timeline.length],phase=slot.phase;
      const due=slot.due+Math.floor(seq/timeline.length)*c.seconds*1000;
-     if(r.stop||pair?.done)break;
+     if(r.stop||complete())break;
      await sleep(due-elapsed());
-     if(r.stop||pair?.done)break;
+     if(r.stop||complete())break;
      r.elapsed=elapsed();
      if(r.elapsed>=cycles*c.seconds*1000){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
      if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
-     if(r.stop||pair?.done)break;
+     if(r.stop||complete())break;
      if(pending.size>=c.limit||elapsed()-due>500/c.tps+250){
        r.rows.push({seq,due,phase,outcome:pending.size>=c.limit?'busy':'late'});continue;
      }
      const task=plan(seq,elapsed()),row=task.row;
      Object.assign(row,{phase,due,start:elapsed(),outcome:'pending'});
      r.rows.push(row);
+     if(r.suite)issued.add(row.channel+'/'+row.contract);
      const p=Promise.resolve().then(()=>client.send(row,task.args)).then(status=>{row.outcome=status;})
       .catch(e=>{row.outcome='unconfirmed';row.error=String(e.message||e).slice(0,240);})
       .finally(()=>{

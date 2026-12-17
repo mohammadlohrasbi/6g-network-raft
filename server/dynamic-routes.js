@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('fs'),path=require('path');
+const suite=require('./dynamic-suite');
 const engine=require('./dynamic-c');
 const dir=path.resolve(__dirname,'../test-tools/dynamic-c');
 const file=id=>path.join(dir,id+'.json');
@@ -27,19 +28,32 @@ function save(r){
  const dst=file(r.id);
  fs.writeFileSync(dst+'.tmp',JSON.stringify(r),{mode:0o600});
  fs.renameSync(dst+'.tmp',dst);
+ if(r.suite){
+   const manifest=file(r.suite.id)+'.suite';
+   fs.writeFileSync(manifest+'.tmp',JSON.stringify(r.suite),{mode:0o600});
+   fs.renameSync(manifest+'.tmp',manifest);
+ }
 }
 function mount(router,ready){
  router.get('/dynamic-c',(req,res)=>{
    const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.json')&&uuid.test(n.slice(0,-5))).map(n=>({id:n.slice(0,-5),time:fs.statSync(path.join(dir,n)).mtimeMs})).sort((a,b)=>b.time-a.time):[];
-   res.json({groups:engine.groups,writable:engine.targets.filter(t=>t.writable&&!t.antennaDep).map(t=>t.id),targets:engine.targets.map(t=>t.id),files,active:current?.id,last:last?.id});
+   res.json({groups:engine.groups,writable:engine.targets.filter(t=>t.writable&&!t.antennaDep).map(t=>t.id),targets:engine.targets.map(t=>t.id),files,active:current?.suite?.id||current?.id,last:last?.id});
  });
  router.get('/dynamic-c/:id',(req,res)=>{
    const id=req.params.id;
    if(!uuid.test(id))return res.sendStatus(404);
-   if(current?.id===id)return res.json(current);
+   if(current?.id===id||current?.suite?.id===id)return res.json(current);
    if(last?.id===id)return res.json(last);
    if(!fs.existsSync(file(id)))return res.sendStatus(404);
    const r=JSON.parse(fs.readFileSync(file(id),'utf8'));
+   if(r.suite){
+     const manifest=file(r.suite.id)+'.suite';
+     if(fs.existsSync(manifest))r.suite=JSON.parse(fs.readFileSync(manifest,'utf8'));
+     if(r.suite.status==='running'&&current?.suite?.id!==r.suite.id){
+       r.suite.status='interrupted';
+       for(const stage of r.suite.stages)if(stage.status==='running')stage.status='interrupted';
+     }
+   }
    if(['running','preparing','draining'].includes(r.status)){
      r.status='interrupted';if(r.test?.status==='running')r.test.status='interrupted';
      for(const row of r.rows)if(row.outcome==='pending')row.outcome='unconfirmed';
@@ -47,7 +61,7 @@ function mount(router,ready){
    res.json(r);
  });
  router.post('/dynamic-c/stop',(req,res)=>{
-   if(!current||current.id!==req.body?.id)return res.sendStatus(409);
+   if(!current||(current.suite?.id||current.id)!==req.body?.id)return res.sendStatus(409);
    current.stop=true;paired?.cancel();
    res.json({id:current.id});
  });
@@ -55,28 +69,40 @@ function mount(router,ready){
    const action=req.params.action;
    let c;
    try{c=engine.config(req.body);}catch(e){return res.status(400).json({error:e.message});}
-   const prepare=check=>require('./dynamic-tests').prepare(req.body.test,c,action==='start',check);
+   const batch=req.body.test?.name==='suite';
+   const prepare=check=>batch?suite.prepare(req.body.test,c,action==='start',check):require('./dynamic-tests').prepare(req.body.test,c,action==='start',check);
    if(action==='preview'){
-     try{return res.json({...engine.preview(c),test:prepare()?.info});}
+     try{return res.json({...engine.preview(c),...(batch?{suite:prepare().report}:{test:prepare()?.info})});}
      catch(e){return res.status(400).json({error:e.message});}
    }
    if(action!=='start'||req.body.confirm!==true)return res.sendStatus(400);
    const check=ready();
    if(current||!check)return res.status(409).json({error:'ابتدا پوشش خواندن را در مرکز عملیات کامل کنید و منتظر پایان سایر آزمون‌ها بمانید.'});
    const r=engine.newRun(c,'fabric');r.checkId=check;
-   let pair;
-   try{pair=prepare(check);if(pair)r.test=pair.info;}
+   let pair,bundle;
+   try{
+     if(batch){bundle=prepare(check);r.suite=bundle.report;r.suite.id=r.id;pair=bundle.stages[0];}
+     else pair=prepare(check);
+     if(pair)r.test=pair.info;
+   }
    catch(e){return res.status(400).json({error:e.message});}
    try{fs.mkdirSync(dir,{recursive:true,mode:0o700});sample(r);save(r);}
    catch(e){return res.status(409).json({error:e.message});}
    current=r;paired=pair;
-   let checkpoint=0;
-   engine.execute(r,engine.gatewayClient(),run=>{
-     pair?.sync();sample(run);
-     if(run.elapsed>=checkpoint){save(run);checkpoint=run.elapsed+15000;}
-   },undefined,undefined,pair).catch(e=>{r.status='failed';r.error=e.message;}).finally(()=>{
-     try{save(r);}catch(e){r.saveError=e.message;}
-     last=r;current=null;paired=null;
+   function run(stage,controller){
+     let checkpoint=0;
+     return engine.execute(stage,engine.gatewayClient(),item=>{
+       controller?.sync();sample(item);
+       if(item.elapsed>=checkpoint){save(item);checkpoint=item.elapsed+15000;}
+     },undefined,undefined,controller);
+   }
+   const task=batch?suite.execute(bundle,r,{
+     create:()=>engine.newRun(c,'fabric'),ready,save,run,
+     activate(stage,controller){current=stage;paired=controller;}
+   }):run(r,pair);
+   task.catch(e=>{current.status='failed';current.error=e.message;}).finally(()=>{
+     try{save(current);}catch(e){current.saveError=e.message;}
+     last=current;current=null;paired=null;
    });
    res.status(202).json({id:r.id});
  });
