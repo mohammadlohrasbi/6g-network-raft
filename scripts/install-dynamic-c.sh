@@ -10,6 +10,7 @@ exec 9>/run/lock/6g-dynamic-install.lock
 flock -n 9
 previous=dcad748faba907e1198c673093edbf0e27cbfda4
 paired=27ea97913f0a262601373863af6a2253a30162a1
+suitebase=03bd42b7196883de7951a2a1d12b6160d471ad2c
 files=(public/dynamic-suite.js server/dynamic-suite.js public/dynamic-tests.js public/research.js public/studies.js server/research.js server/study-routes.js server/dynamic-tests.js server/dynamic-tests.test.js public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
 work=$(mktemp -d /root/dynamic-backup.XXXXXXXX)
 echo "Backup: $work"
@@ -22,6 +23,7 @@ for f in "${files[@]}"; do
     if cmp -s "$f" "$work/new/$f"; then continue; fi
     if oldsha=$(git rev-parse --verify "$previous:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "$paired:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
+    if oldsha=$(git rev-parse --verify "$suitebase:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     case "$f" in
       public/test-guide-fa.html)
         python3 - "$f" "$work/new/$f" <<'PYGUIDE'

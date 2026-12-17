@@ -5,6 +5,9 @@ function prepare(spec,c,live,check){
  const names=spec.names;
  if(!Array.isArray(names)||!names.length||names.some(n=>!order.includes(n))||new Set(names).size!==names.length)
    throw Error('یک یا چند آزمون متمایز را انتخاب کنید.');
+ // Reject the entire request before any native plan collects checkout metadata.
+ if(live&&names.includes('raft')&&spec.confirmFault!==true)
+   throw Error('قطع واقعی یک Orderer به تأیید جداگانه نیاز دارد.');
  if(c.tps*c.seconds*spec.cycles<268||!Number.isInteger(spec.cycles))
    throw Error('برای هر مرحله دست‌کم ۲۶۸ نوبت C در نظر بگیرید.');
  if(![1,2].includes(spec.width))throw Error('عرض دسته باید ۱ یا ۲ باشد.');

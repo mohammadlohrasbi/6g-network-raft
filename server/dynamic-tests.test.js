@@ -69,7 +69,13 @@ test('dynamic suite covers native network targets, preserves parallel contrast a
    assert.equal(stage.targets,stage.name==='reads'?90:89);
    assert.deepEqual(stage.conditions.map(x=>x.width),stage.name==='parallel'?[1,2]:stage.conditions.map(()=>2));
  }
- assert.throws(()=>suite.prepare(all,d.config(),true),/Orderer/);
+ let calls=0;
+ const original=tests.prepare;
+ try{
+   tests.prepare=(...args)=>{calls++;return original(...args);};
+   assert.throws(()=>suite.prepare(all,d.config(),true),/Orderer/);
+   assert.equal(calls,0,'reject missing fault consent before native preparation');
+ }finally{tests.prepare=original;}
  for(const change of [{names:[]},{names:['load','load']},{names:['bogus']},{width:8},{cycles:61}]){
    assert.throws(()=>suite.prepare({...all,...change},d.config(),false));
  }
