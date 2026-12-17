@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>آزمایش Gossip | Fabric 6G</title>
+<style>
+@font-face{font-family:G;src:url(assets/arabic-regular.woff)}@font-face{font-family:G;src:url(assets/arabic-bold.woff);font-weight:bold}
+*{box-sizing:border-box}body{font:16px/1.9 G,Tahoma,sans-serif;color:#193247;background:#f1f5f6;margin:0}main{max-width:1170px;margin:auto;padding:0 18px 60px}nav,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav{padding:18px 0}nav b{margin-left:auto;letter-spacing:2px}a{color:#056963}header{padding:26px 32px;background:radial-gradient(ellipse at left top,#126960,#102c42 70%);color:white;border-radius:22px}header small{color:#9ee5d6;letter-spacing:3px}h1,h2,h3,p{margin:.35em 0}h1{line-height:1.45;font-size:clamp(26px,4vw,40px)}h2{font-size:21px}h3{font-size:17px;color:#056963}
+section,article{padding:22px;background:white;border:1px solid #dae4e7;border-radius:18px;margin-top:16px;min-width:0}.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}.pair{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}select,input,button{font:inherit;color:inherit;accent-color:#056963}select,button,.button{padding:7px 13px;border-radius:9px;border:1px solid #bdd1d8;background:white;max-width:100%}button,.button{cursor:pointer;text-decoration:none;font-weight:bold}button:hover,.button:hover{background:#e5f6f2}.primary,.primary:hover{background:#03665d;color:white}button:disabled{opacity:.45;cursor:not-allowed}select{display:block;width:100%}#host{margin-top:18px}#host div{background:#ffffff12;border:1px solid #ffffff30;padding:8px 14px;border-radius:12px}#host b{display:block;font:600 21px/1.7 system-ui;color:#b7f2e6;text-align:right}
+.rail{display:flex;gap:8px;margin:14px 0}.rail span{flex:1;background:#edf4f5;text-align:center;border-radius:10px;padding:8px}.rail .on{background:#056963;color:white}.box{background:#f2f8f8;border-radius:12px;padding:12px;margin:14px 0}.warn,#error{color:#a33415}#error{position:sticky;top:4px;background:#fff0e7;z-index:3;overflow-wrap:anywhere}#error:not(:empty){padding:10px}#events{max-height:300px;overflow:auto;font-size:14px;overflow-wrap:anywhere}#events div{padding:5px;border-bottom:1px solid #e6edef}#events bdi{color:#527082;margin-left:10px}.scroll{overflow:auto}table{white-space:nowrap;border-collapse:collapse;width:100%;font-size:14px}td,th{padding:8px 10px;text-align:right;border-bottom:1px solid #e4ebef}th{background:#f2f7fa}#plot svg{width:100%;min-width:550px;display:block}#status{font-weight:bold}small{color:#456574}label{display:block}details{border-top:1px solid #dbe6ea;margin-top:16px;padding-top:10px}summary{cursor:pointer;font-weight:bold}article{scroll-margin:16px}article li{margin:.5em 0}code{direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere}#meta{overflow-wrap:anywhere;font-size:14px}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #e68736} @media(max-width:820px){.pair{grid-template-columns:1fr}section,article,header{padding:15px}nav{font-size:14px}nav b{width:100%}}
+[hidden]{display:none!important}</style></head>
+<body><main>
+<nav><b dir="ltr">FABRIC 6G</b><a href="network-ops.html">مرکز عملیات</a><a href="dynamic-c.html">شبکهٔ پویا</a><a href="research.html">آزمایشگاه</a><a href="#guide">راهنمای اجرا</a></nav>
+<header><small>GOSSIP / G1 — G4</small><h1>هزینهٔ تبادل وضعیت شبکه</h1><p>وقتی همتاها با فاصلهٔ بیشتری اطلاعات وضعیت را می‌خواهند، پردازنده چقدر آزاد می‌شود و انتشار تراکنش چه تغییری می‌کند؟</p><div id="host" class="grid"></div></header>
+<div id="error" role="alert"></div>
+<div class="pair"><section><h2>۱ · طراحی آزمایش</h2>
+<form id="plan"><label>مسیر اجرا<select id="mode">
+<option value="check">بررسی اولیه · بدون تغییر</option><option value="pilot">آزمایش Org2 · از ۴ به ۸ و بازگشت</option>
+<option value="single">یک فاصله روی هر هشت سازمان و بازگشت</option><option value="sweep">مقایسهٔ G1 تا G4 روی هر هشت سازمان و بازگشت</option>
+<option value="apply">اعمال و نگهداری یک فاصله برای آزمون‌های دیگر</option><option value="restore">بازگرداندن تنظیمات ذخیره‌شده</option>
+</select></label>
+<div class="rail" id="levels"></div>
+<label id="levelBox">فاصلهٔ درخواست وضعیت<select id="level"><option value="4">G1 · ۴ ثانیه</option><option value="8" selected>G2 · ۸ ثانیه</option><option value="12">G3 · ۱۲ ثانیه</option><option value="16">G4 · ۱۶ ثانیه</option></select></label>
+<div id="settings">
+<div class="grid"><label>ثانیهٔ اندازه‌گیری<select id="seconds"><option>60</option><option>150</option><option>300</option></select></label>
+<label>تکرار هر فاصله<select id="repeat"><option>1</option><option>2</option><option>3</option></select></label></div>
+<label><input type="checkbox" id="load"> بار متحرک سناریوی C در پنجرهٔ اندازه‌گیری</label>
+<label id="rateBox">میانگین TPS جریان C<select id="tps"><option>1</option><option>2</option><option>3</option></select></label>
+<label><input type="checkbox" id="spread"> آزمون جداگانهٔ انتشار ۱۰ تراکنش روی ۸ همتا</label>
+<label>آزمون جداگانهٔ بازیابی Raft<select id="role"><option value="none">بدون قطع گره</option><option value="follower">قطع پیرو</option><option value="leader">قطع رهبر</option></select></label>
+</div>
+<p id="budget" class="box"></p>
+<label id="confirmBox"><input type="checkbox" id="confirm"> بازسازی نوبتی Peer و وقفهٔ موقت هر سازمان را می‌پذیرم.</label>
+<label id="writeBox"><input type="checkbox" id="write"> ثبت ماندگار روی دفترکل آزمایشگاهی را تأیید می‌کنم.</label>
+<label id="faultBox" class="warn"><input type="checkbox" id="fault"> <span id="faultText"></span></label>
+<div class="flex"><button id="start" class="primary" disabled>شروع</button><button type="button" id="stop" disabled>توقف و بازگشت</button></div>
+</form></section>
+<section><h2>۲ · پایش و کنترل</h2><label>تاریخچه<select id="history"></select></label>
+<p id="status" aria-live="polite"></p><div id="meta"></div><div id="events"></div>
+<details open><summary>وضعیت سازمان‌ها</summary><div id="peers" class="scroll"></div></details></section></div>
+<section><h2>۳ · مقایسهٔ اندازه‌گیری‌ها</h2><div class="flex"><label>محور عمودی<select id="metric"></select></label><button id="svg" disabled>دریافت SVG</button><a id="csv" class="button" hidden>جدول CSV</a><a id="json" class="button" hidden>گزارش JSON</a></div>
+<div class="scroll" id="plot"></div><div class="scroll" id="results"></div><small>هر ستون یک تکرار است. خط تیره نشان می‌دهد سنجه اندازه‌گیری نشده است. ردیف‌های ناقص را پیش از تحلیل بررسی کن.</small></section>
+<article id="guide">
+<h2>راهنمای عملی آزمایش Gossip</h2>
+<p>فرض کن برای مدتی هیچ تراکنشی از وب نمی‌فرستی. همتاها همچنان دربارهٔ اعضا و وضعیت کانال‌ها پیام ردوبدل می‌کنند. پرسش ما این است که اگر درخواست این اطلاعات کمتر تکرار شود، هزینهٔ پردازنده چه تغییری می‌کند و آیا شبکه همچنان به‌موقع به درخواست‌ها پاسخ می‌دهد؟ این آزمایش تنها <code>peer.gossip.requestStateInfoInterval</code> را عوض می‌کند. انتشار وضعیت، دریافت بلوک، فاصلهٔ پیام زنده‌بودن و تنظیمات اجماع مستقل‌اند. این عدد نرخ تراکنش یا زمان تشکیل بلوک را تعیین نمی‌کند.</p>
+<div class="scroll"><table><tr><th>حالت</th><th>فاصله</th><th>نوبت نظری در یک دقیقه</th><th>تفسیر</th></tr>
+<tr><td>G1</td><td>۴ ثانیه</td><td>۱۵</td><td>خط پایهٔ پروژه</td></tr>
+<tr><td>G2</td><td>۸ ثانیه</td><td>۷٫۵</td><td>نصف بسامد درخواست پایه</td></tr>
+<tr><td>G3</td><td>۱۲ ثانیه</td><td>۵</td><td>یک‌سوم بسامد پایه</td></tr>
+<tr><td>G4</td><td>۱۶ ثانیه</td><td>۳٫۷۵</td><td>یک‌چهارم بسامد پایه</td></tr></table></div>
+<small>نسبت ۶۰ به فاصله، متوسط نظری نوبت‌های یک زمان‌سنج است. شمار بسته‌های واقعی و میزان کاهش CPU باید جداگانه سنجیده شوند.</small>
+<h3>۱ · اولین آزمایش با سرور دو هسته‌ای</h3>
+<ol>
+<li>هیچ استقرار یا آزمایش دیگری در SSH یا وب اجرا نکن. «بررسی اولیه» را بزن. این مسیر وضعیت را می‌خواند و گزارش محلی می‌سازد. در جدول، فاصلهٔ ۴ ثانیه، عضویت ۲۰ کانال، ارتفاع datachannel و تعداد پردازه‌ها را برای هر هشت سازمان ببین. خواندن ارتفاع یک کانال به‌تنهایی اجرای همهٔ قراردادها را ثابت نمی‌کند. برای بار واقعی، در <a href="network-ops.html">مرکز عملیات</a> قبولی آخرین بررسی کل شبکه را هم کنترل کن.</li>
+<li>«آزمایش Org2» را با ۶۰ ثانیه و یک تکرار انتخاب کن. بار C، انتشار و قطع خاموش بمانند. تأیید وقفه را بزن. ابتدا همه روی ۴ ثانیه‌اند، سپس فقط همتای دوم به ۸ می‌رود و در پایان به پایه برمی‌گردد. در نمودار، CPU سازمان دوم را انتخاب کن. در این حالت هفت سازمان دیگر هنوز روی ۴ هستند. دادهٔ این آزمون را با نتیجهٔ G2 هشت‌سازمانی مخلوط نکن.</li>
+<li>اگر بازگشت تأیید شد و منابع پایدار بودند، «مقایسهٔ G1 تا G4» را ابتدا بدون بار با ۳ تکرار امتحان کن. در هر گذار، اول Org2 و سپس Org1 و Org3 تا Org8 تغییر می‌کنند. هر سازمان یک همتا دارد و هنگام بازسازی برای مدتی از دسترس خارج می‌شود. اجرای کامل ممکن است ده‌ها دقیقه یا بیشتر طول بکشد. مرورگر را می‌توان بست و بعداً تاریخچه را دید.</li>
+<li>پس از بررسی نتیجهٔ بدون بار، یک اجرای مجزا با بار C انجام بده. ابتدا ۱ TPS و ۶۰ ثانیه برای تمرین مناسب است. برای پوشش گسترده‌تر، ۳۰۰ ثانیه و ۱ TPS را امتحان کن. بار C از سه گوشی، دو حسگر، بذر ۴۲، سرعت ۱۵ متر بر ثانیه و سقف دو درخواست در جریان استفاده می‌کند. هر پنجره مستقل شروع می‌شود. در حالت ۳۰۰ نوبت، برنامه می‌تواند تمام ۹۰ هدف را پوشش دهد. خانهٔ «پوشش C» تعداد واقعی هدف‌های دارای موفقیت را نشان می‌دهد.</li>
+</ol>
+<h3>۲ · انتخاب مسیر و ورودی‌ها</h3>
+<p>«یک فاصله» فقط مقدار انتخابی را روی کل شبکه می‌آزماید و برمی‌گردد. با آن می‌توان مثلاً G3 را دوباره سنجید. «اعمال و نگهداری» برای اجرای <a href="dynamic-c.html">مجموعهٔ ۱۶ آزمون شبکهٔ پویا</a> یا <a href="research.html">آزمون‌های مستقل</a> با فاصلهٔ ثابت است. پس از پایان اعمال، آزمون‌های موردنظر را از صفحات خودشان اجرا کن. شناسهٔ اعمال و شناسهٔ هر آزمون را کنار هم نگه دار. برای تغییر به مقدار دیگر ابتدا «بازگرداندن» را اجرا کن. مقایسهٔ خودکار این صفحه به‌تنهایی مجموعهٔ ۱۶ آزمون را اجرا نمی‌کند.</p>
+<p>ثانیهٔ اندازه‌گیری طول هر پنجره است. تکرار ۳ یعنی در هر فاصله سه پنجرهٔ جدا. بنابراین چهار فاصله با سه تکرار و ۱۵۰ ثانیه، ۱۲ ردیف و ۱۸۰۰ ثانیه اندازه‌گیری دارد. آماده‌سازی، صبر برای رسیدن همتاها به وضعیت پایدار، انتظار پاسخ‌ها، انتشار و بازیابی به این زمان اضافه می‌شود. در حالت بار C با نرخ ۲ نیز ۳۶۰۰ نوبت درخواست برنامه‌ریزی می‌شود. هر نوبت یک درخواست احتمالی است و بلوک مستقلی محسوب نمی‌شود.</p>
+<h3>۳ · انتشار و بازیابی اختیاری</h3>
+<p>پس از هر پنجره، در صورت انتخاب انتشار، ۱۰ تراکنش ممیزی به‌ترتیب ارسال می‌شوند. برای هر شناسه، اختلاف آخرین و اولین مشاهدهٔ معتبر میان هشت Peer محاسبه می‌شود. زمان استعلام و تأخیر بازبینی حدود ۲۰۰ میلی‌ثانیه‌ای نیز در این عدد اثر دارد. «انتشار کامل» را کنار P95 انتشار ببین. مقدار ۷ یعنی فقط ۷ تراکنش از ۱۰ تراکنش در هر هشت سازمان مشاهده شده‌اند. این سنجه تأخیر مستقیم پیام Gossip را اندازه نمی‌گیرد.</p>
+<p class="warn">آزمون بازیابی، در هر تکرار یک Orderer واقعی را موقتاً متوقف می‌کند. برای چهار فاصله و سه تکرار، ۱۲ وقفه ایجاد می‌شود. ابتدا با مسیر یک فاصله و یک تکرار روی پیرو امتحان کن. فقط در محیط آزمایشگاهی با سه Orderer سالم، پشتیبان معتبر و زمان نگهداری مناسب آن را فعال کن. اتصال به میزبان و دسترسی بازیابی را حفظ کن.</p>
+<p>نقش رهبر یا پیرو با شواهد انتخاب رهبر در datachannel کنترل می‌شود. آزمون از گره باقی‌مانده تراکنش می‌فرستد، توقف را حدود ۱۲ ثانیه نگه می‌دارد و راه‌اندازی مجدد را با نظارت systemd پیگیری می‌کند. فاصلهٔ ثبت از آخرین ثبت معتبر پیش از توقف تا نخستین ثبت معتبر پس از آن محاسبه می‌شود. «بازگشت به نرخ پایه» پایان نخستین پنجرهٔ کامل پنج‌ثانیه‌ای پس از راه‌اندازی است که تعداد ثبت معتبرش دست‌کم به پنجرهٔ مرجع می‌رسد. خط تیره به معنای نبود شواهد کافی است. نتیجهٔ رهبر و پیرو را در دو اجرای جدا بگیر. هنگام این دو مطالعهٔ جدا، بار اندازه‌گیری C پایان یافته است.</p>
+<h3>۴ · فرمول‌ها و تحلیل</h3>
+<ul>
+<li><b>CPU</b> برابر است با ۱۰۰ ضرب‌در تغییر زمان CPU کانتینرها تقسیم بر زمان واقعی پنجره، هر دو با واحد یکسان. ۱۴۰٪ برای هشت Peer یعنی به‌طور متوسط ۱٫۴ هسته مصرف شده است. این عدد شامل پردازه‌های قرارداد داخل کانتینرها هم هست. آن را با نمونه‌گیری از PID اصلی Peer یا درصد کل میزبان یکی نگیر.</li>
+<li><b>حافظه</b> میانگین مجموع <code>memory.current</code> هشت گروه کنترلی در نمونه‌ها، برحسب MiB است و می‌تواند شامل حافظهٔ نهان باشد. در صورت نبود شمارنده، خانه خالی می‌ماند. فشار حافظه و پردازنده میانگین نمونه‌های <code>full avg10</code> حافظه و <code>some avg10</code> پردازندهٔ میزبان هستند. فشار CPU سهم زمانی است که دست‌کم یک کار منتظر پردازنده بوده است.</li>
+<li><b>گذردهی معتبر</b> تعداد نوشتن معتبر تقسیم بر زمان واقعی C برحسب ثانیه با احتساب انتظار پاسخ‌هاست. <b>نرخ داده</b> مجموع بایت آرگومان ثبت‌های معتبر ضرب‌در ۸، تقسیم بر مدت برحسب میلی‌ثانیه است و kb/s می‌دهد. مثلاً ۵۰ ثبت ۱۵۰ بایتی در ۱۰۰ ثانیه معادل ۰٫۵ TPS و ۰٫۶ kb/s است. این نرخ، ظرفیت کانال رادیویی را نشان نمی‌دهد.</li>
+<li><b>صدک‌ها</b> از زمان شروع تا نتیجهٔ ثبت معتبر محاسبه می‌شوند. تأخیرها را صعودی مرتب کن و رتبهٔ حاصل از گرد کردن رو به بالای تعداد ضرب‌در ۰٫۹۵ را برای P95 بخوان. اگر ۲۰ ثبت داری، رتبهٔ ۱۹ را می‌خوانی. P99 در نمونهٔ کوچک ممکن است همان بیشینه باشد. در کنار آن شمار ارسال، ثبت معتبر، خواندن موفق و نوبت حذف‌شده را گزارش کن.</li>
+<li><b>مقایسه</b> برای نمونه، اگر CPU از ۱۴۰٪ به ۱۱۲٪ برسد، کاهش نسبی برابر ۱۰۰ × (۱۴۰ − ۱۱۲) ÷ ۱۴۰ یعنی ۲۰٪ است. این مثال فرضی است. ابتدا ردیف‌های ناقص و علتشان را بررسی کن. فاصله‌ای را انتخاب کن که هم هزینه را کم کند و هم تأخیر، موفقیت و انتشار آن قابل قبول باشند. ترتیب ثابت G1 تا G4، گرم‌شدن حافظه و رشد دفترکل بر نتایج اثر دارند. برای کنترل اثر ترتیب، اجراهای تک‌فاصله را با ترتیب جابه‌جا نیز تکرار کن.</li>
+</ul>
+<h3>۵ · ایمنی، بازگشت و پروندهٔ آزمایش</h3>
+<p>مبنای این نسخه پروژهٔ Compose با نام config، هشت Peer با TLS و پورت محلی، Volumeهای قبلی و فایل مشترک با دو مقدار ۴ ثانیه است. سرویس فقط متغیر <code>CORE_PEER_GOSSIP_REQUESTSTATEINFOINTERVAL</code> را در فایل مکمل هر Peer تنظیم می‌کند. core.yaml و docker-compose.yml دست‌نخورده می‌مانند. تغییرات نگهداری‌شده ممکن است با بازسازی کانتینرها از فایل پایه حذف شوند. هنگام آزمایش، Compose را دستی اجرا نکن.</p>
+<p>پس از تغییر، عضویت کانال‌ها و ارتفاع datachannel بررسی می‌شوند. پس از حداقل ۶۰ ثانیه انتظار، برنامه در دو بررسی با فاصلهٔ حدود ۳۰ ثانیه شمار پردازه‌های قرارداد را با خط پایه می‌سنجد. اگر شمار پردازه‌ها به حد اولیه نرسد، آزمایش متوقف می‌شود. این کنترل نشانهٔ آمادگی است و عملکرد هر قرارداد را تضمین نمی‌کند. حداقل‌های فضای دیسک، RAM در دسترس و Swap آزاد فعال به‌ترتیب ۱۰۲۴، ۳۲۰ و ۱۲۸ MiB هستند. هنگام فشار شدید حتی بالاتر از این حدود آزمایش سنگین انجام نده.</p>
+<p>«توقف و بازگشت» کار جدید را متوقف می‌کند و منتظر عملیات جاری می‌ماند. بازیابی، همتاهای تغییرکرده را با ترتیب معکوس به تنظیم اولیه برمی‌گرداند. نوشتن‌های دفترکل باقی می‌مانند. اگر داشبورد حین اجرا قطع شد، پس از برگشت سرویس، «بازگرداندن» را انتخاب کن. در صورت خطای بازگشت، عملیات جدید را ادامه نده. در SSH وضعیت کانتینرها، فایل‌های متصل و لاگ داشبورد را بررسی کن. اگر کانتینر یا Volume ناپدید شده، پیش از هر بازسازی علت را بررسی کن. پوشهٔ <code>test-tools/gossip</code> و فایل <code>pending.json</code> را پاک نکن. این فایل‌ها جای پشتیبان دفترکل را نمی‌گیرند.</p>
+<p>در تاریخچه، شناسهٔ اجرا را انتخاب کن. CSV هر تکرار را در یک ردیف می‌دهد. JSON تنظیمات، زمان‌های UTC، هش‌ها و نمونه‌ها را نگه می‌دارد. پیوند C دادهٔ درخواست‌ها و پیوندهای spread و raft نتیجهٔ مطالعهٔ مرتبط را نشان می‌دهند. برای مقاله SVG سنجهٔ دلخواه و CSV و JSON متناظر را با هم نگه دار.</p>
+<p><a href="https://hyperledger-fabric.readthedocs.io/en/release-2.5/gossip.html">مستندات Gossip در Fabric</a> · <a href="test-guide-fa.html#dc-suite">راهنمای شبکهٔ پویا</a></p></article>
+
+</main><script src="gossip.js"></script></body></html>

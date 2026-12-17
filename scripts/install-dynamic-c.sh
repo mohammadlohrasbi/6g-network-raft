@@ -11,7 +11,8 @@ flock -n 9
 previous=dcad748faba907e1198c673093edbf0e27cbfda4
 paired=27ea97913f0a262601373863af6a2253a30162a1
 suitebase=03bd42b7196883de7951a2a1d12b6160d471ad2c
-files=(public/dynamic-suite.js server/dynamic-suite.js public/dynamic-tests.js public/research.js public/studies.js server/research.js server/study-routes.js server/dynamic-tests.js server/dynamic-tests.test.js public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
+gossipbase=9752baabeaa37df593643183d6015286a5fed395
+files=(public/gossip.html public/gossip.js server/gossip.js server/gossip-peer.js server/gossip.test.js public/dynamic-suite.js server/dynamic-suite.js public/dynamic-tests.js public/research.js public/studies.js server/research.js server/study-routes.js server/dynamic-tests.js server/dynamic-tests.test.js public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
 work=$(mktemp -d /root/dynamic-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
@@ -24,6 +25,7 @@ for f in "${files[@]}"; do
     if oldsha=$(git rev-parse --verify "$previous:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "$paired:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "$suitebase:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
+    if oldsha=$(git rev-parse --verify "$gossipbase:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     case "$f" in
       public/test-guide-fa.html)
         python3 - "$f" "$work/new/$f" <<'PYGUIDE'
@@ -32,14 +34,16 @@ import sys
 source,staged=map(Path,sys.argv[1:])
 old=source.read_text()
 new=staged.read_text()
-if 'id="dynamic-c"' in old and 'id="dc-suite"' not in old:
+if 'id="dynamic-c"' in old and 'id="dc-gossip"' not in old:
     anchor='dc-tests' if 'id="dc-tests"' in old else 'dc-results'
     first='dc-suite' if anchor=='dc-tests' else 'dc-tests'
+    if 'id="dc-suite"' in old:
+        first,anchor='dc-gossip','dc-suite'
     pos=old.rindex('</div>',0,old.index('</main>'))
     extra=new[new.index('<h3 id="'+first+'">'):new.rindex('</div>',0,new.index('</main>'))]
     old=old[:pos]+extra+old[pos:]
     pos=old.index('</a>',old.index('<a href="#'+anchor+'">'))+4
-    link=new[new.index('<a href="#'+first+'">'):new.index('</a>',new.index('<a href="#dc-suite">'))+4]
+    link=new[new.index('<a href="#'+first+'">'):new.index('</a>',new.index('<a href="#dc-gossip">'))+4]
     staged.write_text(old[:pos]+link+old[pos:])
 elif 'id="dynamic-c"' in old:
     if new[new.index('<h2 id="dynamic-c">'):new.rindex('</div>',0,new.index('</main>'))] not in old:
@@ -78,7 +82,7 @@ for f in research-cpu.js research-energy.js research-metrics.js research-workloa
 done
 cp server/connection.js "$work/new/server/"
 for f in "$work/new"/server/*.js "$work/new"/public/*.js; do node --check "$f"; done
-node --test "$work/new/server/dynamic-c.test.js" "$work/new/server/dynamic-tests.test.js"
+node --test "$work/new/server/gossip.test.js" "$work/new/server/dynamic-c.test.js" "$work/new/server/dynamic-tests.test.js"
 url=http://127.0.0.1:3000
 probe(){
   curl --noproxy '*' --connect-timeout 2 --max-time 5 -fsS "$url/$1" -o "$work/$2" 2>"$work/probe.err"
