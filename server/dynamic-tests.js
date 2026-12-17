@@ -1,0 +1,48 @@
+'use strict';
+// Pair a single native study with C. The native engine owns its own data and cleanup.
+const research=['load','payload','reads','workers','tools','parallel','blocks','tapeBurst','tapeConnections','tapeClients'];
+const studies=['freshness','spread','hotspot','interference','growth','raft'];
+function prepare(spec,c,live,check,adapter){
+ if(spec==null)return null;
+ const name=spec.name;
+ const type=research.includes(name)?'research':studies.includes(name)?'studies':null;
+ if(!type)throw Error('آزمون ناشناخته است.');
+ const cycles=spec.cycles??1;
+ if(!Number.isInteger(cycles)||cycles<1||cycles>60||cycles*c.seconds*c.tps>12000)
+   throw Error('۱ تا ۶۰ چرخه و حداکثر ۱۲۰۰۰ نوبت پس‌زمینه مجاز است.');
+ if(name==='raft'){
+   if(cycles*c.seconds<60)throw Error('برای آزمون Raft دست‌کم ۶۰ ثانیه زمان در نظر بگیرید.');
+   if(live&&spec.confirmFault!==true)throw Error('قطع واقعی یک Orderer به تأیید جداگانه نیاز دارد.');
+ }
+ if(type==='research'&&!['contract','network'].includes(spec.scope))throw Error('دامنهٔ آزمون را انتخاب کنید.');
+ const api=adapter||require(type==='research'?'./research':'./study-routes').paired;
+ const child=api.prepare({...spec,...(name==='raft'?{tps:1}:{}),profile:name,kind:name,confirm:name==='raft'},check,!live);
+ const info={name,type,cycles,maxSeconds:cycles*c.seconds,status:'planned',
+   ...(type==='research'?{scope:child.scope,channel:child.channel,contract:child.contract,conditions:child.conditions,
+    targets:child.targets.length,repeat:child.repeat,txNumber:child.txNumber,
+    requests:child.targets.length*child.conditions.length*child.repeat*child.txNumber,
+    reports_per_second:child.reports_per_second,record_bytes:child.nominal_record_bytes}
+    :{role:child.role,count:child.count,tps:child.tps}),deadline_ms:child.deadline_ms};
+ let task,done=false;
+ function sync(){
+   if(!info.id)return;
+   Object.assign(info,{status:child.status,rows:child.rows.length,current:child.current,
+     started:child.started,ended:child.ended,error:child.error});
+ }
+ return {info,get done(){return done;},sync,
+   start(parent){
+     if(!live||info.id)throw Error('Invalid paired launch');
+     child.dynamicId=parent.id;
+     child.started=new Date().toISOString();
+     info.id=child.id;
+     try{
+       task=api.launch(child).catch(e=>{child.status='failed';child.error=e.message;})
+         .finally(()=>{done=true;sync();});
+     }catch(e){child.status='failed';child.error=e.message;sync();throw e;}
+     sync();
+   },
+   cancel(){if(!done)child.stop=true;},
+   async finish(){if(!done)child.stop=true;await task;sync();}
+ };
+}
+module.exports={prepare,research,studies};

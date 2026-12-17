@@ -4,7 +4,7 @@ const engine=require('./dynamic-c');
 const dir=path.resolve(__dirname,'../test-tools/dynamic-c');
 const file=id=>path.join(dir,id+'.json');
 const uuid=/^[0-9a-f-]{36}$/;
-let current=null,last=null;
+let paired=null,current=null,last=null;
 function sample(r){
  const mem=fs.readFileSync('/proc/meminfo','utf8');
  const mib=name=>Math.floor(Number(mem.match(new RegExp(name+': *([0-9]+)'))?.[1])/1024);
@@ -31,7 +31,7 @@ function save(r){
 function mount(router,ready){
  router.get('/dynamic-c',(req,res)=>{
    const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.json')&&uuid.test(n.slice(0,-5))).map(n=>({id:n.slice(0,-5),time:fs.statSync(path.join(dir,n)).mtimeMs})).sort((a,b)=>b.time-a.time):[];
-   res.json({groups:engine.groups,targets:engine.targets.map(t=>t.id),files,active:current?.id,last:last?.id});
+   res.json({groups:engine.groups,writable:engine.targets.filter(t=>t.writable&&!t.antennaDep).map(t=>t.id),targets:engine.targets.map(t=>t.id),files,active:current?.id,last:last?.id});
  });
  router.get('/dynamic-c/:id',(req,res)=>{
    const id=req.params.id;
@@ -41,35 +41,42 @@ function mount(router,ready){
    if(!fs.existsSync(file(id)))return res.sendStatus(404);
    const r=JSON.parse(fs.readFileSync(file(id),'utf8'));
    if(['running','preparing','draining'].includes(r.status)){
-     r.status='interrupted';
+     r.status='interrupted';if(r.test?.status==='running')r.test.status='interrupted';
      for(const row of r.rows)if(row.outcome==='pending')row.outcome='unconfirmed';
    }
    res.json(r);
  });
  router.post('/dynamic-c/stop',(req,res)=>{
    if(!current||current.id!==req.body?.id)return res.sendStatus(409);
-   current.stop=true;
+   current.stop=true;paired?.cancel();
    res.json({id:current.id});
  });
  router.post('/dynamic-c/:action',(req,res)=>{
    const action=req.params.action;
    let c;
    try{c=engine.config(req.body);}catch(e){return res.status(400).json({error:e.message});}
-   if(action==='preview')return res.json(engine.preview(c));
+   const prepare=check=>require('./dynamic-tests').prepare(req.body.test,c,action==='start',check);
+   if(action==='preview'){
+     try{return res.json({...engine.preview(c),test:prepare()?.info});}
+     catch(e){return res.status(400).json({error:e.message});}
+   }
    if(action!=='start'||req.body.confirm!==true)return res.sendStatus(400);
    const check=ready();
    if(current||!check)return res.status(409).json({error:'ابتدا پوشش خواندن را در مرکز عملیات کامل کنید و منتظر پایان سایر آزمون‌ها بمانید.'});
    const r=engine.newRun(c,'fabric');r.checkId=check;
+   let pair;
+   try{pair=prepare(check);if(pair)r.test=pair.info;}
+   catch(e){return res.status(400).json({error:e.message});}
    try{fs.mkdirSync(dir,{recursive:true,mode:0o700});sample(r);save(r);}
    catch(e){return res.status(409).json({error:e.message});}
-   current=r;
+   current=r;paired=pair;
    let checkpoint=0;
    engine.execute(r,engine.gatewayClient(),run=>{
-     sample(run);
+     pair?.sync();sample(run);
      if(run.elapsed>=checkpoint){save(run);checkpoint=run.elapsed+15000;}
-   }).catch(e=>{r.status='failed';r.error=e.message;}).finally(()=>{
+   },undefined,undefined,pair).catch(e=>{r.status='failed';r.error=e.message;}).finally(()=>{
      try{save(r);}catch(e){r.saveError=e.message;}
-     last=r;current=null;
+     last=r;current=null;paired=null;
    });
    res.status(202).json({id:r.id});
  });

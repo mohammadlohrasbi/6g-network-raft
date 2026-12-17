@@ -32,8 +32,8 @@
   let seq=0;
   async function refresh(preferred){
     const token=++seq,list=await (await request()).json();if(token!==seq)return;
-    const id=preferred||history.value||list[0]?.id;
-    history.replaceChildren(...list.map(r=>new Option(kind.querySelector('[value="'+r.kind+'"]').textContent+' · '+new Date(r.started).toLocaleString('fa-IR'),r.id)));
+    const id=preferred||history.value||list.find(item=>item.id===new URLSearchParams(location.search).get('paired'))?.id||list[0]?.id;
+    history.replaceChildren(...list.map(r=>new Option((r.dynamicId?'C · ':'')+kind.querySelector('[value="'+r.kind+'"]').textContent+' · '+new Date(r.started).toLocaleString('fa-IR'),r.id)));
     el('studyForm').querySelector('button').disabled=list.some(r=>r.status==='running');
     if(!id)return;history.value=id;const r=await (await request('/'+id)).json();if(token!==seq)return;
     el('studyStatus').textContent=[r.status,r.rows.length+' مشاهده',r.error].filter(Boolean).join(' · ');

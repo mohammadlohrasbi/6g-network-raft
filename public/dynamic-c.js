@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const api='/api/network-ops/dynamic-c';
 const labels=['رادیو','منابع','پایش','حسگر','ترافیک','امنیت','تحلیل','ممیزی','سایر'];
-const fields=[['users','گوشی',3,1,40],['iot','حسگر',2,1,40],['speed','سرعت (m/s)',15,0,60],['seed','بذر حرکت و بار',42,1,2147483647],['tps','میانگین کل TPS',2,1,20],['seconds','مدت (ثانیه)',150,10,600],['limit','سقف در جریان',3,1,8]];
+const fields=[['users','گوشی',3,1,40],['iot','حسگر',2,1,40],['speed','سرعت (m/s)',15,0,60],['seed','بذر حرکت و بار',42,1,2147483647],['tps','میانگین TPS جریان C',2,1,20],['seconds','ثانیه در هر چرخه',150,10,600],['limit','سقف در جریان',3,1,8]];
 let catalog,run,active,timer,locked=false;
 async function call(suffix='',body){
  const res=await fetch(api+suffix,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
@@ -15,7 +15,7 @@ function input(box,key,title,v,min,max){
  const n=document.createElement('input');Object.assign(n,{type:'number',id:key,value:v,min,max,required:true,dir:'ltr'});
  el.append(n);$(box).append(el);
 }
-const values=()=>({...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),weights:labels.map((_,i)=>+$('w'+i).value)});
+const values=()=>({...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:labels.map((_,i)=>+$('w'+i).value)});
 function controls(){
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
@@ -24,7 +24,7 @@ function controls(){
 }
 function budget(){
  const {tps,seconds}=values(),n=tps*seconds;
- $('budget').textContent='برنامهٔ کل '+n+' نوبت · اوج اسمی '+2*tps+' درخواست در ثانیه · '+(n<268?'برای تضمین پوشش برنامه، تعداد را به ۲۶۸ یا بیشتر برسانید.':'در صورت ارسال همهٔ نوبت‌ها هر ۹۰ هدف فراخوانی می‌شود.');
+ $('budget').textContent='هر چرخهٔ C شامل '+n+' نوبت · اوج اسمی '+2*tps+' درخواست در ثانیه · '+(n<268?'برای تضمین پوشش برنامه، تعداد را به ۲۶۸ یا بیشتر برسانید.':'در صورت ارسال همهٔ نوبت‌ها هر ۹۰ هدف فراخوانی می‌شود.');
 }
 function p95(a){return a.length?a.map(x=>x.ms).sort((a,b)=>a-b)[Math.ceil(.95*a.length)-1]:null;}
 const count=(a,status)=>a.filter(x=>x.outcome===status).length;
@@ -59,6 +59,7 @@ function draw(){
  [...devices.values()].map(d=>'<g transform="translate('+(10+d.x*.028)+' '+(10+d.y*.028)+')">'+(d.sensor?'<path fill="#ba4d10" d="M0 -6L6 5H-6Z"/>':'<circle fill="#008c68" r="4"/>')+'</g>').join('');
 }
 function show(r){
+ pairedUI.show(r);
  const preview=r.mode==='preview',a=r.rows,valid=a.filter(x=>x.outcome==='valid'),sent=a.filter(x=>x.start!=null);
  if(!run||run.id!==r.id){
    $('metric').replaceChildren();
@@ -132,15 +133,16 @@ async function action(fn){
 }
 $('history').onchange=()=>action(async()=>{if($('history').value)show(await call('/'+$('history').value));});
 $('allow').onchange=controls;
-$('plan').oninput=e=>{if(e.target!==$('allow'))$('allow').checked=false;budget();controls();};
+$('plan').oninput=e=>{if(e.target!==$('allow'))$('allow').checked=false;if(!['allow','faultCheck'].includes(e.target.id))$('faultCheck').checked=false;budget();controls();};
 $('plan').onsubmit=e=>{e.preventDefault();if(!active)action(async()=>show(await call('/preview',values())));};
 $('start').onclick=()=>action(async()=>{
  if(!$('plan').reportValidity()||!$('allow').checked||active)return;
- const r=await call('/start',{...values(),confirm:true});active=r.id;$('allow').checked=false;await poll();
+ if(values().test?.name==='raft'&&!$('faultCheck').checked)throw Error('قطع گره را جداگانه تأیید کنید.');
+ const r=await call('/start',{...values(),confirm:true});active=r.id;$('faultCheck').checked=false;$('allow').checked=false;await poll();
 });
 $('stop').onclick=()=>action(async()=>{await call('/stop',{id:active});$('note').textContent='ارسال تازه متوقف می‌شود. منتظر پاسخ درخواست‌های جاری بمانید.';});
 action(async()=>{
- await catalogLoad();
+ await catalogLoad();pairedUI.init(catalog);
  fields.forEach(row=>input('fields',...row));
  catalog.groups.forEach(([,w],i)=>input('weights','w'+i,labels[i],w,0,100));
  budget();

@@ -150,22 +150,21 @@ async function execute(run) {
   }
 }
 
-router.post('/', (req,res) => {
-  if (active || runner.listJobs().some(j=>j.status==='running')) return res.status(409).json({error:'یک آزمون در حال اجراست.'});
-  const {profile, channel, contract, repeat, txNumber} = req.body;
-  const network=req.body.scope==='network';
-  const deadline=Number(req.body.deadline_ms??1000), reports=Number(req.body.reports_per_second??1);
-  const byData=req.body.rate_unit==='kbps' && ['load','blocks'].includes(profile);
-  const levels=req.body.rates ?? [5,10,20];
-  const nominal=Number((profile==='load'?req.body.fixed_bytes:null)??req.body.record_bytes??128);
+function prepare(body,readCheck,preview=false){
+  const {profile, channel, contract, repeat, txNumber} = body;
+  const network=body.scope==='network';
+  const deadline=Number(body.deadline_ms??1000), reports=Number(body.reports_per_second??1);
+  const byData=body.rate_unit==='kbps' && ['load','blocks'].includes(profile);
+  const levels=body.rates ?? [5,10,20];
+  const nominal=Number((profile==='load'?body.fixed_bytes:null)??body.record_bytes??128);
   if(!Array.isArray(levels)||levels.some(v=>!Number.isFinite(v)||v<=0)||
       !Number.isInteger(nominal)||nominal<1||nominal>1048576)
-    return res.status(400).json({error:'نرخ داده یا اندازهٔ رکورد معتبر نیست.'});
+    throw Error('نرخ داده یا اندازهٔ رکورد معتبر نیست.');
   const requestedRates=byData?levels.map(kbps=>Math.round(kbps*1000/(8*nominal))):levels;
   if(!Array.isArray(requestedRates)||requestedRates.length<1||requestedRates.length>6||
     requestedRates.some(x=>!Number.isInteger(x)||x<1||x>5000)||new Set(requestedRates).size!==requestedRates.length||
     !Number.isFinite(deadline)||deadline<=0||!Number.isFinite(reports)||reports<=0)
-    return res.status(400).json({error:'مقادیر نرخ یا مهلت نامعتبر است.'});
+    throw Error('مقادیر نرخ یا مهلت نامعتبر است.');
   const channels=catalog().channels;
   const groups=channels.map(c=>c.contracts.filter(t=>profile==='reads'||t.writable).map(t=>({channel:c.channel,contract:t.contract})));
   const targets=[];
@@ -174,27 +173,27 @@ router.post('/', (req,res) => {
   if ((!tapeSweep && !Object.hasOwn(profiles,profile)) || !Number.isInteger(repeat) || repeat<1 || repeat>10 ||
       !Number.isInteger(txNumber) || txNumber<10 || txNumber>2000 ||
       (profile==='parallel' && !network) || (!network && !targets.some(t=>t.channel===channel && t.contract===contract)))
-    return res.status(400).json({error:'تنظیمات یا قرارداد آزمون معتبر نیست.'});
-  const sizes=req.body.sizes??[128,256,512];
-  const fixed=Number(req.body.fixed_tps??10);
-  const fixedBytes=req.body.fixed_bytes??null;
+    throw Error('تنظیمات یا قرارداد آزمون معتبر نیست.');
+  const sizes=body.sizes??[128,256,512];
+  const fixed=Number(body.fixed_tps??10);
+  const fixedBytes=body.fixed_bytes??null;
   const validSize=n=>Number.isInteger(n)&&n>=128&&n<=4096;
   if ((profile==='payload' && (!Array.isArray(sizes)||!sizes.length||sizes.length>6||
        sizes.some(n=>!validSize(n))||new Set(sizes).size!==sizes.length||!Number.isInteger(fixed)||fixed<1||fixed>5000)) ||
        (profile==='load' && fixedBytes!==null&&!validSize(fixedBytes)))
-    return res.status(400).json({error:'اندازهٔ آرگومان باید بین ۱۲۸ تا ۴۰۹۶ بایت باشد.'});
+    throw Error('اندازهٔ آرگومان باید بین ۱۲۸ تا ۴۰۹۶ بایت باشد.');
   let sweep;
   if (tapeSweep) {
     const axis = tapeAxes[profile];
-    const values = req.body.tape_levels;
-    const rate = req.body.tape_rate;
+    const values = body.tape_levels;
+    const rate = body.tape_rate;
     const burst = axis === 'burst';
     const limit = burst ? txNumber : 8;
     if (!Number.isInteger(rate) || rate < 1 || rate > Math.min(100,txNumber) ||
         !Array.isArray(values) || values.length < 2 || values.length > 6 ||
         new Set(values).size !== values.length ||
         values.some(v=>!Number.isInteger(v) || v < (burst ? rate : 1) || v > limit)) {
-      return res.status(400).json({error:'نرخ Tape باید ۱ تا ۱۰۰ و حداکثر برابر شمار درخواست باشد. ۲ تا ۶ سطح صحیح متمایز وارد کنید. اتصال و کلاینت از ۱ تا ۸ و Burst از نرخ تا شمار درخواست مجاز است.'});
+      throw Error('نرخ Tape باید ۱ تا ۱۰۰ و حداکثر برابر شمار درخواست باشد. ۲ تا ۶ سطح صحیح متمایز وارد کنید. اتصال و کلاینت از ۱ تا ۸ و Burst از نرخ تا شمار درخواست مجاز است.');
     }
     sweep = values.map(value=>({
       tool:'tape', tps:rate, connections:2, clientsPerConn:2, burst:rate, [axis]:value
@@ -205,17 +204,29 @@ router.post('/', (req,res) => {
     ['load','blocks'].includes(profile)?requestedRates.map((tps,i)=>({...profiles[profile][0],tps,argBytes:profile==='load'?fixedBytes:null,requested_kbps:byData?levels[i]:null})):profiles[profile]);
   const run = {id:randomUUID(),profile,scope:network?'network':'contract',
     targets:network?targets:[{channel,contract}], channel:network?'*':channel,contract:network?'*':contract,
-    nominal_record_bytes:byData?nominal:null,read_check:network?req.readCheck:null,deadline_ms:deadline,reports_per_second:reports,waves:[],markers:[],
+    nominal_record_bytes:byData?nominal:null,read_check:network?readCheck:null,deadline_ms:deadline,reports_per_second:reports,waves:[],markers:[],
     repeat,txNumber,conditions,
     started:stamp(),status:'running',current:null,rows:[],org:1,policy:'any',concurrency:1,
-    host:{energy_counter_source:process.env.RESEARCH_ENERGY_COUNTER_UJ || null,arch:os.arch(),cpus:os.cpus().length,memory_bytes:os.totalmem(),kernel:os.release(),node:process.version,
+    host:preview?null:{energy_counter_source:process.env.RESEARCH_ENERGY_COUNTER_UJ || null,arch:os.arch(),cpus:os.cpus().length,memory_bytes:os.totalmem(),kernel:os.release(),node:process.version,
       measurement_sha256:['bench-runner','research','research-workload','research-metrics','research-energy'].reduce((hash,file)=>hash.update(fs.readFileSync(require.resolve('./'+file))),createHash('sha256')).digest('hex'),
       runner_sha256:createHash('sha256').update(fs.readFileSync(require.resolve('./bench-runner'))).digest('hex'),
       checkout:git(['rev-parse','HEAD']),tracked_changes:git(['status','--short','--untracked-files=no'])}};
+  return run;
+}
+function launch(run){
+  if(active)throw Error('آزمون دیگری در حال اجراست.');
   fs.mkdirSync(directory,{recursive:true,mode:0o700});
   save(run);
   active=run;
-  execute(run).catch(err=>console.error('Research persistence:',err.message));
+  return execute(run);
+}
+router.paired={prepare,launch};
+router.post('/', (req,res) => {
+  if (active || runner.listJobs().some(j=>j.status==='running')) return res.status(409).json({error:'یک آزمون در حال اجراست.'});
+  let run;
+  try{run=prepare(req.body,req.readCheck);}
+  catch(e){return res.status(400).json({error:e.message});}
+  launch(run).catch(console.error);
   res.status(202).json({id:run.id});
 });
 router.post('/:id/mark',(req,res)=>{
@@ -247,7 +258,7 @@ router.get('/',(req,res)=>{
     return res.json(points.sort((a,b)=>b.started.localeCompare(a.started)).slice(0,100));
   }
   res.json(files.filter(f=>f.endsWith('.json')).map(f=>get(f.slice(0,-5))).filter(Boolean)
-    .map(({id,started,status,profile,contract})=>({id,started,status,profile,contract})).sort((a,b)=>b.started.localeCompare(a.started)));
+    .map(({id,started,status,profile,contract,dynamicId})=>({id,started,status,profile,contract,dynamicId})).sort((a,b)=>b.started.localeCompare(a.started)));
 });
 router.get('/:id/:format?',async (req,res,next)=>{
   try {

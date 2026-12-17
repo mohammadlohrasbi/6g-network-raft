@@ -160,23 +160,33 @@ function preview(c){
  r.sites=sites;r.status='preview';return r;
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
-async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait){
+async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pair=null){
  const pending=new Set(),c=r.config;
  let start,bad=0;
  try{
    sample(r);
    r.sites=await client.sites();
    const plan=planner(c,r.sites,r.id);
+   if(pair){
+     if(r.stop)return r;
+     sample(r);
+     pair.start(r);
+   }
    r.status='running';start=clock();r.startEpoch=Date.now();
    let check=0;
    const elapsed=()=>Math.round(clock()-start);
-   for(const [seq,{phase,due}] of schedule(c).entries()){
-     if(r.stop)break;
+   const timeline=schedule(c),cycles=pair?.info.cycles||1;
+   r.planned=timeline.length*cycles;
+   for(let seq=0;seq<r.planned;seq++){
+     const slot=timeline[seq%timeline.length],phase=slot.phase;
+     const due=slot.due+Math.floor(seq/timeline.length)*c.seconds*1000;
+     if(r.stop||pair?.done)break;
      await sleep(due-elapsed());
-     if(r.stop)break;
+     if(r.stop||pair?.done)break;
      r.elapsed=elapsed();
-     if(r.elapsed>=c.seconds*1000){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
+     if(r.elapsed>=cycles*c.seconds*1000){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
      if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
+     if(r.stop||pair?.done)break;
      if(pending.size>=c.limit||elapsed()-due>500/c.tps+250){
        r.rows.push({seq,due,phase,outcome:pending.size>=c.limit?'busy':'late'});continue;
      }
@@ -194,14 +204,17 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait){
       });
      pending.add(p);
    }
-   if(!r.stop)await sleep(c.seconds*1000-elapsed());
+   if(!r.stop&&!pair?.done)await sleep(cycles*c.seconds*1000-elapsed());
+   if(pair&&!pair.done&&!r.stop){r.stop=true;r.reason='سقف چرخه‌ها تمام شد. پایان آزمون همراه در انتظار تخلیه است.';}
  }catch(e){r.error=String(e.message||e).slice(0,350);}
  finally{
    r.status='draining';
+   if(pair&&!pair.done)pair.cancel();
    await Promise.allSettled(pending);
    if(start!==undefined)r.elapsed=Math.round(clock()-start);
-   await client.close();
-   r.status=r.error?'failed':r.stop?'stopped':r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))?'partial':'finished';
+   try{await client.close();}finally{await pair?.finish();}
+   if(pair?.info.status==='failed')r.error=pair.info.error||'آزمون همراه ناموفق بود.';
+   r.status=r.error?'failed':r.stop?'stopped':(pair&&(pair.info.status!=='finished'||!r.rows.length))||r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))?'partial':'finished';
    r.ended=new Date().toISOString();
  }
  return r;

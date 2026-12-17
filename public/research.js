@@ -173,8 +173,8 @@ async function refresh(preferred){
   const ticket=++sequence;
   const list=await (await request(api)).json();
   if(ticket!==sequence)return;
-  const picker=field('historyRuns'), id=preferred||picker.value||list[0]?.id;
-  picker.replaceChildren(...list.map(r=>new Option(names[r.profile]+' · '+(r.contract==='*'?'کل شبکه':r.contract)+' · '+new Date(r.started).toLocaleString('fa-IR'),r.id)));
+  const picker=field('historyRuns'), id=preferred||picker.value||list.find(item=>item.id===new URLSearchParams(location.search).get('paired'))?.id||list[0]?.id;
+  picker.replaceChildren(...list.map(r=>new Option((r.dynamicId?'C · ':'')+names[r.profile]+' · '+(r.contract==='*'?'کل شبکه':r.contract)+' · '+new Date(r.started).toLocaleString('fa-IR'),r.id)));
   if(id)picker.value=id;
   busy=list.some(r=>r.status==='running'); controls();
   const run=id?await (await request(api+'/'+id)).json():null;

@@ -1,0 +1,106 @@
+'use strict';
+const pairedUI=(()=>{
+ const el=id=>document.getElementById(id);
+ const groups=[
+ ['کالیپر و مقایسه',{load:'منحنی بار و تأخیر',payload:'اندازهٔ آرگومان',reads:'خواندن',workers:'تعداد کارگر',tools:'کالیپر در برابر تیپ',parallel:'اجرای موازی'}],
+ ['Tape',{blocks:'بار و بلوک',tapeBurst:'اندازهٔ جهش',tapeConnections:'تعداد اتصال',tapeClients:'کلاینت در هر اتصال'}],
+ ['مطالعات شبکه',{freshness:'تازگی هنگام جابه‌جایی',spread:'انتشار بین همتاها',hotspot:'تمرکز روی آنتن',interference:'تداخل کانال‌ها',growth:'رشد دفترکل',raft:'قطع موقت Orderer'}]
+ ];
+ const titles=Object.assign({},...groups.map(g=>g[1]));
+ const picker=el('pairName'),box=el('pairFields');
+ let targets,inputs;
+ function init(data){
+   targets=data;
+   for(const [title,items] of groups){
+     const g=document.createElement('optgroup');g.label=title;
+     for(const [k,v] of Object.entries(items))g.append(new Option(v,k));
+     picker.append(g);
+   }
+   picker.onchange=configure;configure();
+ }
+ function configure(){
+   const name=picker.value;
+   inputs={};box.replaceChildren();
+   el('fault').hidden=name!=='raft';el('faultCheck').checked=false;
+   el('pairHint').textContent=!name?'بار پویای مستقل مانند قبل اجرا می‌شود.':
+   'بار آزمون به بار C اضافه می‌شود. با پایان آزمون، ارسال C هم تمام می‌شود. سقف چرخه‌ها را متناسب با زمان آزمایش تعیین کنید.';
+   if(!name)return;
+   function add(k,title,v,min,max){
+     const label=document.createElement('label');label.textContent=title;
+     const choices=Array.isArray(v),x=document.createElement(choices?'select':'input');
+     if(choices)for(const [key,t] of v)x.add(new Option(t,key));
+     else{
+       x.dir='ltr';x.type=typeof v==='number'?'number':'text';x.value=v;
+       if(min!=null){x.min=min;x.max=max;}
+     }
+     x.required=k!=='fixed_bytes';x.id='pair_'+k;
+     inputs[k]=x;label.append(x);box.append(label);return x;
+   }
+   add('cycles','حداکثر چرخهٔ C',3,1,60);
+   if(name in groups[2][1]){
+     if(name==='raft')add('role','نقش گره',[['follower','پیرو'],['leader','رهبر']]);
+     else add('count','تعداد در هر مرحله',10,10,100);
+     if(!['spread','raft'].includes(name))add('tps','نرخ مطالعه (TPS)',1,1,20);
+     if(name==='freshness')add('deadline_ms','مهلت (ms)',1000,1,60000);
+     return;
+   }
+   if(name!=='parallel'){
+     const scope=add('scope','دامنه',[['contract','یک قرارداد'],['network','کل شبکه']]);
+     const list=name==='reads'?targets.targets:targets.writable;
+     const target=add('target','کانال / قرارداد',list.map(t=>[t,t]));
+     if(list.includes('datachannel/LocationBasedSignalStrength'))target.value='datachannel/LocationBasedSignalStrength';
+     target.dir='ltr';target.parentNode.style.gridColumn='1 / -1';
+     scope.onchange=()=>{target.disabled=target.parentNode.hidden=scope.value==='network';};
+   }
+   add('repeat','تکرار هر شرط',1,1,10);add('txNumber','تراکنش هر اجرا',10,10,2000);
+   if(['load','reads','blocks'].includes(name))add('rates','سطوح بار با ویرگول','1,2');
+   if(['load','blocks'].includes(name)){
+     const unit=add('rate_unit','واحد بار',[['tps','TPS'],['kbps','kb/s']]);
+     const bytes=add('record_bytes','بایت اسمی',128,1,1048576);
+     unit.onchange=()=>{bytes.disabled=bytes.parentNode.hidden=unit.value!=='kbps';};unit.onchange();
+   }
+   if(name==='load'){
+     const fixed=add('fixed_bytes','بایت ثابت (اختیاری)',128,128,4096);fixed.value='';fixed.placeholder='طبیعی';
+   }
+   if(name==='payload'){add('sizes','اندازه‌ها (بایت)','128,256');add('fixed_tps','TPS ثابت',1,1,5000);}
+   if(name.startsWith('tape')){add('tape_rate','TPS تیپ',1,1,100);add('tape_levels','سطوح با ویرگول','1,2');}
+   add('deadline_ms','مهلت (ms)',1000,1,60000);
+   add('reports_per_second','رکورد هر کاربر بر ثانیه',1,0.01,1000000).step='any';
+ }
+ function values(){
+   if(!picker.value)return null;
+   const test={name:picker.value,scope:'network'};
+   for(const [k,x] of Object.entries(inputs)){
+     if(x.disabled||x.value==='')continue;
+     if(k==='target')[test.channel,test.contract]=x.value.split('/');
+     else if(x.type==='text')test[k]=x.value.split(/[,،]/).map(Number);
+     else test[k]=x.type==='number'?Number(x.value):x.value;
+   }
+   if(test.name==='raft')test.confirmFault=el('faultCheck').checked;
+   return test;
+ }
+ function show(r){
+   const t=r.test,p=el('pairResult');p.replaceChildren();p.hidden=!t;
+   if(!t)return;
+   function line(tag,s){const x=document.createElement(tag);x.textContent=s;p.append(x);return x;}
+   line('h2','آزمون همراه · '+titles[t.name]);
+   line('p','سقف '+t.cycles+' چرخه · '+t.maxSeconds+' ثانیه · '+(t.requests?
+     t.targets+' هدف × '+t.conditions.length+' شرط × '+t.repeat+' تکرار × '+t.txNumber+' درخواست = '+t.requests:
+     t.role||t.count+' نمونه در مرحله'));
+   if(t.scope==='contract')line('p',t.channel+' / '+t.contract).dir='ltr';
+   if(t.conditions)line('small',t.conditions.map(c=>[c.tool,c.tps+' TPS',c.workers&&'W'+c.workers,c.argBytes&&c.argBytes+' B',c.width&&'×'+c.width,c.burst&&'B'+c.burst+' C'+c.connections+' U'+c.clientsPerConn].filter(Boolean).join(' ')).join('  |  ')).dir='ltr';
+   if(!t.id){line('p','فقط طرح آزمون · نمودار زیر مربوط به یک چرخهٔ C است.');return;}
+   line('p',[t.status,t.rows+' ردیف',t.started,t.id,t.error].filter(Boolean).join(' · '));
+   const a=line('div','');a.className='row';
+   const research=t.type==='research';
+   function link(title,url){const x=document.createElement('a');x.href=url;x.textContent=title;a.append(x);}
+   link('نمودار و تحلیل آزمون','research.html?paired='+encodeURIComponent(t.id)+(research?'#results':'#cellular'));
+   const formats={csv:'نمونه‌ها',json:'JSON آزمون'};
+   if(!research)formats['summary.csv']='خلاصه';
+   if(research&&t.conditions.some(c=>c.tool==='caliper'))formats['transactions.csv']='زمان و بایت';
+   if(research&&t.name!=='reads')formats['network.csv']='نرخ شبکه';
+   for(const [k,v] of Object.entries(formats))link(v,'/api/network-ops/'+t.type+'/'+encodeURIComponent(t.id)+'/'+k);
+   line('small','خروجی‌های بخش بعد فقط برای جریان C هستند. توقف را از همین صفحه انجام دهید.');
+ }
+ return {init,values,show};
+})();

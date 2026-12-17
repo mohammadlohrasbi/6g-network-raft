@@ -8,7 +8,8 @@ base=0ca12a2ab2a718955af64b8d97b196de0848dbc5
 git merge-base --is-ancestor "$base" "$rev"
 exec 9>/run/lock/6g-dynamic-install.lock
 flock -n 9
-files=(public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
+previous=dcad748faba907e1198c673093edbf0e27cbfda4
+files=(public/dynamic-tests.js public/research.js public/studies.js server/research.js server/study-routes.js server/dynamic-tests.js server/dynamic-tests.test.js public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
 work=$(mktemp -d /root/dynamic-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
@@ -18,6 +19,7 @@ for f in "${files[@]}"; do
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
+    if oldsha=$(git rev-parse --verify "$previous:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     case "$f" in
       public/test-guide-fa.html)
         python3 - "$f" "$work/new/$f" <<'PYGUIDE'
@@ -26,7 +28,14 @@ import sys
 source,staged=map(Path,sys.argv[1:])
 old=source.read_text()
 new=staged.read_text()
-if 'id="dynamic-c"' in old:
+if 'id="dynamic-c"' in old and 'id="dc-tests"' not in old:
+    pos=old.rindex('</div>',0,old.index('</main>'))
+    extra=new[new.index('<h3 id="dc-tests">'):new.rindex('</div>',0,new.index('</main>'))]
+    old=old[:pos]+extra+old[pos:]
+    pos=old.index('</a>',old.index('<a href="#dc-results">'))+4
+    link=new[new.index('<a href="#dc-tests">'):new.index('</a>',new.index('<a href="#dc-tests">'))+4]
+    staged.write_text(old[:pos]+link+old[pos:])
+elif 'id="dynamic-c"' in old:
     if new[new.index('<h2 id="dynamic-c">'):new.rindex('</div>',0,new.index('</main>'))] not in old:
         sys.exit("STOP: existing appendix differs")
     staged.write_text(old)
@@ -43,6 +52,11 @@ else:
     staged.write_text(old)
 PYGUIDE
         ;;
+      public/research.js|public/studies.js|server/research.js|server/study-routes.js)
+        git diff -U1 "$previous" "$rev" -- "$f" > "$work/patch"
+        cp "$f" "$work/new/$f"
+        (cd "$work/new" && git apply --check "$work/patch" && git apply "$work/patch") || {
+          echo "STOP: incompatible local edits in $f"; exit 1; } ;;
       public/research.html|server/network-ops.js)
         # Apply just the additions to the currently installed file. Never replace local prose.
         git diff -U1 "$base" "$rev" -- "$f" > "$work/patch"
@@ -53,12 +67,12 @@ PYGUIDE
     esac
   fi
 done
-for f in bench-catalog.js contract-fn-map.js scenario-core.js; do
+for f in research-cpu.js research-energy.js research-metrics.js research-workload.js cellular-studies.js study-summary.js bench-runner.js bench-catalog.js contract-fn-map.js scenario-core.js; do
   cp "server/$f" "$work/new/server/"
 done
 cp server/connection.js "$work/new/server/"
-for f in "$work/new"/server/*.js "$work/new/public/dynamic-c.js"; do node --check "$f"; done
-node --test "$work/new/server/dynamic-c.test.js"
+for f in "$work/new"/server/*.js "$work/new"/public/*.js; do node --check "$f"; done
+node --test "$work/new/server/dynamic-c.test.js" "$work/new/server/dynamic-tests.test.js"
 url=http://127.0.0.1:3000
 probe(){
   curl --noproxy '*' --connect-timeout 2 --max-time 5 -fsS "$url/$1" -o "$work/$2" 2>"$work/probe.err"
@@ -107,6 +121,8 @@ if (( ${#changed[@]} )); then systemctl restart dashboard.service; fi
 wait_api
 probe dynamic-c.html page
 cmp "$work/new/public/dynamic-c.html" "$work/page"
+probe dynamic-tests.js tests.js
+cmp "$work/new/public/dynamic-tests.js" "$work/tests.js"
 probe dynamic-c.js client.js
 cmp "$work/new/public/dynamic-c.js" "$work/client.js"
 code=$(curl --noproxy '*' --connect-timeout 2 --max-time 8 -sS -o /dev/null -w '%{http_code}' "$url/api/network-ops/dynamic-c")
