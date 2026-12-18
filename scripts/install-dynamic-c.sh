@@ -22,6 +22,7 @@ for f in "${files[@]}"; do
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
+    if oldsha=$(git rev-parse --verify "9d2dd85730f22baf94cbdd068cd317aa9e587987:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "c68a53ec39802cd335dfa3cbae036a311875a577:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "$previous:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "$paired:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
@@ -29,6 +30,12 @@ for f in "${files[@]}"; do
     if oldsha=$(git rev-parse --verify "$gossipbase:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     case "$f" in
       public/test-guide-fa.html)
+        if grep -q 'id="dc-gossip"' "$f" && ! grep -q 'id="dc-eco"' "$f"; then
+          git diff -U1 c68a53ec39802cd335dfa3cbae036a311875a577 "$rev" -- "$f" > "$work/patch"
+          cp "$f" "$work/new/$f"
+          (cd "$work/new" && export GIT_CEILING_DIRECTORIES="$work" && git apply --check "$work/patch" && git apply "$work/patch") || exit 1
+          continue
+        fi
         python3 - "$f" "$work/new/$f" <<'PYGUIDE'
 from pathlib import Path
 import sys
@@ -44,7 +51,7 @@ if 'id="dynamic-c"' in old and 'id="dc-gossip"' not in old:
     extra=new[new.index('<h3 id="'+first+'">'):new.rindex('</div>',0,new.index('</main>'))]
     old=old[:pos]+extra+old[pos:]
     pos=old.index('</a>',old.index('<a href="#'+anchor+'">'))+4
-    link=new[new.index('<a href="#'+first+'">'):new.index('</a>',new.index('<a href="#dc-gossip">'))+4]
+    link=new[new.index('<a href="#'+first+'">'):new.index('</a>',new.index('<a href="#dc-eco">'))+4]
     staged.write_text(old[:pos]+link+old[pos:])
 elif 'id="dynamic-c"' in old:
     if new[new.index('<h2 id="dynamic-c">'):new.rindex('</div>',0,new.index('</main>'))] not in old:
@@ -66,13 +73,13 @@ PYGUIDE
       public/research.js|public/studies.js|server/research.js|server/study-routes.js)
         git diff -U1 "$previous" "$rev" -- "$f" > "$work/patch"
         cp "$f" "$work/new/$f"
-        (cd "$work/new" && git apply --check "$work/patch" && git apply "$work/patch") || {
+        (cd "$work/new" && export GIT_CEILING_DIRECTORIES="$work" && git apply --check "$work/patch" && git apply "$work/patch") || {
           echo "STOP: incompatible local edits in $f"; exit 1; } ;;
       public/research.html|server/network-ops.js)
         # Apply just the additions to the currently installed file. Never replace local prose.
         git diff -U1 "$base" "$rev" -- "$f" > "$work/patch"
         cp "$f" "$work/new/$f"
-        (cd "$work/new" && git apply --check "$work/patch" && git apply "$work/patch") || {
+        (cd "$work/new" && export GIT_CEILING_DIRECTORIES="$work" && git apply --check "$work/patch" && git apply "$work/patch") || {
           echo "STOP: incompatible local edits in $f"; exit 1; } ;;
       *) echo "STOP: local file differs: $f"; exit 1 ;;
     esac
@@ -82,6 +89,7 @@ for f in research-cpu.js research-energy.js research-metrics.js research-workloa
   cp "server/$f" "$work/new/server/"
 done
 cp server/connection.js "$work/new/server/"
+grep -q '<h3 id="dc-eco">' "$work/new/public/test-guide-fa.html" || { echo "STOP: missing eco guide"; exit 1; }
 for f in "$work/new"/server/*.js "$work/new"/public/*.js; do node --check "$f"; done
 node --test "$work/new/server/dynamic-eco.test.js" "$work/new/server/gossip.test.js" "$work/new/server/dynamic-c.test.js" "$work/new/server/dynamic-tests.test.js"
 url=http://127.0.0.1:3000

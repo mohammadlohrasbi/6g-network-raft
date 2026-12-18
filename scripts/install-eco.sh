@@ -57,19 +57,20 @@ check_idle
 work=$(mktemp -d /root/eco-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
-files=(server/dynamic-c.js server/dynamic-routes.js server/dynamic-suite.js server/dynamic-tests.js server/dynamic-eco.js server/dynamic-eco.test.js server/research.js public/dynamic-c.html public/dynamic-c.js)
+files=(server/dynamic-c.js server/dynamic-routes.js server/dynamic-suite.js server/dynamic-tests.js server/dynamic-eco.js server/dynamic-eco.test.js server/research.js public/dynamic-c.html public/dynamic-c.js public/test-guide-fa.html)
 for f in "${files[@]}"; do
   [[ ! -L "$f" ]]
   git show "$rev:$f" > "$work/new/$f"
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
+    if [[ "$f" == public/dynamic-c.html && $(git hash-object "$f") == $(git rev-parse "9d2dd85730f22baf94cbdd068cd317aa9e587987:$f") ]]; then continue; fi
     if old=$(git rev-parse --verify "$base:$f" 2>/dev/null); then
       if [[ $(git hash-object "$f") == "$old" ]]; then continue; fi
-      if [[ "$f" == server/research.js ]]; then
+      if [[ "$f" == server/research.js || "$f" == public/test-guide-fa.html ]]; then
         git diff -U1 "$base" "$rev" -- "$f" > "$work/patch"
         cp "$f" "$work/new/$f"
-        (cd "$work/new" && git apply --check "$work/patch" && git apply "$work/patch") || {
+        (cd "$work/new" && export GIT_CEILING_DIRECTORIES="$work" && git apply --check "$work/patch" && git apply "$work/patch") || {
           echo "STOP: local edits in $f"; exit 1; }
       else echo "STOP: local changes in $f"; exit 1; fi
     else echo "STOP: local file differs: $f"; exit 1; fi
@@ -78,6 +79,7 @@ done
 for f in connection.js dynamic-c.test.js dynamic-tests.test.js scenario-core.js bench-catalog.js contract-fn-map.js research-cpu.js research-metrics.js research-energy.js research-workload.js study-routes.js study-summary.js cellular-studies.js; do
   cp "server/$f" "$work/new/server/"
 done
+grep -q '<h3 id="dc-eco">' "$work/new/public/test-guide-fa.html" || { echo "STOP: missing eco guide"; exit 1; }
 for f in "$work/new"/server/*.js "$work/new"/public/*.js; do node --check "$f"; done
 node --test "$work/new/server"/dynamic*.test.js
 url=http://127.0.0.1:3000
@@ -127,6 +129,8 @@ for f in "${files[@]}"; do
 done
 if (( ${#changed[@]} )); then systemctl restart dashboard.service; fi
 wait_api
+probe test-guide-fa.html guide
+cmp "$work/new/public/test-guide-fa.html" "$work/guide"
 probe dynamic-c.html page
 cmp "$work/new/public/dynamic-c.html" "$work/page"
 probe dynamic-c.js js
