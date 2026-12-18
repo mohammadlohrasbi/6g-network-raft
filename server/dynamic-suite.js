@@ -8,8 +8,8 @@ function prepare(spec,c,live,check){
  // Reject the entire request before any native plan collects checkout metadata.
  if(live&&names.includes('raft')&&spec.confirmFault!==true)
    throw Error('قطع واقعی یک Orderer به تأیید جداگانه نیاز دارد.');
- if(c.tps*c.seconds*spec.cycles<268||!Number.isInteger(spec.cycles))
-   throw Error('برای هر مرحله دست‌کم ۲۶۸ نوبت C در نظر بگیرید.');
+ if(c.tps*c.seconds*spec.cycles<(c.eco?90:268)||!Number.isInteger(spec.cycles))
+   throw Error(c.eco?'برای هر مرحله دست‌کم ۹۰ نوبت C لازم است.':'برای هر مرحله دست‌کم ۲۶۸ نوبت C در نظر بگیرید.');
  if(![1,2].includes(spec.width))throw Error('عرض دسته باید ۱ یا ۲ باشد.');
  const stages=order.filter(name=>names.includes(name)).map(name=>{
    const settings={name,scope:'network',cycles:spec.cycles,repeat:spec.repeat,txNumber:spec.txNumber,
@@ -29,7 +29,14 @@ function coverage(r){
  const overlap=sent.filter(x=>x.start<end);
  const valid=ok.filter(x=>x.outcome==='valid');
  const sorted=valid.map(x=>x.ms).sort((a,b)=>a-b);
- return {sent:sent.length,channels:new Set(ok.map(x=>x.channel)).size,attempted:targets(sent),
+ const matrix=Object.create(null);
+ for(const x of sent){
+   const key=x.channel+'/'+x.contract;
+   const a=matrix[key]??=[0,0,0];
+   a[0]++;if(['valid','read_ok'].includes(x.outcome))a[1]++;
+   if(x.outcome==='unconfirmed')a[2]++;
+ }
+ return {matrix,sent:sent.length,channels:new Set(ok.map(x=>x.channel)).size,attempted:targets(sent),
    successful:targets(ok),during:targets(overlap),duringChannels:new Set(overlap.map(x=>x.channel)).size,
    valid:valid.length,elapsed_ms:r.elapsed,valid_tps:r.elapsed?valid.length*1000/r.elapsed:null,
    kbps:r.elapsed?valid.reduce((sum,x)=>sum+x.bytes*8,0)/r.elapsed:null,
@@ -38,16 +45,26 @@ function coverage(r){
 // The dashboard holds its exclusive lock across all stages, including drain and recovery.
 async function execute(bundle,first,{create,save,activate,run,ready}){
  const {report,stages}=bundle;
- report.id=first.id;report.status='running';
+ report.id??=first.id;report.status='running';
  let r=first;
  try{
    for(const [index,pair] of stages.entries()){
      if(index){
-       if(r.stop)break;
+       if(report.plan){
+         const previous=r.status;
+         r.status='resting';
+         try{
+           for(let n=report.plan.rest;n>0&&!r.stop;n--){
+             report.restLeft=n;
+             await new Promise(resolve=>setTimeout(resolve,1000));
+           }
+         }finally{r.status=previous;delete report.restLeft;}
+       }
+       if(r.stop){report.status='stopped';break;}
        if(ready()!==first.checkId)throw Error('وضعیت شبکه تغییر کرده است.');
        r=create();
      }
-     report.index=index;
+     report.index=report.stages.indexOf(pair.info);
      r.checkId=first.checkId;r.suite=report;r.test=pair.info;
      r.test.dynamicId=r.id;
      activate(r,pair);save(r);
@@ -66,4 +83,20 @@ async function execute(bundle,first,{create,save,activate,run,ready}){
  }finally{save(r);}
  return r;
 }
-module.exports={prepare,execute,coverage};
+function remaining(report,count,check){
+ if(!report.plan||report.plan.check!==check||report.stages.filter(x=>x.dynamicId).length!==count)
+   throw Error('وضعیت شبکه یا مراحل عوض شده است. تاریخچه را بررسی کنید.');
+ const names=report.stages.filter(x=>!x.dynamicId).map(x=>x.name);
+ if(!names.length)throw Error('مرحلهٔ شروع‌نشده وجود ندارد.');
+ return names;
+}
+function resume(report,count,check,confirmFault){
+ const names=remaining(report,count,check);
+ const {config,spec}=report.plan;
+ const bundle=prepare({...spec,names,confirmFault},config,true,check);
+ for(const t of report.stages)if(t.dynamicId&&!t.stageStatus)t.stageStatus='interrupted';
+ report.stages=report.stages.filter(t=>t.dynamicId).concat(bundle.report.stages);
+ delete report.error;delete report.restLeft;
+ return {stages:bundle.stages,report};
+}
+module.exports={prepare,execute,coverage,resume,remaining};

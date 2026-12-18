@@ -54,7 +54,7 @@ function mount(router,ready){
        for(const stage of r.suite.stages)if(stage.status==='running')stage.status='interrupted';
      }
    }
-   if(['running','preparing','draining'].includes(r.status)){
+   if(['running','preparing','draining','resting'].includes(r.status)){
      r.status='interrupted';if(r.test?.status==='running')r.test.status='interrupted';
      for(const row of r.rows)if(row.outcome==='pending')row.outcome='unconfirmed';
    }
@@ -67,28 +67,43 @@ function mount(router,ready){
  });
  router.post('/dynamic-c/:action',(req,res)=>{
    const action=req.params.action;
-   let c;
-   try{c=engine.config(req.body);}catch(e){return res.status(400).json({error:e.message});}
-   const batch=req.body.test?.name==='suite';
+   let c,prior;
+   try{
+     if(action==='resume'){
+       if(current||!uuid.test(req.body.id)||req.body.reviewed!==true)return res.sendStatus(409);
+       prior=JSON.parse(fs.readFileSync(file(req.body.id)+'.suite','utf8'));
+       if(!prior.plan||prior.id!==req.body.id)throw Error('ادامه ممکن نیست');
+       c=engine.config({...prior.plan.config,test:prior.plan.spec});
+     }else c=engine.config(req.body);
+   }catch(e){return res.status(400).json({error:e.message});}
+   const batch=!!prior||req.body.test?.name==='suite';
    const prepare=check=>batch?suite.prepare(req.body.test,c,action==='start',check):require('./dynamic-tests').prepare(req.body.test,c,action==='start',check);
    if(action==='preview'){
      try{return res.json({...engine.preview(c),...(batch?{suite:prepare().report}:{test:prepare()?.info})});}
      catch(e){return res.status(400).json({error:e.message});}
    }
-   if(action!=='start'||req.body.confirm!==true)return res.sendStatus(400);
+   if((action!=='start'&&!prior)||req.body.confirm!==true)return res.sendStatus(400);
    const check=ready();
    if(current||!check)return res.status(409).json({error:'ابتدا پوشش خواندن را در مرکز عملیات کامل کنید و منتظر پایان سایر آزمون‌ها بمانید.'});
    const r=engine.newRun(c,'fabric');r.checkId=check;
    let pair,bundle;
    try{
-     if(batch){bundle=prepare(check);r.suite=bundle.report;r.suite.id=r.id;pair=bundle.stages[0];}
+     if(batch){
+       bundle=prior?suite.resume(prior,req.body.count,check,req.body.confirmFault):prepare(check);
+       r.suite=bundle.report;r.suite.id??=r.id;pair=bundle.stages[0];
+       if(c.eco&&!prior){
+         const rest=req.body.rest??60;
+         if(!Number.isInteger(rest)||rest<10||rest>600)throw Error('استراحت ۱۰ تا ۶۰۰ ثانیه');
+         r.suite.plan={rest,config:c,check,spec:{...req.body.test,confirmFault:false}};
+       }
+     }
      else pair=prepare(check);
      if(pair)r.test=pair.info;
    }
    catch(e){return res.status(400).json({error:e.message});}
    try{fs.mkdirSync(dir,{recursive:true,mode:0o700});sample(r);save(r);}
    catch(e){return res.status(409).json({error:e.message});}
-   current=r;paired=pair;
+   last=null;current=r;paired=pair;
    function run(stage,controller){
      let checkpoint=0;
      return engine.execute(stage,engine.gatewayClient(),item=>{
@@ -104,7 +119,7 @@ function mount(router,ready){
      try{save(current);}catch(e){current.saveError=e.message;}
      last=current;current=null;paired=null;
    });
-   res.status(202).json({id:r.id});
+   res.status(202).json({id:r.suite?.id||r.id});
  });
 }
 module.exports={mount,busy:()=>!!current,sample};

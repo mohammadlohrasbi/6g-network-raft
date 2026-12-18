@@ -40,7 +40,12 @@ function prepare(spec,c,live,check,adapter,width){
      child.started=new Date().toISOString();
      info.id=child.id;
      try{
-       task=api.launch(child).catch(e=>{child.status='failed';child.error=e.message;})
+       if(parent.config?.eco&&type==='research'){
+       Object.defineProperty(child,'beforeWave',{value:async()=>{
+         while(!child.stop&&parent.pace?.factor===0)await new Promise(resolve=>setTimeout(resolve,1000));
+       }});
+     }
+     task=api.launch(child).catch(e=>{child.status='failed';child.error=e.message;})
          .finally(()=>{done=true;sync();});
      }catch(e){child.status='failed';child.error=e.message;sync();throw e;}
      sync();

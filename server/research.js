@@ -134,6 +134,7 @@ async function execute(run) {
         const condition = run.conditions[level];
         const width=condition.width || 1;
         for(let offset=0; offset<run.targets.length && !run.stop; offset+=width) {
+          if(run.beforeWave){await run.beforeWave();if(run.stop)break;}
           await measureWave(run, condition, rep, level, width, offset, groups);
         }
       }

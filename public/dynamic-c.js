@@ -15,15 +15,20 @@ function input(box,key,title,v,min,max){
  const n=document.createElement('input');Object.assign(n,{type:'number',id:key,value:v,min,max,required:true,dir:'ltr'});
  el.append(n);$(box).append(el);
 }
-const values=()=>({...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:labels.map((_,i)=>+$('w'+i).value)});
+const values=()=>({eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:labels.map((_,i)=>+$('w'+i).value)});
 function controls(){
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
+ $('resume').disabled=!!active||locked;
  $('history').disabled=!!active||locked;
  $('stop').disabled=!active||locked;
 }
 function budget(){
  const {tps,seconds}=values(),n=tps*seconds;
+ if($('eco').checked){
+   $('budget').textContent='کم‌مصرف · '+n+' نوبت اسمی در چرخه · حداقل فاصله '+num(1/tps)+' ثانیه · ابتدا پوشش و سپس حرکت و بار ترکیبی';
+   return;
+ }
  $('budget').textContent='هر چرخهٔ C شامل '+n+' نوبت · اوج اسمی '+2*tps+' درخواست در ثانیه · '+(n<268?'برای تضمین پوشش برنامه، تعداد را به ۲۶۸ یا بیشتر برسانید.':'در صورت ارسال همهٔ نوبت‌ها هر ۹۰ هدف فراخوانی می‌شود.');
 }
 function p95(a){return a.length?a.map(x=>x.ms).sort((a,b)=>a-b)[Math.ceil(.95*a.length)-1]:null;}
@@ -59,7 +64,7 @@ function draw(){
  [...devices.values()].map(d=>'<g transform="translate('+(10+d.x*.028)+' '+(10+d.y*.028)+')">'+(d.sensor?'<path fill="#ba4d10" d="M0 -6L6 5H-6Z"/>':'<circle fill="#008c68" r="4"/>')+'</g>').join('');
 }
 function show(r){
- pairedUI.show(r);
+ pairedUI.show(r);ecoReport(r);
  const preview=r.mode==='preview',a=r.rows,valid=a.filter(x=>x.outcome==='valid'),sent=a.filter(x=>x.start!=null);
  if(!run||run.id!==r.id){
    $('metric').replaceChildren();
@@ -69,7 +74,13 @@ function show(r){
    if(!preview)$('metric').value='valid';
  }
  run=r;
- $('state').textContent=({preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
+ const pace=r.pace,s=r.suite;
+ $('ecoStatus').textContent=r.config.eco?['حالت کم‌مصرف',s?.restLeft?'استراحت '+s.restLeft+' ثانیه':pace?.factor===0?'مکث منابع':pace?.factor===2?'نرخ نصف شده':'',
+ pace?'پوشش موفق '+pace.covered+'/90 · مکث‌ها '+pace.pauses+' · تلاش تکمیلی '+pace.retries:''].filter(Boolean).join(' · '):'';
+ const left=s?.plan?s.stages.filter(t=>!t.dynamicId):[];
+ $('ecoResume').hidden=!left.length||s.status==='running'||!!active;
+ $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
+ $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
  $('meta').textContent=[r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
  $('progress').value=a.length*100/r.planned;
  const tiles=preview?{'نوبت برنامه':a.length,'جابه‌جایی فرضی':a.filter(x=>x.handover).length}:
@@ -121,7 +132,7 @@ async function poll(){
  clearTimeout(timer);
  try{
    const r=await call('/'+active);show(r);
-   if(!['preparing','running','draining'].includes(r.status)){active=null;await catalogLoad();}
+   if(!['preparing','running','draining','resting'].includes(r.status)){active=null;await catalogLoad();if(!active)show(r);}
  }catch(e){$('note').textContent=e.message;}
  controls();if(active)timer=setTimeout(poll,2500);
 }
@@ -132,6 +143,29 @@ async function action(fn){
  finally{locked=false;controls();}
 }
 $('history').onchange=()=>action(async()=>{if($('history').value)show(await call('/'+$('history').value));});
+function ecoFields(){
+ const on=$('eco').checked;
+ $('tps').min=on?'0.1':'1';$('tps').step=on?'any':'1';$('seconds').max=on?1200:600;
+ if(!on){$('tps').value=Math.max(1,Math.ceil(+$('tps').value));$('seconds').value=Math.min(600,+$('seconds').value);}
+ $('restBox').hidden=$('rest').disabled=!on||$('pairName').value!=='suite';
+ $('allow').checked=$('faultCheck').checked=false;budget();controls();
+}
+$('eco').onchange=ecoFields;
+$('pairName').addEventListener('change',ecoFields);
+$('ecoPreset').onclick=()=>{
+ $('eco').checked=true;ecoFields();
+ Object.entries({users:3,iot:2,speed:15,seed:42,tps:0.5,seconds:600,limit:2,rest:60}).forEach(([k,v])=>$(k).value=v);
+ if($('pairName').value==='suite')$('pair_cycles').value=40;
+ budget();
+};
+$('resume').onclick=()=>action(async()=>{
+ const s=run.suite,left=s.stages.filter(t=>!t.dynamicId);
+ if(active||!left.length||!confirm('وضعیت تراکنش‌های قبلی و گره‌ها را بررسی کرده‌ام و ثبت ماندگار '+left.length+' مرحلهٔ باقی‌مانده با تنظیمات ذخیره‌شده را تأیید می‌کنم.'))return;
+ const fault=left.some(t=>t.name==='raft');
+ if(fault&&!confirm('قطع موقت واقعی یک Orderer در آزمون Raft را تأیید می‌کنم.'))return;
+ const a=await call('/resume',{id:s.id,count:s.stages.length-left.length,reviewed:true,confirm:true,confirmFault:fault});
+ active=a.id;await poll();
+});
 $('allow').onchange=controls;
 $('plan').oninput=e=>{if(e.target!==$('allow'))$('allow').checked=false;if(!['allow','faultCheck'].includes(e.target.id))$('faultCheck').checked=false;budget();controls();};
 $('plan').onsubmit=e=>{e.preventDefault();if(!active)action(async()=>show(await call('/preview',values())));};
@@ -143,7 +177,7 @@ $('start').onclick=()=>action(async()=>{
 $('stop').onclick=()=>action(async()=>{await call('/stop',{id:active});$('note').textContent='ارسال تازه متوقف می‌شود. منتظر پاسخ درخواست‌های جاری بمانید.';});
 action(async()=>{
  await catalogLoad();pairedUI.init(catalog);
- fields.forEach(row=>input('fields',...row));
+ fields.forEach(row=>input('fields',...row));$('ecoPreset').disabled=false;
  catalog.groups.forEach(([,w],i)=>input('weights','w'+i,labels[i],w,0,100));
  budget();
  if(active)await poll();
@@ -153,3 +187,32 @@ action(async()=>{
  else if(catalog.last||catalog.files.length)show(await call('/'+(catalog.last||catalog.files[0].id)));
  else show(await call('/preview',values()));
 });
+function ecoReport(r){
+ const s=r.suite;
+ if(!s?.plan)return;
+ const panel=$('pairResult'),tests=s.stages;
+ const add=(p,tag,t)=>{const a=document.createElement(tag);a.textContent=t;p.append(a);return a;};
+ const btn=(name,fn)=>{const b=add(panel,'button',name);b.type='button';b.onclick=fn;};
+ const matrix=[['channel/contract',...tests.map(t=>t.name)]];
+ for(const id of catalog.targets){
+   matrix.push([id,...tests.map(t=>{
+     const v=t.coverage?.matrix?.[id];
+     return v?v[1]+'/'+v[0]+(v[2]?' ?'+v[2]:''):t.coverage?'0/0':'—';
+   })]);
+ }
+ add(panel,'h3','ماتریس پوشش جریان C · ۹۰ هدف');
+ add(panel,'p','موفق / ارسال · علامت سؤال تعداد بی‌تأیید را نشان می‌دهد. خط تیره یعنی گزارش مرحله در دسترس نیست.');
+ btn('CSV ماتریس',()=>download('csv','\uFEFF'+matrix.map(row=>row.join(',')).join('\r\n'),'text/csv'));
+ btn('گزارش یکپارچهٔ JSON',()=>download('json',JSON.stringify(s,null,2),'application/json'));
+ btn('چاپ گزارش / PDF',()=>window.print());
+ const d=add(panel,'details','');add(d,'summary','نمایش پوشش به تفکیک کانال و قرارداد');
+ const wrap=add(d,'div','');wrap.style.overflow='auto';wrap.dir='ltr';
+ const table=add(wrap,'table','');table.className='matrix';
+ matrix.forEach((a,i)=>{
+   const tr=add(table,'tr','');
+   a.forEach((v,j)=>{
+     const cell=add(tr,i?'td':'th',v);
+     if(i&&j&&v!=='—')cell.className=v.startsWith('0/')||v.includes('?')?'miss':'ok';
+   });
+ });
+}

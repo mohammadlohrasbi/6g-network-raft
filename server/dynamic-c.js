@@ -20,11 +20,15 @@ function config(body={}){
  if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Invalid configuration');
  if(body.weights!==undefined&&(!Array.isArray(body.weights)||body.weights.length!==groups.length))throw Error('Nine weights required');
  const c={};
- for(const [name,value,min,max] of [['users',3,1,40],['iot',2,1,40],['seed',42,1,2147483647],['speed',15,0,60],['tps',2,1,20],['seconds',150,10,600],['limit',3,1,8]]){
+ if(body.eco===true)c.eco=true;
+ for(const [name,value,min,max] of [['users',3,1,40],['iot',2,1,40],['seed',42,1,2147483647],['speed',15,0,60],['tps',2,1,20],['seconds',150,10,c.eco?1200:600],['limit',3,1,8]]){
    const n=body[name]??value;
+   if(c.eco&&name==='tps'&&[0.1,0.25,0.5].includes(n)){c.tps=n;continue;}
    if(!Number.isInteger(n)||n<min||n>max)throw Error('Invalid '+name);
    c[name]=n;
  }
+ if(c.eco&&(!Number.isInteger(c.tps*c.seconds)||c.tps*c.seconds<targets.length&&body.test==null))
+   throw Error('تعداد نوبت باید صحیح باشد و اجرای مستقل حداقل ۹۰ نوبت نیاز دارد.');
  if(c.tps*c.seconds>3000)throw Error('حداکثر ۳۰۰۰ درخواست در هر اجرا');
  c.weights=groups.map(([key,w],i)=>{
    const v=body.weights?.[i]??w;
@@ -37,6 +41,7 @@ function config(body={}){
 // Four equal phases in time, exact total N. Half-open intervals avoid double arrivals.
 function schedule(c){
  const n=c.seconds*c.tps, times=[];
+ if(c.eco)return Array.from({length:n},(_,i)=>({phase:i<targets.length?'coverage':'mixed',due:Math.round(1000*i/c.tps)}));
  let done=0;
  for(const [phase,end] of [0.125,0.375,0.875,1].entries()){
    const count=Math.round(end*n)-done;
@@ -67,8 +72,10 @@ function planner(c,sites,runId){
  });
  const bounce=n=>10000-Math.abs(((n%20000+20000)%20000)-10000);
  let cover=0,actor=0,slot=0;
- return (seq,time)=>{
+ return (seq,time,retry)=>{
    let kind=['coverage','weighted','flow'][slot++%3],d,t,group='';
+   if(c.eco&&seq<cycle.length){t=cycle[seq];kind='priority';}
+   if(retry){t=byName.get(retry);kind='retry';}
    if(kind==='flow'){
      for(let i=0;i<devices.length;i++){
        const next=devices[actor++%devices.length];
@@ -161,6 +168,7 @@ function preview(c){
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
 async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pair=null){
+ if(r.config.eco)return require('./dynamic-eco').execute(r,client,sample,clock,sleep,pair,{planner,targets});
  const pending=new Set(),c=r.config;
  let start,bad=0;
  try{
