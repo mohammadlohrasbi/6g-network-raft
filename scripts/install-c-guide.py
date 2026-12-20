@@ -58,12 +58,40 @@ def linked(path, text):
     print("PRESERVED_LOCAL_HTML", path)
     return text
 
+def promote(path, text):
+    if path == guide:
+        return text
+    if 'id="c-guide-entry"' in text:
+        return text
+    url = "c-lab-guide.html?v=c16-2"
+    if path == form:
+        for anchor, target in (("dynamic-c", "start"), ("dc-tests", "menu")):
+            text = text.replace(f'href="test-guide-fa.html#{anchor}"',
+                                f'href="{url}#{target}" target="_blank" rel="noopener"')
+    banner = """<div id="c-guide-entry" dir="rtl" style="margin:16px 0;padding:18px;border:1px solid #77cbb9;border-radius:16px;background:#e4f7f3;color:#13384a;line-height:1.9">
+<strong style="display:block;color:#11384d;font-size:1.15rem">راهنمای تصویری سناریوی C · ۱۶ آزمون</strong>
+<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px">"""
+    for anchor, label in (("menu","انتخاب و تحلیل ۱۶ آزمون"), ("inputs","ورودی‌ها و حسابگر"),
+                          ("outputs","تفسیر خروجی‌ها"), ("recovery","رفع خطا")):
+        style = "background:#076861;color:white!important" if anchor == "menu" else "background:white;color:#084e52!important"
+        banner += (f'<a href="{url}#{anchor}" target="_blank" rel="noopener" '
+                   f'style="{style};padding:6px 12px;border-radius:9px;font-size:1rem">{label}</a>')
+    banner += '</div><a href="test-guide-fa.html#dynamic-c" style="color:#155489!important">پیوست قبلی سناریوی C</a></div>'
+    if path == book:
+        banner = banner.replace('href="test-guide-fa.html#dynamic-c"', 'href="#dynamic-c"')
+    start = text.find('<main') if path == book else 0
+    end = text.find('</header>', max(start, 0))
+    pos = end + len('</header>') if end >= 0 else text.find('<h2')
+    if pos < 0:
+        raise SystemExit(f"STOP: no safe insertion point in {path}")
+    return text[:pos] + '\n' + banner + '\n' + text[pos:]
+
 old, wanted = {}, {}
 for path in (guide, form, book):
     if path.is_symlink() or (path.exists() and not path.is_file()):
         raise SystemExit(f"STOP: unexpected path {path}")
     old[path] = None if path == guide and not path.exists() else path.read_bytes()
-    wanted[path] = linked(path, None if old[path] is None else old[path].decode()).encode()
+    wanted[path] = promote(path, linked(path, None if old[path] is None else old[path].decode())).encode()
 
 backup = Path(tempfile.mkdtemp(prefix="c-guide-backup.", dir=Path.home()))
 print("Backup:", backup, flush=True)
@@ -103,6 +131,9 @@ try:
                                           "http://127.0.0.1:3000/" + path.name])
         if served != data:
             raise RuntimeError(f"Unexpected dashboard response for {path}")
+        if path != guide and b'id="c-guide-entry"' not in served:
+            raise RuntimeError(f"Missing guide entry in {path}")
+        print("LOCAL_HTTP_OK", path)
 except BaseException:
     for path in reversed(changed):
         if not path.is_symlink() and path.read_bytes() == wanted[path]:
