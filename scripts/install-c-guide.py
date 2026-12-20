@@ -7,7 +7,8 @@ import shutil
 import subprocess
 import tempfile
 
-release = "b55842306259712646abcbdd35813f83fe045738"
+release = "0758845f3ad73aa25bd154f8727025ed679c0195"
+previous = "b55842306259712646abcbdd35813f83fe045738"
 base = "ea883580a362a51a1eb2d84bec4cbc22c545a415"
 public = Path("public")
 guide = public / "c-lab-guide.html"
@@ -24,7 +25,7 @@ def source(rev, path):
 def linked(path, text):
     new = source(release, path)
     if path == guide:
-        if text is not None and text != new:
+        if text is not None and text != new and text != source(previous, path):
             raise SystemExit("STOP: existing custom c-lab-guide.html")
         return new
     if text == new or text == source(base, path):
@@ -62,14 +63,16 @@ def promote(path, text):
     if path == guide:
         return text
     if 'id="c-guide-entry"' in text:
-        return text
-    url = "c-lab-guide.html?v=c16-2"
+        text = text.replace("c-lab-guide.html?v=c16-2", "c-lab-guide.html?v=c16-3")
+        return text.replace("راهنمای تصویری سناریوی C · ۱۶ آزمون",
+                            "راهنمای تصویری سناریوی C · ویرایش سوم · ۱۶ آزمون")
+    url = "c-lab-guide.html?v=c16-3"
     if path == form:
         for anchor, target in (("dynamic-c", "start"), ("dc-tests", "menu")):
             text = text.replace(f'href="test-guide-fa.html#{anchor}"',
                                 f'href="{url}#{target}" target="_blank" rel="noopener"')
     banner = """<div id="c-guide-entry" dir="rtl" style="margin:16px 0;padding:18px;border:1px solid #77cbb9;border-radius:16px;background:#e4f7f3;color:#13384a;line-height:1.9">
-<strong style="display:block;color:#11384d;font-size:1.15rem">راهنمای تصویری سناریوی C · ۱۶ آزمون</strong>
+<strong style="display:block;color:#11384d;font-size:1.15rem">راهنمای تصویری سناریوی C · ویرایش سوم · ۱۶ آزمون</strong>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px">"""
     for anchor, label in (("menu","انتخاب و تحلیل ۱۶ آزمون"), ("inputs","ورودی‌ها و حسابگر"),
                           ("outputs","تفسیر خروجی‌ها"), ("recovery","رفع خطا")):
