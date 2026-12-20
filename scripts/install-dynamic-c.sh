@@ -12,7 +12,7 @@ previous=dcad748faba907e1198c673093edbf0e27cbfda4
 paired=27ea97913f0a262601373863af6a2253a30162a1
 suitebase=03bd42b7196883de7951a2a1d12b6160d471ad2c
 gossipbase=9752baabeaa37df593643183d6015286a5fed395
-files=(server/dynamic-eco.js server/dynamic-eco.test.js public/gossip.html public/gossip.js server/gossip.js server/gossip-peer.js server/gossip.test.js public/dynamic-suite.js server/dynamic-suite.js public/dynamic-tests.js public/research.js public/studies.js server/research.js server/study-routes.js server/dynamic-tests.js server/dynamic-tests.test.js public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
+files=(public/c-lab-guide.html server/dynamic-eco.js server/dynamic-eco.test.js public/gossip.html public/gossip.js server/gossip.js server/gossip-peer.js server/gossip.test.js public/dynamic-suite.js server/dynamic-suite.js public/dynamic-tests.js public/research.js public/studies.js server/research.js server/study-routes.js server/dynamic-tests.js server/dynamic-tests.test.js public/dynamic-c.html public/dynamic-c.js public/research.html public/test-guide-fa.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-c.test.js server/network-ops.js)
 work=$(mktemp -d /root/dynamic-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
@@ -22,6 +22,7 @@ for f in "${files[@]}"; do
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
+    if oldsha=$(git rev-parse --verify "ea883580a362a51a1eb2d84bec4cbc22c545a415:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "9d2dd85730f22baf94cbdd068cd317aa9e587987:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "c68a53ec39802cd335dfa3cbae036a311875a577:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     if oldsha=$(git rev-parse --verify "$previous:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
@@ -30,6 +31,12 @@ for f in "${files[@]}"; do
     if oldsha=$(git rev-parse --verify "$gossipbase:$f" 2>/dev/null) && [[ $(git hash-object "$f") == "$oldsha" ]]; then continue; fi
     case "$f" in
       public/test-guide-fa.html)
+        if grep -q 'id="dc-eco"' "$f" && ! grep -q 'c-lab-guide.html' "$f"; then
+          git diff -U1 ea883580a362a51a1eb2d84bec4cbc22c545a415 "$rev" -- "$f" > "$work/patch"
+          cp "$f" "$work/new/$f"
+          (cd "$work/new" && export GIT_CEILING_DIRECTORIES="$work" && git apply --check "$work/patch" && git apply "$work/patch") || exit 1
+          continue
+        fi
         if grep -q 'id="dc-gossip"' "$f" && ! grep -q 'id="dc-eco"' "$f"; then
           git diff -U1 c68a53ec39802cd335dfa3cbae036a311875a577 "$rev" -- "$f" > "$work/patch"
           cp "$f" "$work/new/$f"
@@ -138,6 +145,8 @@ for f in "${files[@]}"; do
 done
 if (( ${#changed[@]} )); then systemctl restart dashboard.service; fi
 wait_api
+probe c-lab-guide.html manual
+cmp "$work/new/public/c-lab-guide.html" "$work/manual"
 probe dynamic-c.html page
 cmp "$work/new/public/dynamic-c.html" "$work/page"
 probe dynamic-suite.js suite.js

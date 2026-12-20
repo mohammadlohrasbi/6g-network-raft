@@ -26,7 +26,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <button type="button" id="ecoPreset" disabled>پیشنهاد برای سرور ۴ گیگابایتی</button></div>
 <small>تنظیم پیشنهادی فقط فرم را تغییر می‌دهد. انتخاب آزمون همراه و تأیید ارسال با شماست.</small>
 <label id="restBox" hidden>استراحت بین مراحل مجموعه (ثانیه)<input id="rest" type="number" value="60" min="10" max="600" disabled></label>
-<p><a href="test-guide-fa.html#dc-eco">راهنمای کامل کم‌مصرف</a> · <a href="test-guide-fa.html#eco-plan">تنظیم ۱۶ آزمون</a> · <a href="test-guide-fa.html#eco-recover">بازیابی</a> · <a href="test-guide-fa.html#eco-report">تحلیل نمودار و گزارش</a></p>
+<p><a href="c-lab-guide.html" target="_blank" rel="noopener"><strong>راهنمای تصویری سناریوی C</strong></a> · <a href="c-lab-guide.html#inputs" target="_blank" rel="noopener">ورودی‌ها و حسابگر</a> · <a href="test-guide-fa.html#dc-eco">راهنمای کامل کم‌مصرف</a> · <a href="test-guide-fa.html#eco-plan">تنظیم ۱۶ آزمون</a> · <a href="test-guide-fa.html#eco-recover">بازیابی</a> · <a href="test-guide-fa.html#eco-report">تحلیل نمودار و گزارش</a></p>
 <details id="ecoGuide"><summary>راهنمای اجرا، بازیابی و تفسیر گزارش کم‌مصرف</summary>
 <p>۱. برای آزمون مقدماتی، تنظیم پیشنهادی را بزنید و «فقط سناریوی C» را انتخاب کنید. نرخ ۰٫۵ یعنی دست‌کم دو ثانیه بین شروع‌ها. در ۶۰۰ ثانیهٔ اسمی، بودجه ۳۰۰ درخواست است. ابتدا یک درخواست برای هر جفت کانال و قرارداد و سپس ترکیب حرکت، وزن‌ها و پوشش اجرا می‌شود. وزن‌ها فقط در انتخاب وزنی اثر دارند.</p>
 <p>۲. درخواست تازه منتظر ظرفیت می‌ماند. نرخ‌های ۰٫۱، ۰٫۲۵، ۰٫۵ یا اعداد صحیح ۱ تا ۲۰ مجازند. حاصل نرخ در ثانیه‌های چرخه باید صحیح باشد. در ۰٫۱ برای اجرای مستقل حداقل ۹۰۰ ثانیه انتخاب کنید. مدت واقعی می‌تواند طولانی‌تر شود. سقف انتظار هر مرحله سه برابر زمان اسمی با حداقل ۱۰ دقیقه و حداکثر ۱۲ ساعت است. تخلیه و بازیابی می‌تواند زمان بیشتری ببرد.</p>
@@ -38,7 +38,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <details><summary>وزن گروه‌ها در بخش تصادفی (%)</summary><div id="weights" class="grid"></div><small>جمع وزن‌ها باید ۱۰۰ باشد. این وزن‌ها فقط روی یک‌سوم نوبت‌ها اعمال می‌شوند.</small></details>
 <div id="pairPanel"><div class="row"><h2>آزمون همراه</h2><a href="test-guide-fa.html#dc-tests">راهنمای ۱۶ آزمون</a></div>
 <label>نوع آزمایش<select id="pairName"><option value="">فقط سناریوی C</option><option value="suite">مجموعه آزمون‌های کل شبکهٔ پویا</option></select></label>
-<p id="pairHint"></p><div id="suiteSetup" hidden><div class="row"><strong id="suiteCount"></strong><button type="button" id="suiteAll">هر ۱۶ آزمون</button><button type="button" id="suiteClear">پاک کردن انتخاب</button><a href="test-guide-fa.html#dc-suite">راهنمای اجرای مجموعه</a></div><div id="suiteList"></div>
+<p><a id="labHelp" href="c-lab-guide.html#menu" target="_blank" rel="noopener">مثال و تحلیل ۱۶ آزمون</a></p><p id="pairHint"></p><div id="suiteSetup" hidden><div class="row"><strong id="suiteCount"></strong><button type="button" id="suiteAll">هر ۱۶ آزمون</button><button type="button" id="suiteClear">پاک کردن انتخاب</button><a href="test-guide-fa.html#dc-suite">راهنمای اجرای مجموعه</a></div><div id="suiteList"></div>
 <small>آزمون موازی مستقل از انتخاب عرض دسته، ۱ و ۲ هدف را مقایسه می‌کند. قطع گره در آخرین مرحله و با تأیید جداگانه اجرا می‌شود.</small></div>
 <div class="grid" id="pairFields"></div>
 <label id="fault" hidden><input id="faultCheck" type="checkbox">قطع واقعی و موقت یک Orderer و احتمال اختلال در شبکه را تأیید می‌کنم.</label></div>
@@ -49,8 +49,21 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <div id="ecoStatus" role="status"></div><section id="ecoResume" hidden><h2>ادامه از نقطهٔ ذخیره‌شده</h2><p id="remaining"></p>
 <button type="button" id="resume">بررسی و ادامهٔ مراحل شروع‌نشده</button></section>
 <section id="pairResult"  hidden></section><section><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><progress id="progress" value="0" max="100"></progress><div id="stats"></div>
-<p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<p><a href="c-lab-guide.html#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
 <div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><small>محور افقی زمان برحسب ثانیه است. آخرین بازهٔ ناتمام در نمودار نرخ وارد نمی‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section><h2>پوشش هدف‌ها</h2><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="dynamic-suite.js"></script><script src="dynamic-tests.js"></script><script src="dynamic-c.js?v=eco1"></script></html>
+<script src="dynamic-suite.js"></script><script src="dynamic-tests.js"></script><script src="dynamic-c.js?v=eco1"></script><script>
+(()=>{
+ const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
+ function syncHelp(){
+  const key=picker.value;
+  const single=key && key!=='suite';
+  link.href='c-lab-guide.html#'+(single?encodeURIComponent(key):key?'menu':'start');
+  link.textContent=single?'راهنمای ورودی، مثال و تفسیر '+picker.selectedOptions[0].textContent:key?'تحلیل جداگانهٔ ۱۶ آزمون':'از اولین اجرای C تا تفسیر نتیجه';
+ }
+ picker.addEventListener('change',syncHelp);
+ window.addEventListener('pageshow',syncHelp);
+ syncHelp();
+})();
+</script></html>

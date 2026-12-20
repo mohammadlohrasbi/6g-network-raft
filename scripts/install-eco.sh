@@ -57,18 +57,21 @@ check_idle
 work=$(mktemp -d /root/eco-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
-files=(server/dynamic-c.js server/dynamic-routes.js server/dynamic-suite.js server/dynamic-tests.js server/dynamic-eco.js server/dynamic-eco.test.js server/research.js public/dynamic-c.html public/dynamic-c.js public/test-guide-fa.html)
+files=(public/c-lab-guide.html server/dynamic-c.js server/dynamic-routes.js server/dynamic-suite.js server/dynamic-tests.js server/dynamic-eco.js server/dynamic-eco.test.js server/research.js public/dynamic-c.html public/dynamic-c.js public/test-guide-fa.html)
 for f in "${files[@]}"; do
   [[ ! -L "$f" ]]
   git show "$rev:$f" > "$work/new/$f"
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
+    if [[ "$f" == public/dynamic-c.html && $(git hash-object "$f") == $(git rev-parse "ea883580a362a51a1eb2d84bec4cbc22c545a415:$f") ]]; then continue; fi
     if [[ "$f" == public/dynamic-c.html && $(git hash-object "$f") == $(git rev-parse "9d2dd85730f22baf94cbdd068cd317aa9e587987:$f") ]]; then continue; fi
     if old=$(git rev-parse --verify "$base:$f" 2>/dev/null); then
       if [[ $(git hash-object "$f") == "$old" ]]; then continue; fi
       if [[ "$f" == server/research.js || "$f" == public/test-guide-fa.html ]]; then
-        git diff -U1 "$base" "$rev" -- "$f" > "$work/patch"
+        from=$base
+        if [[ "$f" == public/test-guide-fa.html ]] && grep -q 'id="dc-eco"' "$f"; then from=ea883580a362a51a1eb2d84bec4cbc22c545a415; fi
+        git diff -U1 "$from" "$rev" -- "$f" > "$work/patch"
         cp "$f" "$work/new/$f"
         (cd "$work/new" && export GIT_CEILING_DIRECTORIES="$work" && git apply --check "$work/patch" && git apply "$work/patch") || {
           echo "STOP: local edits in $f"; exit 1; }
@@ -131,6 +134,8 @@ if (( ${#changed[@]} )); then systemctl restart dashboard.service; fi
 wait_api
 probe test-guide-fa.html guide
 cmp "$work/new/public/test-guide-fa.html" "$work/guide"
+probe c-lab-guide.html manual
+cmp "$work/new/public/c-lab-guide.html" "$work/manual"
 probe dynamic-c.html page
 cmp "$work/new/public/dynamic-c.html" "$work/page"
 probe dynamic-c.js js
