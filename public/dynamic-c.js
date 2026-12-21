@@ -59,9 +59,7 @@ function draw(){
    if(i%Math.ceil(end/7)===0)svg+='<text x="'+(58+w*i)+'" y="282">'+i*step+'</text>';
  });
  $('chart').innerHTML=svg+'<text x="578" y="304">Time (s)</text></g>';
- const devices=new Map(run.rows.filter(r=>r.device).map(r=>[r.device,r]));
- $('map').innerHTML='<rect width="300" height="300" rx="12" fill="#edf4f7"/>'+ (run.sites||[]).map(s=>'<rect width="10" height="10" fill="#143455" x="'+(5+s.x*.028)+'" y="'+(5+s.y*.028)+'"/>').join('')+
- [...devices.values()].map(d=>'<g transform="translate('+(10+d.x*.028)+' '+(10+d.y*.028)+')">'+(d.sensor?'<path fill="#ba4d10" d="M0 -6L6 5H-6Z"/>':'<circle fill="#008c68" r="4"/>')+'</g>').join('');
+ drawAtlas(run);
 }
 function show(r){
  pairedUI.show(r);ecoReport(r);
@@ -216,3 +214,256 @@ function ecoReport(r){
    });
  });
 }
+
+// BEGIN C ATLAS 1
+function drawAtlas(snapshot){
+ if(!drawAtlas.ui)drawAtlas.ui=mountAtlas();
+ drawAtlas.ui(snapshot);
+}
+
+function mountAtlas(){
+ const panel=$('map').closest('section'),pair=panel.parentElement;
+ pair.classList.add('atlasStack');
+ pair.prepend(panel);
+ panel.id='atlas';
+ const jump=document.createElement('a');
+ jump.href='#atlas';jump.textContent='مشاهدهٔ نقشه ↓';
+ $('preview').parentElement.append(jump);
+ panel.innerHTML=`<style>
+ .pair.atlasStack{display:flex;flex-direction:column;gap:0}.atlasStack #chart{max-width:900px;margin:auto}
+ #atlas{--mint:#5de3ce;--ink:#0c1b30;background:#0b192c;color:#eef7ff;border:1px solid #264459;box-shadow:0 12px 34px #0b29411f;border-radius:22px;padding:clamp(12px,2vw,24px);isolation:isolate}
+ #atlas *{box-sizing:border-box}#atlas h2,#atlas h3,#atlas p{margin:0}#atlas h2{font-size:1.48em;line-height:1.6}#atlas h3{font-size:1em}
+ #atlas small,#atlas label,#atlas p{color:#bdd2e3;font-size:14px}
+ #atlas button,#atlas select{border:1px solid #39516b;background:#162b43;color:#e7f4ff;font-size:14px;line-height:1.7;padding:7px 13px;border-radius:10px}
+ #atlas button:hover,#atlas button[aria-pressed=true]{color:#8cf5e2;border-color:#3ea398;background:#123d45}
+ #atlas :focus-visible{outline:3px solid #fbd486;outline-offset:2px}
+ #atlas .atRow{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+ #atlas .atHead{justify-content:space-between;gap:14px;margin-bottom:18px}
+ #atlas .atBadge{display:inline-block;padding:3px 10px;border-radius:8px;color:#ffe0a1;background:#483820;font-size:13px}
+ #atlas .atTag{font:600 11px/1.5 monospace;color:var(--mint);letter-spacing:2px;display:block;text-align:right}
+ #atlas .atGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(265px,32%);gap:18px;direction:ltr}
+ #atlas .atGrid>*{direction:rtl;min-width:0}#atlas .atRail{display:flex;flex-direction:column;gap:12px}
+ #atlas .atBox{overflow-wrap:anywhere;background:#11243a;border:1px solid #263f58;border-radius:15px;padding:14px}
+ #atlas .atKPIs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;text-align:center}
+ #atlas .atKPIs div{background:#142a41;padding:9px 0;border-radius:12px;font-size:14px}
+ #atlas .atKPIs b{display:block;font:650 23px/1.4 system-ui;color:var(--mint)}
+ #atlas .atKPIs div:nth-child(2) b{color:#9ecaff}#atlas .atKPIs div:last-child b{color:#ffc471}
+ #atlas select{width:100%;margin:8px 0}#atlas dl{margin:0;font-size:14px}
+ #atlas .atField{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid #29445a}
+ #atlas dt{color:#afc6da}#atlas dd{margin:0;overflow-wrap:anywhere;font-family:system-ui;font-size:13px}
+ #atlas .atLayers label{display:flex;align-items:center;gap:6px;cursor:pointer}#atlas input{accent-color:#51ddca;margin:0}
+ #atlas .atLayers input{width:16px;height:16px}#atlas .atLayers{display:flex;gap:7px 14px;flex-wrap:wrap;margin:8px 0}
+ #atlas .atCanvas{background:#0a192b;border-radius:16px;border:1px solid #2a4a62;overflow:hidden;position:relative}
+ #atlas #map{width:100%;height:auto;direction:ltr;touch-action:manipulation}
+ #atlas #map [data-pick]{cursor:pointer}#atlas #map [data-pick]:hover .atOutline{stroke:white;stroke-width:3}
+ #atlas .atTime{padding:12px 14px;background:#11243a}
+ #atlas #atPlay{background:#62ead4;color:#072733;border:0;min-width:76px}#atlas #atTime{flex:1;width:60px;min-width:60px;padding:0}
+ #atlas output{font:600 13px monospace;min-width:74px;color:#9fe9ee;text-align:center}
+ #atlas .atLegend{display:flex;flex-wrap:wrap;gap:6px 15px;font-size:13px;color:#c8daea;margin-top:10px}
+ #atlas .atLegend span{display:flex;align-items:center;gap:5px}#atlas .atLegend b{font:17px sans-serif}
+ #atlas:fullscreen{overflow:auto;border-radius:0}#atlas:fullscreen .atGrid{max-width:1300px;margin:auto}
+ @media(max-width:920px){#atlas .atGrid{grid-template-columns:1fr}#atlas .atRail{display:grid;grid-template-columns:1fr 1fr;align-items:start}#atlas .atKPIs{grid-column:1/-1}}
+ @media(max-width:620px){#atlas .atRail{display:flex;align-items:stretch}#atlas .atTime{padding:9px}#atlas button{padding:6px 9px}#atlas .atGrid{gap:10px}#atlas .atHead{margin-bottom:10px}}
+ @media print{#atlas{break-inside:avoid;print-color-adjust:exact}#atlas #map{display:block!important}#atlas .atTime,#atlas .atLayers{display:none}}
+ </style>
+ <div class="atRow atHead"><div><span class="atTag" dir="ltr">FABRIC 6G / MOBILITY</span><div class="atRow"><h2>نقشهٔ شبکهٔ پویا</h2><span id="atMode" class="atBadge"></span></div></div>
+ <div class="atRow"><button type="button" id="atExport">دریافت نقشه SVG ↓</button><button type="button" id="atFull">⛶ تمام‌صفحه</button></div></div>
+ <div class="atGrid"><div><div class="atCanvas">
+ <svg id="map" role="img" aria-label="نقشهٔ موقعیت آنتن‌ها، گوشی‌ها و حسگرها" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700"></svg>
+ <div class="atTime atRow" dir="ltr"><button id="atPlay" type="button">▶ پخش</button><input type="range" id="atTime" step="1" min="0" max="1" value="1" aria-label="زمان مشاهده"><output id="atClock"></output><button type="button" id="atEnd" title="آخرین نمونه">آخرین</button></div></div>
+ <div class="atLegend"><span><b style="color:#8abfff">◉</b> آنتن</span><span><b style="color:#65f4d2">●</b> گوشی</span><span><b style="color:#ffc471">◆</b> حسگر</span><span><b style="color:#e5f3ff">┄</b> نزدیک‌ترین آنتن</span><span><b style="color:#bb9bff">◇</b> درخواست جابه‌جایی</span></div></div>
+ <div class="atRail"><div class="atKPIs"><div><b id="atU"></b>گوشی</div><div><b id="atA"></b>آنتن</div><div><b id="atI"></b>حسگر</div></div>
+ <div class="atBox"><label for="atPick">انتخاب دستگاه یا آنتن</label><select id="atPick"></select><dl id="atInfo"></dl><p id="atHint"></p></div>
+ <div class="atBox"><h3>لایه‌های نقشه</h3><div class="atLayers">
+ <label><input type="checkbox" id="atZones" checked>مرز نزدیک‌ترین آنتن</label>
+ <label><input type="checkbox" id="atLink" checked>خط تا نزدیک‌ترین آنتن</label>
+ <label><input type="checkbox" id="atTrail" checked>رد حرکت</label>
+ <label><input type="checkbox" id="atLabels" checked>شناسه‌ها</label>
+ </div><p>برای دیدن جزئیات، یک نشانه را انتخاب کن. خط مسیر، نمونه‌های متوالی را به هم وصل می‌کند. مرزها بر اساس فاصله‌اند و قدرت سیگنال را نشان نمی‌دهند. در نمای کلی ۵۰ نمونهٔ آخر هر گوشی و با انتخاب آن تا ۴۰۰ نمونه نمایش داده می‌شود.</p></div>
+ <p id="atSource"></p></div></div>`;
+ const svg=$('map'),slider=$('atTime'),picker=$('atPick'),play=$('atPlay');
+ let state,chosen='',timer=null,time=0,follow=true;
+ const fa=n=>n.toLocaleString('fa-IR',{maximumFractionDigits:1});
+ function halt(){clearInterval(timer);timer=null;play.textContent='▶ پخش'}
+ function paint(){
+   const view=atlasFrame(state,time,chosen,{zones:$('atZones').checked,labels:$('atLabels').checked,trail:$('atTrail').checked,link:$('atLink').checked});
+   svg.innerHTML=view.svg;
+   $('atClock').textContent=(time/1000).toFixed(1)+' s';
+   slider.value=time;
+   $('atU').textContent=fa(view.users);$('atA').textContent=fa(state.sites.length);$('atI').textContent=fa(view.sensors);
+   $('atHint').textContent=view.hint;
+   $('atInfo').replaceChildren();
+   for(const [label,value] of view.info){
+     const field=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
+     field.className='atField';dt.textContent=label;dd.textContent=value;dd.dir='auto';field.append(dt,dd);$('atInfo').append(field);
+   }
+ }
+ function seek(t){time=Math.max(0,Math.min(state.end,t));follow=time===state.end;paint()}
+ slider.oninput=()=>{halt();seek(+slider.value)};
+ $('atEnd').onclick=()=>{halt();seek(state.end)};
+ play.onclick=()=>{
+   if(timer){halt();return}
+   if(time>=state.end)seek(0);
+   const start=performance.now(),offset=time,scale=Math.max(1,state.end/30000);
+   play.textContent='Ⅱ مکث';
+   timer=setInterval(()=>{seek(Math.floor(offset+(performance.now()-start)*scale));if(follow)halt()},100);
+ };
+ for(const key of ['atZones','atLabels','atTrail','atLink'])$(key).onchange=paint;
+ picker.onchange=()=>{chosen=picker.value;paint()};
+ svg.onclick=e=>{const item=e.target.closest('[data-pick]');picked(item?item.dataset.pick:'')};
+ function picked(id){chosen=id;picker.value=id;paint()}
+ const full=$('atFull');
+ full.hidden=!panel.requestFullscreen;
+ full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await panel.requestFullscreen()}catch{full.hidden=true}};
+ document.addEventListener('fullscreenchange',()=>{full.textContent=document.fullscreenElement?'خروج از تمام‌صفحه':'⛶ تمام‌صفحه'});
+ $('atExport').onclick=()=>{
+   const copy=svg.cloneNode(true);copy.setAttribute('width',1400);copy.setAttribute('height',1560);copy.setAttribute('viewBox','0 0 700 780');
+   const footer=document.createElementNS('http://www.w3.org/2000/svg','g');
+   const legend=[['#92caff','A   Antenna'],['#60f5cb','U   Phone'],['#ffbf68','S   IoT sensor']];
+   if($('atTrail').checked)legend.push(['#c5a5ff','◇   Handover request']);
+   const note=[$('atZones').checked?'Distance cells':'',$('atLink').checked?'Dashed links: nearest antenna':'',$('atTrail').checked?'Tracks: sampled positions':''].filter(Boolean).join('   /   ');
+   footer.innerHTML='<rect width="700" height="80" y="700" fill="#0a192b"/><g font-family="DejaVu Sans, sans-serif" font-size="14" direction="ltr">'+legend.map(([c,l],i)=>'<text fill="'+c+'" x="'+(48+i*140)+'" y="730">'+l+'</text>').join('')+'<text x="48" y="759" font-size="13" fill="#accadd">'+note+'</text></g>';
+   copy.append(footer);
+   const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}));
+   const a=document.createElement('a');a.href=url;a.download='scenario-c-'+(state.preview?'preview':'fabric')+'-'+state.id+'-'+time+'ms.svg';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ };
+ return data=>{
+   const changed=!state||state.id!==data.id||state.preview!==(data.mode==='preview');
+   if(changed){halt();chosen='';follow=true}
+   
+   state=atlasData(data);
+   $('atMode').textContent=state.preview?'پیش‌نمایش · آنتن‌های فرضی':'اجرای Fabric · نمونه‌های درخواست';
+   $('atSource').textContent='محدودهٔ ۱۰ × ۱۰ کیلومتر · شمارنده‌ها تعداد موارد دیده‌شده تا زمان انتخابی را نشان می‌دهند. '+(state.preview?'زمان برنامه‌ریزی‌شده، بدون ارسال تراکنش.':'زمان شروع درخواست‌ها، مستقل از نتیجهٔ ثبت.')+' پخش فشرده تا ۳۰ ثانیه · شمارش از اولین نمونهٔ هر دستگاه.';
+   const options=[['','نمای کلی'],...state.items.map(v=>[v.key,v.title])];
+   if(changed||picker.dataset.list!==JSON.stringify(options)){
+     picker.dataset.list=JSON.stringify(options);
+     picker.replaceChildren(...options.map(([id,title])=>new Option(title,id)));
+     if(!state.items.some(v=>v.key===chosen))chosen='';
+     picker.value=chosen;
+   }
+   slider.max=state.end||1;slider.disabled=play.disabled=state.end===0;
+   seek(follow?state.end:time);
+ };
+}
+
+function atlasData(data){
+ const preview=data.mode==='preview', valid=p=>p&&[p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=10000);
+ const pos=p=>({x:50+p.x*.06,y:50+p.y*.06});
+ const sites=(data.sites||[]).filter(valid).map((p,i)=>({...p,...pos(p),key:'a'+i,title:'آنتن '+(i+1),label:'A'+(i+1)}));
+ const tracks=new Map();
+ let end=0;
+ for(const row of data.rows||[]){
+   const t=preview?row.due:row.start;
+   if(!row.device||!valid(row)||!Number.isFinite(t)||t<0)continue;
+   if(!tracks.has(row.device))tracks.set(row.device,[]);
+   tracks.get(row.device).push({...pos(row),t,row});
+   end=Math.max(end,t);
+ }
+ const devices=Array.from(tracks,([id,samples],i)=>{
+   samples.sort((a,b)=>a.t-b.t);
+   const sensor=!!samples[0].row.sensor;
+   const match=/-d(\d+)$/.exec(id);
+   const n=match?Number(match[1])+1-(sensor?Number(data.config?.users||0):0):i+1;
+   return {key:'d'+i,samples,sensor,title:(sensor?'حسگر ':'گوشی ')+n,label:(sensor?'S':'U')+n};
+ });
+ const cells=sites.map((p,i)=>{
+   let poly=[[50,50],[650,50],[650,650],[50,650]];
+   for(const q of sites){
+     if(p===q)continue;
+     const side=([x,y])=>(x-(p.x+q.x)/2)*(q.x-p.x)+(y-(p.y+q.y)/2)*(q.y-p.y);
+     const next=[];
+     poly.forEach((a,j)=>{
+       const b=poly[(j+1)%poly.length],u=side(a),v=side(b);
+       if(u<=0)next.push(a);
+       if((u<=0)!==(v<=0))next.push(a.map((w,k)=>w+(b[k]-w)*u/(u-v)));
+     });
+     poly=next;
+   }
+   return poly.map(a=>a.map(v=>v.toFixed(2)).join(',')).join(' ');
+ });
+ return {preview,id:data.id,sites,devices,cells,end,items:[...sites,...devices]};
+}
+
+function atlasFrame(state,time,selected,opts){
+ const {sites,devices,preview,cells}=state;
+ const current=[];
+ for(const device of devices){
+   const a=device.samples;
+   let lo=0,hi=a.length;
+   while(lo<hi){const mid=(lo+hi)>>1;if(a[mid].t<=time)lo=mid+1;else hi=mid}
+   if(!lo)continue;
+   const point=a[lo-1],site=sites.find(s=>s.id===point.row.nearest);
+   current.push({...device,...point,site,count:lo});
+ }
+ const focus=current.find(d=>d.key===selected),tower=sites.find(s=>s.key===selected);
+ const hot=focus?.site||tower,active=d=>!selected||focus===d||tower&&tower===d.site;
+ let svg=`<defs>
+ <linearGradient id="atBase" x2="1" y2="1"><stop stop-color="#102d44"/><stop offset="1" stop-color="#09192e"/></linearGradient>
+ <radialGradient id="atBeacon"><stop stop-color="#399dff" stop-opacity=".27"/><stop offset="1" stop-color="#3682ea" stop-opacity="0"/></radialGradient>
+ <pattern id="atGrid" width="60" height="60" x="50" y="50" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#6087a7" stroke-opacity=".28"/><circle cx="30" cy="30" r="1" fill="#7198ae" opacity=".38"/></pattern>
+ <clipPath id="atCut"><rect x="50" y="50" width="600" height="600" rx="8"/></clipPath>
+ </defs><rect width="700" height="700" fill="#0a192b"/>
+ <g font-family="DejaVu Sans, sans-serif" direction="ltr" font-size="13" fill="#acccdf">
+ <text x="50" y="28" font-weight="bold" letter-spacing="1.5" fill="#7ce5d6">${preview?'PREVIEW':'FABRIC'}  /  ${(time/1000).toFixed(1)} s</text>
+ <text x="650" y="28" text-anchor="end" letter-spacing="1">10 × 10 km</text>
+ <g clip-path="url(#atCut)"><rect x="50" y="50" width="600" height="600" fill="url(#atBase)"/>`;
+ if(opts.zones)sites.forEach((s,i)=>{
+  svg+=`<polygon points="${cells[i]}" fill="${['#3199b9','#437fdd','#3abfa9','#686dc7'][i%4]}" fill-opacity="${hot===s ? .34 : .09}" stroke="#8ebfde" stroke-opacity=".48" stroke-width="1.4" stroke-dasharray="6 6"/>`;
+ });
+ svg+='<rect x="50" y="50" width="600" height="600" fill="url(#atGrid)"/>';
+ for(const s of sites)svg+=`<circle cx="${s.x}" cy="${s.y}" r="80" fill="url(#atBeacon)"/>`;
+ for(const d of current){
+  if(!active(d))continue;
+  const col=d.sensor?'#ffbd67':'#53e6c2';
+  if(opts.trail&&!d.sensor&&d.count>1){
+    const points=d.samples.slice(Math.max(0,d.count-(focus?400:50)),d.count);
+    svg+=`<polyline points="${points.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="${focus?3:2}" stroke-linecap="round" stroke-linejoin="round" opacity=".78"/>`;
+    for(const p of points.filter(p=>p.row.handover))svg+=`<path d="M${p.x} ${p.y-6}l6 6-6 6-6-6Z" stroke="#c5a5ff" stroke-width="2" fill="#222546"/>`;
+  }
+  if(opts.link&&d.site)svg+=`<line x1="${d.x}" y1="${d.y}" x2="${d.site.x}" y2="${d.site.y}" stroke="${selected?col:'#d8e5f5'}" stroke-width="1.6" stroke-dasharray="4 6" opacity="${selected ? .95 : current.length>20 ? .27 : .65}"/>`;
+ }
+ svg+='</g><rect x="50" y="50" width="600" height="600" rx="8" stroke="#45748d" fill="none"/>';
+ for(let i=0;i<=10;i+=2)svg+=`<text x="${50+i*60}" y="671" text-anchor="middle">${i}</text><text x="37" y="${55+i*60}" text-anchor="end">${i}</text>`;
+ svg+='<text x="650" y="690" text-anchor="end">X / km</text><text x="10" y="30">Y</text><path d="M50 683v5h60v-5" stroke="#9cbfd6" fill="none" stroke-width="2"/><text x="120" y="691">1 km</text>';
+ const markers=[...sites,...current].sort((a,b)=>Number(a.key===selected)-Number(b.key===selected));
+ const occupied=markers.map(p=>[p.x-16,p.y-16,p.x+16,p.y+16]);
+ for(const p of markers){
+   const isSite=!p.row,featured=p.key===selected||p===hot;
+   const color=isSite?'#92caff':p.sensor?'#ffbf68':'#60f5cb';
+   const dim=selected&&!featured&&(isSite||!active(p));
+   svg+=`<g transform="translate(${p.x} ${p.y})" data-pick="${p.key}" opacity="${dim ? .43 : 1}"><title>${p.label} · ${Math.round((p.x-50)/.06)}, ${Math.round((p.y-50)/.06)} m</title>
+   <circle r="20" fill="transparent"/>`;
+   if(featured)svg+=`<circle r="22" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="3 3"/>`;
+   if(isSite)svg+=`<circle r="17" class="atOutline" stroke="${color}" stroke-width="1.6" fill="#143858"/>
+   <path d="M-5 9L0 -4L5 9M-4 5H4M-6 -9Q-11 -5 -6 -1M6 -9Q11 -5 6 -1" stroke="${color}" fill="none" stroke-linecap="round" stroke-width="2"/><circle cy="-5" r="2.8" fill="#e5f6ff"/>`;
+   else svg+=`<circle r="15" fill="${color}" opacity=".17"/>${p.sensor?'<path class="atOutline" d="M0 -10L10 0 0 10-10 0Z"':'<circle class="atOutline" r="8"'} fill="${color}" stroke="#082232" stroke-width="2"/><circle r="2.5" fill="#0d3340"/>`;
+   if(opts.labels&&(isSite||current.length<=18||featured)){
+     const spot=[[0,32],[0,-32],[40,0],[-40,0],[35,-24],[-35,-24]].find(([dx,dy])=>{
+       const x=p.x+dx,y=p.y+dy;
+       if(x<65||x>636||y<55||y>640||occupied.some(([a,b,c,d])=>x+19>a&&x-19<c&&y+11>b&&y-11<d))return false;
+       occupied.push([x-19,y-11,x+19,y+11]);return true;
+     });
+     if(spot)svg+=`<g transform="translate(${spot.join(' ')})"><rect x="-18" y="-10" width="36" height="20" rx="6" fill="#08192c"/><text y="5" text-anchor="middle" font-size="14" font-weight="bold" fill="${color}">${p.label}</text></g>`;
+   }
+   svg+='</g>';
+ }
+ svg+='</g>';
+ const users=current.filter(d=>!d.sensor).length,sensors=current.length-users;
+ const pos=p=>Math.round((p.x-50)/.06)+' , '+Math.round((p.y-50)/.06)+' m';
+ let info=[],hint='';
+ if(focus){
+  info=[['شناسه',focus.label],['موقعیت X , Y',pos(focus)],['نزدیک‌ترین آنتن',focus.site?.label||'—'],['فاصله',focus.site?Math.round(Math.hypot(focus.x-focus.site.x,focus.y-focus.site.y)/.06)+' m':'—'],['سازمان','Org '+focus.row.org],['آخرین نمونه',(focus.t/1000).toFixed(2)+' s'],['قرارداد',focus.row.contract]];
+  hint=focus.row.handover?'درخواست جابه‌جایی در این نمونه':'';
+ }else if(tower){
+  const group=current.filter(d=>d.site===tower);
+  info=[['شناسه',tower.label],['موقعیت X , Y',pos(tower)],['سازمان','Org '+tower.org],['دستگاه‌های نزدیک',group.length]];
+  hint=group.map(d=>d.label).join(' · ');
+ }else if(selected)hint='تا این زمان نمونه‌ای از دستگاه انتخابی وجود ندارد.';
+ else{
+  info=[['گسترهٔ زمانی',(state.end/1000).toFixed(1)+' s'],['دستگاه‌های مشاهده‌شده',current.length],['آنتن‌های نزدیک به دستگاه‌ها',new Set(current.map(d=>d.site).filter(Boolean)).size]];
+  hint=current.length?'شناسۀ A برای آنتن، U برای گوشی و S برای حسگر است.':'در انتظار اولین نمونهٔ دارای مختصات';
+ }
+ return {svg,info,hint,users,sensors};
+}
+// END C ATLAS 1
+
