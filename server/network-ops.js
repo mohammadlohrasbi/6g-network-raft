@@ -11,12 +11,9 @@ const dir = path.join(root, 'test-tools', 'network-checks');
 const latest = path.join(dir, 'latest.json');
 let active = false;
 
-function state() {
-  if (!fs.existsSync(latest)) return { status: 'idle' };
-  const s = JSON.parse(fs.readFileSync(latest, 'utf8'));
-  if (!active && s.status === 'running') s.status = 'interrupted';
-  return s;
-}
+const deploy = require('./deploy-state');
+const deploying = () => active || deploy.locked(dir);
+const state = () => deploy.current(dir,active);
 function save(s) {
   const meta = path.join(dir,s.id,'run.json');
   fs.writeFileSync(meta+'.tmp',JSON.stringify(s),{mode:0o600});
@@ -54,18 +51,18 @@ const research = require('./research');
 const studies=require('./study-routes');
 const dynamicC=require('./dynamic-routes');
 const gossip=require('./gossip');
-gossip.mount(router,()=>active||dynamicC.busy()||studies.busy()||research.busy()||runner.listJobs().some(j=>j.status==='running'),()=>state().status==='ready');
+gossip.mount(router,()=>deploying()||dynamicC.busy()||studies.busy()||research.busy()||runner.listJobs().some(j=>j.status==='running'),()=>state().status==='ready');
 router.use((req,res,next)=>req.method==='POST'&&gossip.busy()
   ?res.status(409).json({error:'آزمایش Gossip فعال است یا نیاز به بازیابی دارد.'}):next());
 dynamicC.mount(router,()=>{
-  if(active||studies.busy()||research.busy()||runner.listJobs().some(j=>j.status==='running'))return false;
+  if(deploying()||studies.busy()||research.busy()||runner.listJobs().some(j=>j.status==='running'))return false;
   const checked=state();
   return checked.status==='ready'&&checked.id;
 });
 router.use((req,res,next)=>req.method==='POST'&&dynamicC.busy()
   ?res.status(409).json({error:'سناریوی C در حال اجراست.'}):next());
 router.use('/studies',(req,res,next)=>req.method==='POST' && req.path==='/' &&
-  (active||research.busy()||runner.listJobs().some(j=>j.status==='running'))?res.sendStatus(409):next(),studies);
+  (deploying()||research.busy()||runner.listJobs().some(j=>j.status==='running'))?res.sendStatus(409):next(),studies);
 router.use((req,res,next)=>req.method==='POST'&&studies.busy()?res.sendStatus(409):next());
 router.use('/research', (req,res,next)=>{
   if(req.method==='POST' && req.path==='/' && req.body?.scope==='network'){
@@ -75,14 +72,13 @@ router.use('/research', (req,res,next)=>{
   }
   next();
 });
-router.use('/research', (req,res,next) => active && req.method==='POST'
+router.use('/research', (req,res,next) => deploying() && req.method==='POST'
   ? res.status(409).json({error:'ابتدا استقرار شبکه را تکمیل کن.'}) : next(), research);
 router.get('/state', (req, res) => {
   const s = state();
   if (s.id) {
     s.log = tail(path.join(dir, s.id, 'run.log'));
-    const file = path.join(dir, s.id, 'reads.csv');
-    s.passed = fs.existsSync(file) ? fs.readFileSync(file,'utf8').split('\n').filter(l => l.endsWith(',PASS')).length : 0;
+    s.passed = deploy.progress(path.join(dir,s.id)).passed;
     if (s.job) {
       const job = runner.getJob(s.job);
       const previous = path.join(runner.RUN_DIR, s.job, 'job.json');
@@ -98,10 +94,15 @@ router.get('/history', (req,res) => {
   const rows = fs.readdirSync(dir).filter(id=>/^[a-f0-9-]{36}$/.test(id))
     .map(id=>path.join(dir,id,'run.json')).filter(file=>fs.existsSync(file))
     .map(file=>JSON.parse(fs.readFileSync(file,'utf8')));
+  for (const row of deploy.consoles(dir,!active && deploy.locked(dir))) {
+    const meta=path.join(dir,row.id,'run.json');
+    if(fs.existsSync(meta)) row.job=JSON.parse(fs.readFileSync(meta,'utf8')).job;
+    rows.push(row);
+  }
   res.json(rows.sort((a,b)=>b.started.localeCompare(a.started)));
 });
 router.post('/start', (req,res) => {
-  if (active || research.busy() || runner.listJobs().some(j => j.status === 'running')) return res.status(409).json({error:'An operation is running.'});
+  if (deploying() || research.busy() || runner.listJobs().some(j => j.status === 'running')) return res.status(409).json({error:'استقرار یا آزمون دیگری فعال است. تا پایان آن صبر کنید.'});
   const s = {id:randomUUID(),status:'running',started:new Date().toISOString()};
   const run = path.join(dir,s.id);
   fs.mkdirSync(run,{recursive:true,mode:0o700});
@@ -116,7 +117,7 @@ router.post('/start', (req,res) => {
   child.once('error', err => fs.appendFileSync(path.join(run,'run.log'), String(err)+'\n'));
   child.once('close', code => {
     active = false;
-    s.status = code===0?'ready':code===75?'paused':'failed';
+    s.status = code===0 && deploy.progress(run).complete?'ready':code===75?'paused':'failed';
     s.finished=new Date().toISOString();
     save(s);
   });
@@ -138,7 +139,7 @@ router.post('/writes', (req,res) => {
 });
 router.get('/runs/:id/:name', (req,res) => {
   const {id,name}=req.params;
-  if(!/^[0-9a-f-]{36}$/.test(id)) return res.sendStatus(404);
+  if(!deploy.consoleId.test(id) && !/^[0-9a-f-]{36}$/.test(id)) return res.sendStatus(404);
   if(name==='writes.csv') {
     const meta=path.join(dir,id,'run.json');
     if(!fs.existsSync(meta)) return res.sendStatus(404);
@@ -151,6 +152,6 @@ router.get('/runs/:id/:name', (req,res) => {
   if (!['run.log','reads.csv'].includes(name)) return res.sendStatus(404);
   res.download(path.join(dir,id,name),id+'-'+name);
 });
-router.blockBenchDuringDeploy = (req,res,next) => gossip.busy() || dynamicC.busy() || active || studies.busy() || research.busy()
+router.blockBenchDuringDeploy = (req,res,next) => gossip.busy() || dynamicC.busy() || deploying() || studies.busy() || research.busy()
   ? res.status(409).json({error:'Wait for the network check to finish.'}) : next();
 module.exports=router;

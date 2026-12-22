@@ -12,10 +12,13 @@ async function request(route,method='GET') {
 async function refresh(){
   const s=await (await request('state')).json();
   const busy=s.status==='running', writing=s.benchmark?.status==='running';
-  el('state').textContent=(labels[s.status]||s.status)+' · '+(s.passed||0)+' / 90';
+  const source=s.source==='console'?'کنسول · ':s.source==='external'?'قفل استقرار فعال است · ':'';
+  el('state').textContent=source+(labels[s.status]||s.status)+' · '+(s.passed||0)+' / 90';
+  el('start').title=busy?'تا پایان اجرای فعلی صبر کنید':'';
+  el('pause').title=s.source?'مکث اجرای کنسول از این صفحه ممکن نیست':'';
   el('progress').value=s.passed||0;
   el('start').disabled=pending||busy||writing;
-  el('pause').disabled=pending||!busy;
+  el('pause').disabled=pending||!busy||!!s.source;
   el('writes').disabled=pending||writing||s.status!=='ready';
   el('log').hidden=!s.log; el('log').textContent=s.log||'';
   link('reads',s.id&&api+'runs/'+s.id+'/reads.csv');
@@ -40,7 +43,7 @@ el('archive').ontoggle=async()=>{
     if (!rows.length) el('history').textContent = 'هنوز اجرایی ثبت نشده است.';
     for(const row of rows){
       const li=document.createElement('li');
-      li.append(new Date(row.started).toLocaleString('fa-IR')+' ');
+      li.append((row.source==='console'?'کنسول · ':'')+new Date(row.started).toLocaleString('fa-IR')+' ');
       const files=[['run.log','لاگ'],['reads.csv','خواندن']];
       if(row.job)files.push(['writes.csv','نوشتن']);
       for(const [file,label] of files){

@@ -20,7 +20,11 @@ tls=/etc/hyperledger/fabric/tls
 peer_cli() {
   local org=$1 host="peer0.org${1}.example.com"
   shift
-  docker exec -e CORE_PEER_LOCALMSPID="org${org}MSP" \
+  local -a docker_cmd=(docker)
+  if [[ ${1:-} == lifecycle && ${3:-} == queryinstalled ]]; then
+    docker_cmd=(timeout -k 5s 30s docker)
+  fi
+  "${docker_cmd[@]}" exec -e CORE_PEER_LOCALMSPID="org${org}MSP" \
     -e CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/admin-msp \
     -e CORE_PEER_ADDRESS="$host:${ORG_PORTS[$org]}" -e CORE_PEER_TLS_ENABLED=true \
     -e CORE_PEER_TLS_ROOTCERT_FILE="$tls/ca.crt" "$host" peer "$@"
@@ -54,7 +58,9 @@ raise_peer_limit() {
   [[ $current =~ ^[0-9]+$ && $swap =~ ^-?[0-9]+$ ]] || error "Could not inspect memory limits: $host"
   if (( current == 0 || current >= target )); then return; fi
   # Keep unlimited swap and larger existing caps.
-  if (( swap != -1 && swap < 1073741824 )); then swap=1073741824; fi
+  local minimum=1073741824
+  if (( target == 1342177280 )); then minimum=1879048192; fi
+  if (( swap != -1 && swap < minimum )); then swap=$minimum; fi
   log "INSTALL_MEMORY $host bytes=$target memory_swap=$swap"
   docker update --memory "$target" --memory-swap "$swap" "$host" >/dev/null
 }
@@ -172,7 +178,19 @@ check_layout() {
   done
   error "Layout unavailable: $ch $cc"
 }
-for org in {1..8}; do ready_inventory "$org" >/dev/null || { check_stop; error "Peer org$org unavailable"; }; done
+# Raise all eight limits before the first inventory, including already installed peers.
+# Leave smaller hosts on the existing incremental policy.
+if awk '/^MemTotal:/ {ram=$2} /^MemAvailable:/ {avail=$2} /^SwapTotal:/ {swap=$2}
+        END {exit !(ram>=14680064 && avail>=2097152 && swap>=4000000)}' /proc/meminfo; then
+  for org in {1..8}; do
+    check_stop
+    raise_peer_limit "peer0.org${org}.example.com" 1342177280
+  done
+fi
+for org in {1..8}; do
+  log "INVENTORY org$org"
+  ready_inventory "$org" >/dev/null || { check_stop; error "Peer org$org unavailable"; };
+done
 for ch in "${CHANNELS[@]}"; do
   check_stop
   log "CHANNEL $ch"
