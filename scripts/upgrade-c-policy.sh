@@ -29,7 +29,7 @@ for f in "$check" scripts/generateChaincodes_part8.sh; do
   cp -p "$f" "$w/"
   git show "$rev:$f" >"$w/new-${f##*/}"
   if ! cmp -s "$f" "$w/new-${f##*/}"; then
-    git show "$prior:$f" | cmp - "$f" || git show "f25c410f773ec58334dce73f325f4223e4c70303:$f" | cmp - "$f"
+    git show "$prior:$f" | cmp -s - "$f" || git show "f25c410f773ec58334dce73f325f4223e4c70303:$f" | cmp - "$f"
   fi
 done
 cp -p "$src/chaincode.go" "$w/old.go"
@@ -60,7 +60,7 @@ python3 - "$policy" <<'PY'
 import sys,base64
 def field(n,b):return bytes([n*8+2,len(b)])+b
 rules=b''.join(field(2,bytes([8,i])) for i in range(8))
-ids=b''.join(field(3,field(2,field(2,('org%dMSP'%i).encode()))) for i in range(1,9))
+ids=b''.join(field(3,field(2,field(1,('org%dMSP'%i).encode()))) for i in range(1,9))
 env=field(2,field(2,b'\x08\x01'+rules))+ids
 assert base64.b64decode(sys.argv[1])==b'\x0a'+bytes([len(env)|128,1])+env,'unexpected endorsement policy'
 PY
