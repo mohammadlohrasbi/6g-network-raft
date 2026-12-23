@@ -60,17 +60,18 @@ check_idle
 work=$(mktemp -d /root/c-queue-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
-files=(server/bench-runner.js server/research-workload.js server/research.js server/dynamic-c.js server/dynamic-tests.js server/dynamic-queue.test.js public/dynamic-c.html public/dynamic-c.js public/dynamic-tests.js)
+files=(public/lab.css public/lab.js public/{index,network-ops,dashboard,explorer,gossip,research,scenario,test,test-dashboard}.html server/bench-runner.js server/research-workload.js server/research.js server/dynamic-c.js server/dynamic-tests.js server/dynamic-queue.test.js public/dynamic-c.html public/dynamic-c.js public/dynamic-tests.js)
 for f in "${files[@]}"; do
   [[ ! -L "$f" ]]
   git show "$rev:$f" > "$work/new/$f"
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
+    if git show "c9183d424b42a963c7a869d33c9863eb348cd33c:$f" 2>/dev/null | cmp -s - "$f"; then continue; fi
     if ! git show "1746403774ee660ea3c6201290783baec2487f56:$f" | cmp -s - "$f" && ! git show "$base:$f" | cmp -s - "$f"; then
       echo "STOP: local changes in $f"; exit 1
     fi
-  elif [[ "$f" != server/dynamic-queue.test.js ]]; then echo "STOP: missing $f"; exit 1
+  elif [[ "$f" != server/dynamic-queue.test.js && "$f" != public/lab.js && "$f" != public/lab.css ]]; then echo "STOP: missing $f"; exit 1
   fi
 done
 for f in server/*.js; do
@@ -125,6 +126,12 @@ for f in "${files[@]}"; do
 done
 if (( ${#changed[@]} )); then systemctl restart dashboard.service; fi
 wait_api
+for asset in "${files[@]}"; do
+  if [[ "$asset" = public/* ]]; then
+    probe "${asset#public/}" served
+    cmp "$work/new/$asset" "$work/served"
+  fi
+done
 probe dynamic-tests.js tests
 cmp "$work/new/public/dynamic-tests.js" "$work/tests"
 probe dynamic-c.html page
@@ -135,3 +142,4 @@ code=$(curl --noproxy '*' --connect-timeout 3 --max-time 15 -sS -o /dev/null -w 
 test "$code" = 403
 trap - ERR
 echo PASS_C_QUEUE_INSTALLED
+echo PASS_LAB_UI_INSTALLED

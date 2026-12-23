@@ -18,10 +18,18 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 .matrix td{text-align:center}.matrix td:first-child{text-align:left;position:sticky;left:0;background:white}
 .matrix .ok{color:#075143;background:#d9f5e9}.matrix .miss{background:#ffe2dd;color:#8f240d}
 @media print{nav,header,form,button,#ecoResume,#map{display:none!important}body{background:white;font-size:10pt;padding:0}#pairResult div{overflow:visible!important}table{font-size:8pt;min-width:0!important}tr{break-inside:avoid}}
-</style>
+</style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=4"></script><body class="dc">
 <nav><b dir="ltr">FABRIC 6G &nbsp; / &nbsp; C</b><a href="gossip.html">آزمایش Gossip</a> <a href="research.html">آزمایشگاه</a><a href="network-ops.html">مرکز عملیات</a><a href="test-guide-fa.html#dynamic-c">راهنمای سناریو</a></nav>
-<header><b>MIXED WORKLOAD</b><h1>شبکهٔ پویا</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
-<form id="plan"><h2>تنظیم سناریو</h2><div id="ecoBox">
+<header class="lab-banner"><b>SCENARIO C  /  FABRIC</b><h1>آزمایش شبکهٔ پویا</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
+<div class="lab-steps" aria-label="بخش‌های سناریو"><a href="#plan">۰۱　طراحی</a><a href="#pairPanel">۰۲　آزمون همراه</a><a href="#results">۰۳　نتایج</a><a href="#atlas">۰۴　نقشه</a><a href="#targets">۰۵　پوشش</a></div>
+<form id="plan"><div class="lab-title"><h2>طراحی سناریو</h2><a href="c-lab-guide.html#inputs">راهنمای ورودی‌ها ↗</a></div>
+<div class="lab-presets">
+<button type="button" data-lab="flow" disabled><b>تکمیل مسیر</b><small>۷۰ دستگاه · ۱ TPS · انتظار برای ظرفیت</small></button>
+<button type="button" data-lab="fixed" disabled><b>زمان‌بندی ثابت برای مقایسه</b><small>۷۰ دستگاه · میانگین ۲ TPS · ثبت حذف نوبت</small></button>
+<button type="button" data-lab="load" disabled><b>منحنی بار کل شبکه</b><small>Caliper · دو سطح بار · حداکثر ۱۰۰ دقیقه</small></button>
+</div><p class="lab-help" id="presetNote" role="status">انتخاب الگو فقط تنظیمات را تغییر می‌دهد. پیش از شروع، پیش‌نمایش را بررسی کنید.</p>
+<div id="fields" class="grid"></div>
+<div class="lab-summary" id="labPlan" aria-live="polite"></div><details class="eco-fold"><summary>تنظیمات اجرای کم‌مصرف</summary><div id="ecoBox">
 <div class="row"><label><input type="checkbox" id="eco"> <b>کم‌مصرف · اولویت پوشش ۹۰ هدف</b></label>
 <button type="button" id="ecoPreset" disabled>پیشنهاد برای سرور ۴ گیگابایتی</button></div>
 <small>تنظیم پیشنهادی فقط فرم را تغییر می‌دهد. انتخاب آزمون همراه و تأیید ارسال با شماست.</small>
@@ -33,8 +41,8 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <p>۳. برای مجموعه، ابتدا انتخاب‌ها را پاک کنید و فقط «انتشار بین همتاها» را امتحان کنید. سپس آزمون‌ها را دسته‌دسته یا با «هر ۱۶ آزمون» انتخاب کنید. عرض ۱، تکرار ۱ و ۱۰ تراکنش برای اجرای مقدماتی مناسب‌اند. سقف چرخه را متناسب با تعداد درخواست‌های ابزار تنظیم کنید. سقف ۱۲۰۰۰ نوبت برای هر مرحله برقرار است. تغییر نرخ C نرخ خود Caliper یا Tape را تغییر نمی‌دهد. آزمون موازی عرض ۲ را هم می‌آزماید. Raft در آخر یک Orderer را واقعاً قطع می‌کند و تأیید جدا می‌خواهد.</p>
 <p>۴. در فشار CPU از ۹۵٪ یا حافظهٔ در دسترس زیر ۶۰۰ یا Swap آزاد زیر ۳۲۰ مگابایت دودویی، فاصلهٔ شروع‌های C دو برابر می‌شود. زیر ۴۰۰ برای حافظه، ۱۹۲ برای Swap یا ۱۱۵۲ برای دیسک، ارسال C و شروع دستهٔ جدید ابزار تا ۱۸۰ ثانیه مکث و با بازیابی منابع خودکار ادامه می‌یابد. مطالعهٔ شبکه و دستهٔ جاری ممکن است ادامه پیدا کنند. زیر حد سخت ۳۲۰، ۱۲۸ یا ۱۰۲۴ به ترتیب حافظه، Swap و دیسک، اجرا متوقف می‌شود. شرط Swap فقط در صورت وجود آن است.</p>
 <p>۵. پس از توقف یا قطع سرویس از تاریخچه گزارش مجموعه را باز کنید. ادامه فقط مراحل شروع‌نشده را با تنظیمات ذخیره‌شده اجرا می‌کند. هر مرحلهٔ نیمه‌کاره جدا می‌ماند. پیش از ادامه، شناسه‌های بی‌تأیید و وضعیت گره‌ها را بررسی کنید. پاسخ نامعلوم جریان C باعث توقف می‌شود. فقط برای ثبت قطعاً نامعتبرِ دور پوشش یک درخواست تازهٔ تکمیلی مجاز است. توقف، نوشته‌های قبلی را حذف نمی‌کند.</p>
-<p>۶. برای پایان‌نامه، ماتریس و گزارش مراحل را ذخیره کنید. پوشش موفق کل مرحله ممکن است پس از پایان ابزار تکمیل شود. ستون «حین آزمون» تعداد هدف‌های ارسالی هم‌زمان با ابزار است. نرخ تطبیقی را جدا از نرخ ثابت گزارش کنید. تکرارهای مستقل و خطاها را نگه دارید. نمودار و JSON اصلی مربوط به مرحلهٔ انتخابی‌اند.</p></details></div>
-<div id="fields"  class="grid"></div>
+<p>۶. برای پایان‌نامه، ماتریس و گزارش مراحل را ذخیره کنید. پوشش موفق کل مرحله ممکن است پس از پایان ابزار تکمیل شود. ستون «حین آزمون» تعداد هدف‌های ارسالی هم‌زمان با ابزار است. نرخ تطبیقی را جدا از نرخ ثابت گزارش کنید. تکرارهای مستقل و خطاها را نگه دارید. نمودار و JSON اصلی مربوط به مرحلهٔ انتخابی‌اند.</p></details></div></details>
+
 <details><summary>وزن گروه‌ها در بخش تصادفی (%)</summary><div id="weights" class="grid"></div><small>جمع وزن‌ها باید ۱۰۰ باشد. این وزن‌ها فقط روی یک‌سوم نوبت‌ها اعمال می‌شوند.</small></details>
 <div id="pairPanel"><div class="row"><h2>آزمون همراه</h2><a href="test-guide-fa.html#dc-tests">راهنمای ۱۶ آزمون</a></div>
 <label>نوع آزمایش<select id="pairName"><option value="">فقط سناریوی C</option><option value="suite">مجموعه آزمون‌های کل شبکهٔ پویا</option></select></label>
@@ -60,11 +68,12 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <div id="note" role="alert"></div>
 <div id="ecoStatus" role="status"></div><section id="ecoResume" hidden><h2>ادامه از نقطهٔ ذخیره‌شده</h2><p id="remaining"></p>
 <button type="button" id="resume">بررسی و ادامهٔ مراحل شروع‌نشده</button></section>
-<section id="pairResult"  hidden></section><section><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><progress id="progress" value="0" max="100"></progress><div id="stats"></div>
+<section id="pairResult"  hidden></section><section id="results"><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><progress id="progress" value="0" max="100"></progress><div id="stats"></div>
 <p><a href="c-lab-guide.html#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
 <div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><small>محور افقی زمان برحسب ثانیه است. آخرین بازهٔ ناتمام در نمودار نرخ وارد نمی‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
-<section><h2>پوشش هدف‌ها</h2><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
+<section id="targets"><div class="lab-title"><h2>پوشش هدف‌ها</h2><span id="shown"></span></div>
+<div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
 <script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=queue3"></script><script src="dynamic-c.js?v=queue3"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');

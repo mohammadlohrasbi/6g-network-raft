@@ -1,0 +1,83 @@
+/* Shared visual language. Plot SVGs and their export styles are independent. */
+:root{--lab-deep:#092239;--lab-green:#006f69;--lab-rule:#d9e4ec;--lab-shadow:0 6px 18px #163e5c08,0 1px 2px #17344a06}
+@media screen{
+body:is([data-view],.gp,.dc){background:linear-gradient(#e9f3f5 0,transparent 36rem),#f3f6f9;color:#132d47;font-variant-numeric:tabular-nums}
+body .console-rail{background:linear-gradient(178deg,#102e49,#081928 80%);overflow-y:auto}
+body .console-rail .workspace-nav{gap:2px}
+body .console-rail .workspace-nav a{padding-block:9px;border-radius:9px}
+body .console-rail .workspace-nav a[aria-current]{background:#164755;box-shadow:inset -3px 0 #69e6c9}
+body .console-rail .workspace-nav a:hover{background:#20455b}
+body .console-rail .group-label{font-size:12px;color:#8eccc5;padding-top:12px}
+.lab-link svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;flex:none}
+body.dc,body.gp main{width:100%;max-width:1320px;margin:auto;padding:0 clamp(14px,3.5vw,52px) 72px;box-sizing:border-box}
+:is(.dc,.gp) nav{display:flex;align-items:center;gap:clamp(10px,2vw,28px);padding:17px 0;margin:0;flex-wrap:nowrap;overflow:auto;white-space:nowrap}
+:is(.dc,.gp) nav a{display:inline-flex;align-items:center;gap:8px;color:#294861;text-decoration:none;font-size:15px;font-weight:700}
+:is(.dc,.gp) nav .lab-brand{margin-inline:auto 0;margin-left:auto;letter-spacing:-.04em;font-size:21px;color:#0a314c}
+.lab-brand:before{content:"";width:29px;height:29px;background:repeating-radial-gradient(circle at 0 100%,#6cebd0 0 2px,#0a3849 3px 6px);border-radius:9px}
+body .mast,body .lab-banner{position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:23px;background:radial-gradient(ellipse at 10% 120%,#077e78,transparent 55%),linear-gradient(125deg,#124866,#092139 78%);box-shadow:0 12px 28px #13395716;padding:clamp(20px,3vw,38px);color:#fff}
+body .mast:before,body .lab-banner:before{content:"";position:absolute;inset:0;z-index:-1;background:url(signal-field.svg) left center/auto 115% no-repeat;mask-image:linear-gradient(90deg,#000,transparent 62%);opacity:.94}
+body .mast h1,body .lab-banner h1{color:white;font-size:clamp(26px,3vw,40px);line-height:1.5;margin:.18em 0}
+body .mast p,body .lab-banner>p{color:#d3e6f3;max-width:min(64ch,74%);line-height:1.95;margin:0}
+body .mast .kicker,.lab-banner>b,.lab-banner>small{color:#7af4d3;letter-spacing:.14em;font:600 12px/1.7 monospace}
+body[data-view] :is(.panel,.atlas-controls,.atlas-plate,.atlas-register,.workflow,.card),body.dc :is(#plan,#results,#targets),.gp main>section{border:1px solid var(--lab-rule);border-radius:19px;box-shadow:var(--lab-shadow);background:white}
+body[data-view] .atlas-margin dl>div,.dc #stats .tile{border-radius:14px;border:1px solid var(--lab-rule);background:white;box-shadow:var(--lab-shadow)}
+.lab-launch,.lab-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 22px}
+.lab-launch .lab-link,.dc .lab-presets button{display:flex;align-items:center;gap:14px;padding:17px;background:white;border:1px solid var(--lab-rule);border-radius:16px;text-decoration:none;color:#143555;font-size:17px;font-weight:bold;line-height:1.8;box-shadow:var(--lab-shadow);transition:border-color .2s}
+.lab-launch .lab-link svg{box-sizing:content-box;padding:12px;border-radius:13px;background:#eff3ff;color:#3956ba;width:25px;height:25px}
+.lab-launch a:nth-child(2) svg{background:#ddf8ef;color:#087269}
+.lab-launch a:last-child svg{background:#fff1dd;color:#a35712}
+.lab-launch b{margin-inline-start:auto;color:#587387}
+.lab-launch small,.lab-presets small{display:block;font-size:13px;color:#48627a;font-weight:400}
+.lab-launch .lab-link:hover,.dc .lab-presets button:hover{border-color:#189c92;background:#f3fffc}
+body.dc :is(section,form,[id]),body[data-view] .atlas-controls{scroll-margin-top:74px}
+.lab-steps{position:sticky;top:6px;display:flex;overflow:auto;z-index:8;gap:6px;background:#fffffffa;border:1px solid var(--lab-rule);border-radius:16px;padding:6px;margin:16px 0;box-shadow:var(--lab-shadow)}
+.lab-steps a{color:#284965;padding:9px 12px;flex:1;text-align:center;white-space:nowrap;font-size:15px;font-weight:bold;border-radius:11px;text-decoration:none}
+.lab-steps a:hover,.lab-steps a[aria-current]{background:#0e475b;color:white}
+.dc #plan,.dc #results,.dc #targets{padding:clamp(14px,2.6vw,32px)}
+.dc .lab-presets{margin:16px 0 8px}
+.dc .lab-presets button{display:block;text-align:right;background:#f8fbfd;border-block-start:3px solid #129b87}
+.dc .lab-presets button:nth-child(2){border-block-start-color:#516ec5}
+.dc .lab-presets button:last-child{border-block-start-color:#c38028}
+.lab-help,.dc #plan p,.dc #meta,.dc #health{font-size:15px;color:#445d74;line-height:2}
+.lab-title,.lab-filter{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.lab-filter input{flex:1 1 220px}
+.dc #fields{margin:22px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dc #plan label,.dc #targets label{font-size:15px;font-weight:700}
+.dc #plan :is(input:not([type=checkbox]),select),.dc .lab-filter :is(input,select),body[data-view] .field :is(select,input:not([type=checkbox])){box-sizing:border-box;min-height:46px;font-size:16px;font-weight:400;line-height:1.65;border-radius:10px;padding:8px 12px;border:1px solid #bdcfdb;background:#fbfcfe;color:#163854;margin-top:4px}
+.dc #plan input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#05776c}
+.lab-summary{display:grid;grid-template-columns:repeat(4,1fr);background:#102f47;color:#e0edf4;border-radius:16px;margin:14px 0 24px;padding:16px 0}
+.lab-summary div{padding-inline:18px;border-inline-end:1px solid #ffffff26;font-size:14px}
+.lab-summary strong{display:block;font-size:25px;color:#7ef1d4;line-height:1.5}
+.dc #plan .lab-summary p{color:#ffda97;grid-column:1/-1;padding-inline:18px}
+.dc #plan>details{padding:12px 0;border-top:1px solid var(--lab-rule)}
+.dc #plan #ecoBox p{color:#e1f5f2}
+.dc #pairPanel,.dc #pairResult,.dc #queueOptions{margin-block:18px;padding:clamp(14px,2vw,24px);background:#f2f8fb;border:1px solid #d6e8ef;border-radius:17px}
+.dc #queueOptions{background:white}
+.dc #queueOptions>label{display:block;padding-top:13px;margin-top:12px;border-top:1px solid var(--lab-rule)}
+.dc #queueOptions>p{padding-inline-start:26px}
+.dc #plan #budget,.dc #state{background:#e1f6ef;color:#085e56;border-radius:10px;padding:10px 14px;font-weight:bold}
+.dc #plan .row:has(#start){padding-top:14px}
+.dc #plan #start{background:#006960;color:white;padding-inline:25px}
+.dc #stats .tile{background:#f5f9fc;color:#415c75;font-size:14px}
+.dc #stats .tile strong{font-size:23px;color:#123854}
+.dc #stats .tile:nth-child(2){background:#e1f7ef}
+.dc #targets tr.needs-check td{background:#fff0dc;color:#813d12}
+.dc #targets tr[hidden]{display:none}
+body :focus-visible{outline:3px solid #119f99;outline-offset:3px}
+@media(max-width:1050px){.lab-launch .lab-link{gap:9px;padding:12px}.lab-launch .lab-link b{display:none}}
+@media(max-width:760px){
+.lab-launch,.lab-presets{grid-template-columns:1fr;gap:9px}
+body .mast p,body .lab-banner>p{max-width:100%}
+body .mast:before,body .lab-banner:before{opacity:.25}
+.dc #fields,.lab-summary,.dc #stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dc #plan :is(input,select),.dc .row>*{min-width:0;max-width:100%}
+.dc .lab-presets button{padding:10px 14px}
+.dc .lab-summary div{padding:6px 12px}
+.dc #targets,.dc #results{overflow-wrap:anywhere}
+.dc #history,.dc .lab-filter select{width:100%}
+.dc #pairFields,.dc #suiteList{grid-template-columns:minmax(0,1fr)}
+.dc #queueOptions>p{padding:0}
+.lab-steps a{font-size:14px}
+}
+}
+@media print{.lab-steps,.lab-launch,.lab-presets,.lab-filter,.lab-help{display:none}}
