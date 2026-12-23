@@ -15,7 +15,8 @@ function input(box,key,title,v,min,max){
  const n=document.createElement('input');Object.assign(n,{type:'number',id:key,value:v,min,max,required:true,dir:'ltr'});
  el.append(n);$(box).append(el);
 }
-const values=()=>({eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:labels.map((_,i)=>+$('w'+i).value)});
+const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
+const values=()=>({...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:labels.map((_,i)=>+$('w'+i).value)});
 function controls(){
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
@@ -24,12 +25,14 @@ function controls(){
  $('stop').disabled=!active||locked;
 }
 function budget(){
- const {tps,seconds}=values(),n=tps*seconds;
+ const {tps,seconds,users,iot,finishFlows,waitForSlot,test}=values(),n=tps*seconds;
  if($('eco').checked){
    $('budget').textContent='کم‌مصرف · '+n+' نوبت اسمی در چرخه · حداقل فاصله '+num(1/tps)+' ثانیه · ابتدا پوشش و سپس حرکت و بار ترکیبی';
    return;
  }
- $('budget').textContent='هر چرخهٔ C شامل '+n+' نوبت · اوج اسمی '+2*tps+' درخواست در ثانیه · '+(n<268?'برای تضمین پوشش برنامه، تعداد را به ۲۶۸ یا بیشتر برسانید.':'در صورت ارسال همهٔ نوبت‌ها هر ۹۰ هدف فراخوانی می‌شود.');
+ const cycles=test?.cycles||1;
+ $('budget').textContent='هر چرخه '+n+' نوبت · اوج اسمی '+2*tps+' درخواست در ثانیه · سقف هر مرحله '+(n*cycles)+' نوبت در '+seconds*(waitForSlot&&!test?2:cycles)+' ثانیه · '+
+ (finishFlows?'حداقل نظری پوشش و مسیرها '+(90+5*(users+iot))+' نوبت بدون شکست یا رومینگ':'پوشش عادی به ۲۶۸ ارسال نیاز دارد.');
 }
 function p95(a){return a.length?a.map(x=>x.ms).sort((a,b)=>a-b)[Math.ceil(.95*a.length)-1]:null;}
 const count=(a,status)=>a.filter(x=>x.outcome===status).length;
@@ -83,6 +86,18 @@ function show(r){
  $('progress').value=a.length*100/r.planned;
  const tiles=preview?{'نوبت برنامه':a.length,'جابه‌جایی فرضی':a.filter(x=>x.handover).length}:
  {'ارسال':sent.length,'ثبت معتبر':valid.length,'خواندن موفق':count(a,'read_ok'),'حذف نوبت':count(a,'busy')+count(a,'late'),'نامعتبر':count(a,'invalid'),'بی‌تأیید':count(a,'unconfirmed'),'ثبت در ثانیه':num(valid.length*1000/r.elapsed),'P95 ثبت (ms)':num(p95(valid)),'دادهٔ معتبر kb/s':num(valid.reduce((n,x)=>n+8*x.bytes,0)/r.elapsed)};
+ if(!preview){
+   tiles['ظرفیت پر']=count(a,'busy');tiles['دیرکرد']=count(a,'late');
+   tiles['باقی‌مانده از سقف']=Math.max(0,r.planned-a.length);
+   if(r.config.waitForSlot){
+     tiles['نوبت منتظر ظرفیت']=sent.filter(x=>x.waitMs>0).length;
+     tiles['جمع انتظار (s)']=num(sent.reduce((v,x)=>v+(x.waitMs||0),0)/1000);
+   }
+   tiles['مسیر کامل']=new Set(valid.filter(x=>x.kind==='flow'&&x.step===4&&!x.handover).map(x=>x.device)).size+'/'+(r.config.users+r.config.iot);
+   if(r.policySetup)tiles['ثبت اولیهٔ سیاست']=r.policySetup.outcome;
+   if(a.some(x=>x.diagnostic==='policy_missing'))tiles['سیاست یافت نشد']=a.filter(x=>x.diagnostic==='policy_missing').length;
+   $('meta').textContent+=' · '+(r.config.eco?'کم‌مصرف':r.config.waitForSlot?'انتظار برای ظرفیت':'زمان‌بندی ثابت')+(r.config.finishFlows?' · اولویت مسیر':'');
+ }
  $('stats').replaceChildren();
  for(const [label,v] of Object.entries(tiles)){
    const tile=document.createElement('div');tile.className='tile';tile.textContent=label;
@@ -117,7 +132,7 @@ $('metric').onchange=draw;
 $('svg').onclick=()=>download('svg',new XMLSerializer().serializeToString($('chart')),'image/svg+xml');
 $('json').onclick=()=>download('json',JSON.stringify(run,null,2),'application/json');
 $('csv').onclick=()=>{
- const cols='id mode seq due phase kind group device sensor step previous handover x y nearest org channel contract fn op bytes start end ms outcome txid code block error'.split(' ');
+ const cols='id mode seq due phase kind group device sensor step previous handover x y nearest org channel contract fn op bytes start end ms outcome txid code block error waitMs lagMs diagnostic'.split(' ');
  const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:x[k])).join(','))].join('\r\n'),'text/csv');
 };
@@ -143,6 +158,8 @@ async function action(fn){
 $('history').onchange=()=>action(async()=>{if($('history').value)show(await call('/'+$('history').value));});
 function ecoFields(){
  const on=$('eco').checked;
+ $('queueOptions').hidden=on;
+ for(const k of queueKeys)$(k).disabled=on;
  $('tps').min=on?'0.1':'1';$('tps').step=on?'any':'1';$('seconds').max=on?1200:600;
  if(!on){$('tps').value=Math.max(1,Math.ceil(+$('tps').value));$('seconds').value=Math.min(600,+$('seconds').value);}
  $('restBox').hidden=$('rest').disabled=!on||$('pairName').value!=='suite';
@@ -466,4 +483,3 @@ function atlasFrame(state,time,selected,opts){
  return {svg,info,hint,users,sensors};
 }
 // END C ATLAS 1
-

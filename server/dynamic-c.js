@@ -21,6 +21,12 @@ function config(body={}){
  if(body.weights!==undefined&&(!Array.isArray(body.weights)||body.weights.length!==groups.length))throw Error('Nine weights required');
  const c={};
  if(body.eco===true)c.eco=true;
+ for(const key of ['waitForSlot','finishFlows','seedPolicy']){
+   if(body[key]===true){
+     if(c.eco)throw Error('گزینه‌های اجرای استاندارد را در حالت کم‌مصرف خاموش کنید.');
+     c[key]=true;
+   }
+ }
  for(const [name,value,min,max] of [['users',3,1,40],['iot',2,1,40],['seed',42,1,2147483647],['speed',15,0,60],['tps',2,1,20],['seconds',150,10,c.eco?1200:600],['limit',3,1,8]]){
    const n=body[name]??value;
    if(c.eco&&name==='tps'&&[0.1,0.25,0.5].includes(n)){c.tps=n;continue;}
@@ -71,14 +77,17 @@ function planner(c,sites,runId){
      dx:Math.cos(angle),dy:Math.sin(angle),stage:0,busy:false};
  });
  const bounce=n=>10000-Math.abs(((n%20000+20000)%20000)-10000);
- let cover=0,actor=0,slot=0;
+ let cover=0,actor=0,slot=0,first=0;
  return (seq,time,retry)=>{
    let kind=['coverage','weighted','flow'][slot++%3],d,t,group='';
-   if(c.eco&&seq<cycle.length){t=cycle[seq];kind='priority';}
+   const focus=c.finishFlows&&devices.some(x=>!x.completed);
+   if(focus)kind='flow';
+   if((c.eco||c.finishFlows)&&seq<cycle.length){t=cycle[seq];kind='priority';}
    if(retry){t=byName.get(retry);kind='retry';}
    if(kind==='flow'){
      for(let i=0;i<devices.length;i++){
-       const next=devices[actor++%devices.length];
+       const next=focus?devices[(first+i)%devices.length]:devices[actor++%devices.length];
+       if(focus&&next.completed)continue;
        if(!next.busy){d=next;break;}
      }
      if(!d)kind='weighted';
@@ -108,6 +117,7 @@ function planner(c,sites,runId){
      d.busy=true;
    }
    const args=t.writable?buildArgs(t.contract,seq,prefix):[];
+   if(c.seedPolicy&&t.contract==="UpdatePolicy")args[0]=prefix;
    t.params.forEach((p,i)=>{
      if(p==='x'||p==='y')args[i]=String(p==='x'?x:y);
      if(p==='antennaID')args[i]=site.id;
@@ -120,8 +130,8 @@ function planner(c,sites,runId){
    return {row,args,finish(ok){
      if(kind!=='flow')return;
      d.busy=false;d.previous=seq;
-     if(ok){d.last=site.id;d.stage=row.handover?1:(d.stage+1)%5;}
-     else{d.stage=0;d.last=null;}
+     if(ok){if(!row.handover&&d.stage===4)d.completed=true;d.last=site.id;d.stage=row.handover?1:(d.stage+1)%5;}
+     else{d.stage=0;d.last=null;if(focus)first=(devices.indexOf(d)+1)%devices.length;}
    }};
  };
 }
@@ -174,6 +184,14 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
  try{
    sample(r);
    r.sites=await client.sites();
+   if(r.stop)return r;
+   if(c.seedPolicy){
+     const setup=r.policySetup={org:1,channel:'policychannel',contract:'UpdatePolicy',fn:'CreateBenchmarkPolicy',op:'write',outcome:'pending'};
+     try{setup.outcome=await client.send(setup,['dc-'+r.id]);}
+     catch(e){setup.outcome='unconfirmed';throw Error('آماده‌سازی UpdatePolicy انجام نشد. نسخهٔ قرارداد و تأییدها را بررسی کنید. '+e.message);}
+     if(setup.outcome!=='valid')throw Error('ثبت اولیهٔ سیاست معتبر نبود.');
+     if(r.stop)return r;
+   }
    const plan=planner(c,r.sites,r.id);
    if(pair){
      if(r.stop)return r;
@@ -185,27 +203,45 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    const elapsed=()=>Math.round(clock()-start);
    const timeline=schedule(c),cycles=pair?.info.cycles||1;
    r.planned=timeline.length*cycles;
+   let shift=0;
+   const nominal=cycles*c.seconds*1000;
+   const cap=c.waitForSlot&&!pair?2*nominal:nominal;
    const issued=new Set();
    const complete=()=>pair?.done&&(!r.suite||pair.info.status==='failed'||issued.size===targets.length);
    for(let seq=0;seq<r.planned;seq++){
      const slot=timeline[seq%timeline.length],phase=slot.phase;
      const due=slot.due+Math.floor(seq/timeline.length)*c.seconds*1000;
      if(r.stop||complete())break;
-     await sleep(due-elapsed());
+     const scheduled=due+shift;
+     await sleep(Math.max(0,Math.min(cap,scheduled)-elapsed()));
+     const arrived=elapsed();
+     while(c.waitForSlot&&pending.size>=c.limit&&!r.stop&&!complete()&&elapsed()<cap){
+       r.elapsed=elapsed();
+       if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
+       await sleep(Math.min(50,cap-r.elapsed));
+     }
      if(r.stop||complete())break;
      r.elapsed=elapsed();
-     if(r.elapsed>=cycles*c.seconds*1000){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
+     if(r.elapsed>=cap){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
      if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
      if(r.stop||complete())break;
-     if(pending.size>=c.limit||elapsed()-due>500/c.tps+250){
+     if(c.waitForSlot&&elapsed()>=cap){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
+     if(!c.waitForSlot&&(pending.size>=c.limit||elapsed()-due>500/c.tps+250)){
        r.rows.push({seq,due,phase,outcome:pending.size>=c.limit?'busy':'late'});continue;
      }
      const task=plan(seq,elapsed()),row=task.row;
      Object.assign(row,{phase,due,start:elapsed(),outcome:'pending'});
+     if(c.waitForSlot){
+       row.waitMs=Math.max(0,row.start-arrived);
+       row.lagMs=Math.max(0,row.start-due);
+       shift=Math.max(shift,row.lagMs);
+     }
      r.rows.push(row);
      if(r.suite)issued.add(row.channel+'/'+row.contract);
      const p=Promise.resolve().then(()=>client.send(row,task.args)).then(status=>{row.outcome=status;})
-      .catch(e=>{row.outcome='unconfirmed';row.error=String(e.message||e).slice(0,240);})
+      .catch(e=>{row.outcome='unconfirmed';
+        if(Array.isArray(e.details)&&e.details.some(x=>/policy .* does not exist/i.test(x?.message)))row.diagnostic='policy_missing';
+        row.error=String(e.message||e).slice(0,240);})
       .finally(()=>{
         row.end=elapsed();row.ms=row.end-row.start;
         const ok=['valid','read_ok'].includes(row.outcome);
@@ -215,7 +251,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
       });
      pending.add(p);
    }
-   if(!r.stop&&!pair?.done)await sleep(cycles*c.seconds*1000-elapsed());
+   if(!r.stop&&!pair?.done)await sleep(Math.max(0,Math.min(cap,nominal+shift)-elapsed()));
    if(pair&&!pair.done&&!r.stop){r.stop=true;r.reason='سقف چرخه‌ها تمام شد. پایان آزمون همراه در انتظار تخلیه است.';}
  }catch(e){r.error=String(e.message||e).slice(0,350);}
  finally{
@@ -226,6 +262,9 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    try{await client.close();}finally{await pair?.finish();}
    if(pair?.info.status==='failed')r.error=pair.info.error||'آزمون همراه ناموفق بود.';
    r.status=r.error?'failed':r.stop?'stopped':(pair&&(pair.info.status!=='finished'||!r.rows.length))||r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))?'partial':'finished';
+   r.unstarted=Math.max(0,r.planned-r.rows.length);
+   r.completedDevices=new Set(r.rows.filter(x=>x.kind==='flow'&&x.step===4&&!x.handover&&x.outcome==='valid').map(x=>x.device)).size;
+   if(c.finishFlows&&r.status==='finished'&&r.completedDevices<c.users+c.iot)r.status='partial';
    r.ended=new Date().toISOString();
  }
  return r;

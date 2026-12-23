@@ -95,6 +95,10 @@ const pairedUI=(()=>{
    line('p','سقف '+t.cycles+' چرخه · '+t.maxSeconds+' ثانیه · '+(t.requests?
      t.targets+' هدف × '+t.conditions.length+' شرط × '+t.repeat+' تکرار × '+t.txNumber+' درخواست = '+t.requests:
      t.role||t.count+' نمونه در مرحله'));
+   if(t.nominalSeconds){
+     const note=line('p','زمان اسمی ارسال بار همراه '+t.nominalSeconds+' ثانیه، بدون راه‌اندازی و انتظار پاسخ. '+(t.nominalSeconds>t.maxSeconds?'سقف زمان کوتاه است. تعداد چرخه‌ها را افزایش دهید یا اهداف را کم کنید.':'برای اجرای کامل زمان اضافه در نظر بگیرید.'));
+     if(t.nominalSeconds>t.maxSeconds)note.style.color='#ad3400';
+   }
    if(t.scope==='contract')line('p',t.channel+' / '+t.contract).dir='ltr';
    if(t.conditions)line('small',t.conditions.map(c=>[c.tool,c.tps+' TPS',c.workers&&'W'+c.workers,c.argBytes&&c.argBytes+' B',c.width&&'×'+c.width,c.burst&&'B'+c.burst+' C'+c.connections+' U'+c.clientsPerConn].filter(Boolean).join(' ')).join('  |  ')).dir='ltr';
    if(!t.id){line('p','فقط طرح آزمون · نمودار زیر مربوط به یک چرخهٔ C است.');return;}

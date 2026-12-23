@@ -610,6 +610,25 @@ func (s *UpdatePolicy) Init(ctx contractapi.TransactionContextInterface) error {
     return nil
 }
 
+// Explicit setup for dynamic C only. Never overwrite an existing policy.
+func (s *UpdatePolicy) CreateBenchmarkPolicy(ctx contractapi.TransactionContextInterface, policyID string) error {
+    if len(policyID) != 39 || policyID[:3] != "dc-" {
+        return fmt.Errorf("expected a scenario C identifier")
+    }
+    old, err := ctx.GetStub().GetState(policyID)
+    if err != nil {
+        return err
+    }
+    if old != nil {
+        return fmt.Errorf("benchmark policy already exists")
+    }
+    data, err := json.Marshal(Policy{PolicyID: policyID, Policy: "benchmark", Timestamp: txTimestamp(ctx)})
+    if err != nil {
+        return err
+    }
+    return ctx.GetStub().PutState(policyID, data)
+}
+
 func (s *UpdatePolicy) Update(ctx contractapi.TransactionContextInterface, policyID, policy string) error {
     policyRecord, err := s.QueryAsset(ctx, policyID)
     if err != nil {

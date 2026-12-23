@@ -42,6 +42,18 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <small>آزمون موازی مستقل از انتخاب عرض دسته، ۱ و ۲ هدف را مقایسه می‌کند. قطع گره در آخرین مرحله و با تأیید جداگانه اجرا می‌شود.</small></div>
 <div class="grid" id="pairFields"></div>
 <label id="fault" hidden><input id="faultCheck" type="checkbox">قطع واقعی و موقت یک Orderer و احتمال اختلال در شبکه را تأیید می‌کنم.</label></div>
+<section id="queueOptions">
+<h2>مدیریت نوبت‌ها در حالت استاندارد</h2>
+<label><input id="waitForSlot" type="checkbox"> انتظار برای آزاد شدن جایگاه ارسال</label>
+<p>اگر مثلاً سه درخواست منتظر پاسخ باشند و سقف سه باشد، درخواست چهارم منتظر می‌ماند. فاصلهٔ ارسال‌های بعدی حفظ می‌شود و نرخ واقعی ممکن است پایین‌تر بیاید. اجرای مستقل تا دو برابر زمان چرخه فرصت دارد. آزمون همراه در همان سقف زمانی انتخابی متوقف می‌شود. توقف دستی و کنترل منابع همچنان فعال‌اند.</p>
+<label><input id="finishFlows" type="checkbox"> ابتدا پوشش ۹۰ هدف، سپس تکمیل مسیر دستگاه‌ها</label>
+<p>پس از پوشش، دستگاه آزاد با اولویت تکمیل مسیر انتخاب می‌شود تا هر دستگاه یک بار به ممیزی موفق برسد. در صورت مشغول بودن همهٔ دستگاه‌های باقی‌مانده، بار وزن‌دار ارسال می‌شود. رومینگ یا شکست ممکن است نوبت بیشتری بخواهد. سپس ترکیب عادی ادامه دارد.</p>
+<label><input id="seedPolicy" type="checkbox"> ثبت یک سیاست آزمایشی پیش از اندازه‌گیری (نیازمند ارتقای UpdatePolicy)</label>
+<p>فقط اگر قرارداد دارای تابع CreateBenchmarkPolicy است فعال کنید. در هر مرحله یک نوشتن اضافی با کلید ویژهٔ اجرا، خارج از آمار، انجام می‌شود. فقط درخواست‌های UpdatePolicy جریان C همین کلید را تغییر می‌دهند. در صورت عدم تأیید، اجرا آغاز نمی‌شود.</p>
+<details><summary>چگونه نتایج را بخوانم؟</summary>
+<p>برای سنجش تحمل بار ثابت، انتظار را خاموش بگذارید. «ظرفیت پر» و «دیرکرد» نوبت‌هایی‌اند که به شبکه نرسیدند. «باقی‌مانده» بخشی از سقف برنامه است که هنوز به آن نرسیده‌ایم و در پایان زودتر آزمون همراه لزوماً خطا نیست.</p>
+<p>برای بررسی تکمیل مسیر، انتظار را روشن کنید. در CSV، waitMs زمان انتظار همین نوبت برای ظرفیت و lagMs فاصلهٔ شروع واقعی از برنامهٔ اولیه، هر دو به میلی‌ثانیه‌اند. ms زمان درخواست پس از ارسال است. دو حالت را جدا گزارش کنید. بی‌تأییدها را با شناسهٔ تراکنش بررسی کنید و خودکار دوباره نفرستید.</p>
+</details></section>
 <p id="budget"></p><p>اجرای واقعی، داده‌های آزمایشی از جمله تنظیمات آنتن و سیاست را روی دفترکل فعلی می‌نویسد. پیش‌نمایش هیچ تراکنشی نمی‌فرستد.</p>
 <label><input type="checkbox" id="allow"> ثبت واقعی و ماندگار را در شبکهٔ آزمایشگاهی تأیید می‌کنم.</label>
 <div class="row"><button type="submit" id="preview">پیش‌نمایش</button><button type="button" class="primary" id="start" disabled>شروع روی Fabric</button><button type="button" id="stop" disabled>توقف ارسال</button></div></form>
@@ -53,7 +65,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><small>محور افقی زمان برحسب ثانیه است. آخرین بازهٔ ناتمام در نمودار نرخ وارد نمی‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section><h2>پوشش هدف‌ها</h2><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="dynamic-suite.js"></script><script src="dynamic-tests.js"></script><script src="dynamic-c.js?v=eco1"></script><script>
+<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=queue2"></script><script src="dynamic-c.js?v=queue2"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){
