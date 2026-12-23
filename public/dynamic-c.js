@@ -75,6 +75,7 @@ function show(r){
    if(!preview)$('metric').value='valid';
  }
  run=r;
+ CEvents.show(r);
  const pace=r.pace,s=r.suite;
  $('ecoStatus').textContent=r.config.eco?['حالت کم‌مصرف',s?.restLeft?'استراحت '+s.restLeft+' ثانیه':pace?.factor===0?'مکث منابع':pace?.factor===2?'نرخ نصف شده':'',
  pace?'پوشش موفق '+pace.covered+'/90 · مکث‌ها '+pace.pauses+' · تلاش تکمیلی '+pace.retries:''].filter(Boolean).join(' · '):'';

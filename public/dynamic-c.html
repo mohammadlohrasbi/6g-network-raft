@@ -18,10 +18,25 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 .matrix td{text-align:center}.matrix td:first-child{text-align:left;position:sticky;left:0;background:white}
 .matrix .ok{color:#075143;background:#d9f5e9}.matrix .miss{background:#ffe2dd;color:#8f240d}
 @media print{nav,header,form,button,#ecoResume,#map{display:none!important}body{background:white;font-size:10pt;padding:0}#pairResult div{overflow:visible!important}table{font-size:8pt;min-width:0!important}tr{break-inside:avoid}}
+#events{scroll-margin-top:90px;overflow-wrap:anywhere}
+#events .row{flex-wrap:wrap;gap:10px;margin:12px 0}
+#events input{flex:2;min-width:min(100%,240px)}
+#events select{flex:1;min-width:150px}
+#ev-list details{border:1px solid #dbe7ed;border-radius:13px;margin:8px 0;background:#fff;padding:0}
+#ev-list summary{display:grid;grid-template-columns:1fr 2fr 1.4fr 3fr;align-items:center;gap:10px;cursor:pointer;padding:14px;font-size:14px;color:#163754}
+#ev-list summary:hover,#ev-list details[open]{background:#f2f8fb}
+#ev-list summary small{display:block;color:#526b80}
+#ev-list summary>span:first-child:before{content:'＋ ';color:#08776d}
+#ev-list details[open] summary>span:first-child:before{content:'− '}
+#ev-list b{color:#943b13;background:#fff1df;padding:4px 9px;border-radius:10px;justify-self:start}
+#ev-list .ev-valid,#ev-list .ev-read_ok{color:#056252;background:#dcf7ef}
+#ev-list .ev-planned,#ev-list .ev-pending{color:#264875;background:#e3edfc}
+#ev-list p{margin:0 14px 8px;font-size:14px}
+@media(max-width:760px){#ev-list summary{grid-template-columns:1fr 2fr}#ev-list summary>span:last-child{grid-column:1/-1}}
 </style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=4"></script><body class="dc">
 <nav><b dir="ltr">FABRIC 6G &nbsp; / &nbsp; C</b><a href="gossip.html">آزمایش Gossip</a> <a href="research.html">آزمایشگاه</a><a href="network-ops.html">مرکز عملیات</a><a href="test-guide-fa.html#dynamic-c">راهنمای سناریو</a></nav>
 <header class="lab-banner"><b>SCENARIO C  /  FABRIC</b><h1>آزمایش شبکهٔ پویا</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
-<div class="lab-steps" aria-label="بخش‌های سناریو"><a href="#plan">۰۱　طراحی</a><a href="#pairPanel">۰۲　آزمون همراه</a><a href="#results">۰۳　نتایج</a><a href="#atlas">۰۴　نقشه</a><a href="#targets">۰۵　پوشش</a></div>
+<div class="lab-steps" aria-label="بخش‌های سناریو"><a href="#plan">۰۱　طراحی</a><a href="#pairPanel">۰۲　آزمون همراه</a><a href="#results">۰۳　نتایج</a><a href="#events">۰۴　رویدادها</a><a href="#atlas">۰۵　نقشه</a><a href="#targets">۰۶　پوشش</a></div>
 <form id="plan"><div class="lab-title"><h2>طراحی سناریو</h2><a href="c-lab-guide.html#inputs">راهنمای ورودی‌ها ↗</a></div>
 <div class="lab-presets">
 <button type="button" data-lab="flow" disabled><b>تکمیل مسیر</b><small>۷۰ دستگاه · ۱ TPS · انتظار برای ظرفیت</small></button>
@@ -70,11 +85,22 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <button type="button" id="resume">بررسی و ادامهٔ مراحل شروع‌نشده</button></section>
 <section id="pairResult"  hidden></section><section id="results"><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><progress id="progress" value="0" max="100"></progress><div id="stats"></div>
 <p><a href="c-lab-guide.html#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<section id="events" hidden>
+<div class="row"><h2>رویدادهای شبکه</h2><button id="ev-csv" disabled>CSV رویدادهای انتخابی</button></div>
+<small id="ev-run"></small>
+<p>هر ردیف یک نوبت جریان C یا ثبت اولیهٔ سیاست است. برای دیدن تابع، شناسه، زمان پاسخ و علت خطا ردیف را باز کنید. زمان‌ها از شروع بار و ترتیب بر اساس نوبت هستند. نتایج ابزار همراه در گزارش جداگانهٔ همان آزمون قرار دارند.</p>
+<div class="row"><input type="search" id="ev-search" aria-label="جست‌وجوی رویداد" placeholder="قرارداد، دستگاه، بلوک یا شناسه">
+<select id="ev-filter" aria-label="نتیجهٔ درخواست"><option value="">همهٔ نتایج</option><option value="valid">ثبت معتبر</option><option value="read_ok">خواندن موفق</option><option value="invalid">نامعتبر</option><option value="unconfirmed">بی‌تأیید</option><option value="pending">در انتظار پاسخ</option><option value="skipped">ارسال نشده</option></select>
+<select id="ev-order" aria-label="ترتیب نوبت"><option value="last">از آخرین نوبت</option><option value="first">از اولین نوبت</option></select></div>
+<div class="row"><strong id="ev-count"></strong><button id="ev-prev">قبلی</button><button id="ev-next">بعدی</button></div>
+<div id="ev-list"></div>
+<small>ثبت معتبر، تأیید تراکنش در Fabric است. مقدار قبلی و جدید کلیدها در این داده‌ها ذخیره نشده‌اند. گام‌ها مربوط به مدل حرکت دستگاه هستند و تغییر فیزیکی آنتن یا کیفیت سیگنال را اثبات نمی‌کنند. شمارهٔ نوبت در صفحه از ۱ و seq در CSV از صفر شروع می‌شود.</small>
+</section>
 <div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><small>محور افقی زمان برحسب ثانیه است. آخرین بازهٔ ناتمام در نمودار نرخ وارد نمی‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش هدف‌ها</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=queue3"></script><script src="dynamic-c.js?v=queue3"></script><script>
+<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=queue3"></script><script src="c-events.js?v=1"></script><script src="dynamic-c.js?v=events1"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){
