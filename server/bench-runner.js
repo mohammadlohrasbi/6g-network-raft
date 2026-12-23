@@ -350,6 +350,8 @@ function runTapeTarget(target, opts, job) {
         clientsPerConn: opts.clientsPerConn,
         keyPrefix: opts.keyPrefix,
       });
+      if(opts.policyKey && target.channel==='policychannel' && target.contract==='UpdatePolicy' && !opts.queryOnly)
+        cfg.args[1]=opts.policyKey;
       configuredArgBytes = cfg.args.slice(1).reduce((sum,arg)=>sum+Buffer.byteLength(String(arg),'utf8'),0);
       fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
       fs.writeFileSync(cfgPath, yaml.dump(cfg), 'utf8');
@@ -596,6 +598,8 @@ function runCaliperTarget(target, opts, job) {
         workload.module = path.resolve(__dirname, 'research-workload.js');
         workload.arguments.genericModule = path.resolve(CALIPER_WORKSPACE, 'workload/generic-write.js');
         workload.arguments.traceDirectory = traceDirectory;
+        if(opts.policyKey && target.channel==='policychannel' && target.contract==='UpdatePolicy' && !opts.queryOnly)
+          workload.arguments.policyKey=opts.policyKey;
         workload.arguments.argBytes = opts.argBytes;
         workload.arguments.queryOnly = opts.queryOnly;
         if (opts.queryOnly) benchmark.test.rounds[0].label = 'read-' + target.contract;
@@ -879,6 +883,7 @@ function startJob(body = {}, researchTrace = false) {
   const options = normalizeOptions(body);
   options.researchTrace = researchTrace;
   if (researchTrace) {
+    if(body.policyKey && /^dc-[a-f0-9-]{36}$/.test(body.policyKey))options.policyKey=body.policyKey;
     options.argBytes = body.argBytes;
     options.queryOnly = body.queryOnly === true;
   }

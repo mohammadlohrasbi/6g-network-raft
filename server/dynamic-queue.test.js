@@ -58,3 +58,32 @@ test('short paired budget is flagged before writing in wait mode',()=>{
  const plan=live=>require('./dynamic-tests').prepare({name:'load',scope:'network',cycles:3},engine.config({waitForSlot:true}),live,null,adapter);
  assert.equal(plan(false).info.nominalSeconds,1335);assert.throws(()=>plan(true),/1335/);
 });
+test('paired writes use a separate confirmed fixture and incomplete rows stay visible',async()=>{
+ const cfg=engine.config({seedPolicy:true});
+ const spec={name:'load',scope:'network',cycles:1};
+ const child={id:require('crypto').randomUUID(),targets:[{channel:'policychannel',contract:'UpdatePolicy'}],
+   conditions:[{tps:1},{tps:2},{tps:3}],repeat:1,txNumber:10,rows:[]};
+ const pair=require('./dynamic-tests').prepare(spec,cfg,true,null,{prepare:()=>child,launch:async job=>{
+   job.rows.push({ok:true,committed:10},{ok:true,committed:9});job.status='partial';
+ }});
+ const r=engine.newRun(cfg,'mock'),keys=[];
+ await engine.execute(r,{sites:async()=>sites,send:async(row,args)=>{
+   if(row.fn==='CreateBenchmarkPolicy')keys.push(args[0]);return 'valid';
+ },close:async()=>{}},()=>{},()=>0,()=>new Promise(setImmediate),pair);
+ assert.deepEqual(keys,['dc-'+r.id,'dc-'+child.id]);assert.equal(child.policyKey,keys[1]);
+ assert.equal(pair.info.completeRows,1);assert.equal(pair.info.incompleteRows,1);assert.equal(pair.info.remainingRows,1);
+ assert.equal(r.status,'partial');
+});
+test('Caliper keeps the policy key intact when padding arguments',async()=>{
+ const fs=require('fs'),path=require('path'),dir=fs.mkdtempSync(path.join(require('os').tmpdir(),'policy-'));
+ try{
+   const generic=path.join(dir,'generic.js');
+   fs.writeFileSync(generic,"exports.createWorkloadModule=()=>({initializeWorkloadModule(i,w,r,a,m){this.m=m},submitTransaction(){return this.m.sendRequests({contractArguments:['new','abc']})},cleanupWorkloadModule(){}})");
+   const mod=require('./research-workload').createWorkloadModule();
+   const policyKey='dc-'+require('crypto').randomUUID();
+   await mod.initializeWorkloadModule(0,1,1,{genericModule:generic,policyKey,traceDirectory:dir,argBytes:128,params:['policyID','policy']},
+     {sendRequests(req){assert.equal(req.contractArguments[0],policyKey);assert.equal(req.contractArguments.join('').length,128);return {IsSuccessful:()=>true};}});
+   await mod.submitTransaction();await mod.cleanupWorkloadModule();
+   assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'trace-0.json')))[0][2],128);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+});

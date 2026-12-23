@@ -64,7 +64,7 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
   let minFreeBytes = os.freemem();
   let peakSwap=swapUsed();
   const energy=startCounter(process.env.RESEARCH_ENERGY_COUNTER_UJ);
-  const job = runner.startJob({...condition, repeat:1, concurrency:width, org:1, policy:'any',
+  const job = runner.startJob({...condition, policyKey:run.policyKey, repeat:1, concurrency:width, org:1, policy:'any',
     keyPrefix:'r' + run.id + '-' + rep + '-' + level + '-' + offset, txNumber:run.txNumber,
     selection:{mode:'targets',targets:batch,includeAntennaDep:true,includeReadOnly:condition.queryOnly===true}}, true);
   run.current = {job:job.id, level, rep, batch};

@@ -95,6 +95,7 @@ const pairedUI=(()=>{
    line('p','سقف '+t.cycles+' چرخه · '+t.maxSeconds+' ثانیه · '+(t.requests?
      t.targets+' هدف × '+t.conditions.length+' شرط × '+t.repeat+' تکرار × '+t.txNumber+' درخواست = '+t.requests:
      t.role||t.count+' نمونه در مرحله'));
+   if(t.expectedRows)line('p','ردیف‌های مورد انتظار '+t.expectedRows+(t.completeRows==null?'':' · کامل '+t.completeRows+' · ناقص '+t.incompleteRows+' · بدون نتیجه تا این لحظه '+t.remainingRows));
    if(t.nominalSeconds){
      const note=line('p','زمان اسمی ارسال بار همراه '+t.nominalSeconds+' ثانیه، بدون راه‌اندازی و انتظار پاسخ. '+(t.nominalSeconds>t.maxSeconds?'سقف زمان کوتاه است. تعداد چرخه‌ها را افزایش دهید یا اهداف را کم کنید.':'برای اجرای کامل زمان اضافه در نظر بگیرید.'));
      if(t.nominalSeconds>t.maxSeconds)note.style.color='#ad3400';

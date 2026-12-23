@@ -12,12 +12,13 @@ exports.createWorkloadModule = () => {
       file = path.join(args.traceDirectory, 'trace-' + index + '.json');
       const measured = Object.create(adapter);
       measured.sendRequests = async request => {
+        if(args.policyKey && !args.queryOnly)request.contractArguments[0]=args.policyKey;
         const size = request.contractArguments.reduce((sum, arg) => sum + Buffer.byteLength(String(arg)), 0);
         let bytes = size;
         if (args.argBytes) {
           if (size > args.argBytes) throw Error('Requested argument size is below the generated argument length');
           // Preserve reference IDs. These three antenna contracts have a text field at index 1.
-          const field = args.params[0] === 'antennaID' ? 1 : 0;
+          const field = args.policyKey || args.params[0] === 'antennaID' ? 1 : 0;
           request.contractArguments[field] += 'x'.repeat(args.argBytes - size);
           bytes = args.argBytes;
         }

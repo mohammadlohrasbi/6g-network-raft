@@ -186,11 +186,16 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    r.sites=await client.sites();
    if(r.stop)return r;
    if(c.seedPolicy){
-     const setup=r.policySetup={org:1,channel:'policychannel',contract:'UpdatePolicy',fn:'CreateBenchmarkPolicy',op:'write',outcome:'pending'};
-     try{setup.outcome=await client.send(setup,['dc-'+r.id]);}
-     catch(e){setup.outcome='unconfirmed';throw Error('آماده‌سازی UpdatePolicy انجام نشد. نسخهٔ قرارداد و تأییدها را بررسی کنید. '+e.message);}
-     if(setup.outcome!=='valid')throw Error('ثبت اولیهٔ سیاست معتبر نبود.');
-     if(r.stop)return r;
+     for(const [name,key] of [['policySetup','dc-'+r.id],['pairedPolicySetup',pair?.info.policyKey]]){
+       if(!key)continue;
+       sample(r);
+       if(r.stop)return r;
+       const setup=r[name]={key,org:1,channel:'policychannel',contract:'UpdatePolicy',fn:'CreateBenchmarkPolicy',op:'write',outcome:'pending'};
+       try{setup.outcome=await client.send(setup,[key]);}
+       catch(e){setup.outcome='unconfirmed';throw Error('آماده‌سازی UpdatePolicy انجام نشد. نسخهٔ قرارداد و تأییدها را بررسی کنید. '+e.message);}
+       if(setup.outcome!=='valid')throw Error('ثبت اولیهٔ سیاست معتبر نبود.');
+       if(r.stop)return r;
+     }
    }
    const plan=planner(c,r.sites,r.id);
    if(pair){

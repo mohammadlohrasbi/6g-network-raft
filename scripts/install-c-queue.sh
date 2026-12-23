@@ -60,14 +60,14 @@ check_idle
 work=$(mktemp -d /root/c-queue-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
-files=(server/dynamic-c.js server/dynamic-tests.js server/dynamic-queue.test.js public/dynamic-c.html public/dynamic-c.js public/dynamic-tests.js)
+files=(server/bench-runner.js server/research-workload.js server/research.js server/dynamic-c.js server/dynamic-tests.js server/dynamic-queue.test.js public/dynamic-c.html public/dynamic-c.js public/dynamic-tests.js)
 for f in "${files[@]}"; do
   [[ ! -L "$f" ]]
   git show "$rev:$f" > "$work/new/$f"
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
-    if ! git show "$base:$f" | cmp -s - "$f"; then
+    if ! git show "1746403774ee660ea3c6201290783baec2487f56:$f" | cmp -s - "$f" && ! git show "$base:$f" | cmp -s - "$f"; then
       echo "STOP: local changes in $f"; exit 1
     fi
   elif [[ "$f" != server/dynamic-queue.test.js ]]; then echo "STOP: missing $f"; exit 1

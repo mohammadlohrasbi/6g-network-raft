@@ -33,15 +33,30 @@ function prepare(spec,c,live,check,adapter,width){
    if(live&&c.waitForSlot&&info.nominalSeconds>info.maxSeconds)
      throw Error('زمان اسمی بار همراه '+info.nominalSeconds+' ثانیه است. سقف چرخه را بیشتر یا دامنه را کوچک کنید.');
  }
+ if(type==='research'){
+   info.expectedRows=info.targets*info.conditions.length*info.repeat;
+   if(c.seedPolicy&&child.targets.some(t=>t.channel==='policychannel'&&t.contract==='UpdatePolicy')&&
+     info.conditions.some(x=>!x.queryOnly))info.policyKey='dc-'+child.id;
+ }
  let task,done=false;
  function sync(){
    if(!info.id)return;
+   if(type==='research'){
+     info.completeRows=child.rows.filter(row=>row.ok&&(row.responses_ok??row.committed)===child.txNumber).length;
+     info.incompleteRows=child.rows.length-info.completeRows;
+     info.remainingRows=Math.max(0,info.expectedRows-child.rows.length);
+   }
    Object.assign(info,{status:child.status,rows:child.rows.length,current:child.current,
      started:child.started,ended:child.ended,error:child.error});
  }
  return {info,get done(){return done;},sync,
    start(parent){
      if(!live||info.id)throw Error('Invalid paired launch');
+     if(info.policyKey){
+       if(parent.pairedPolicySetup?.outcome!=='valid'||parent.pairedPolicySetup.key!==info.policyKey)
+         throw Error('سیاست آزمون همراه آماده نیست.');
+       child.policyKey=info.policyKey;
+     }
      child.dynamicId=parent.id;
      child.started=new Date().toISOString();
      info.id=child.id;

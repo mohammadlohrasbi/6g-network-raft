@@ -94,6 +94,7 @@ function show(r){
      tiles['جمع انتظار (s)']=num(sent.reduce((v,x)=>v+(x.waitMs||0),0)/1000);
    }
    tiles['مسیر کامل']=new Set(valid.filter(x=>x.kind==='flow'&&x.step===4&&!x.handover).map(x=>x.device)).size+'/'+(r.config.users+r.config.iot);
+   if(r.pairedPolicySetup)tiles['سیاست آزمون همراه']=r.pairedPolicySetup.outcome;
    if(r.policySetup)tiles['ثبت اولیهٔ سیاست']=r.policySetup.outcome;
    if(a.some(x=>x.diagnostic==='policy_missing'))tiles['سیاست یافت نشد']=a.filter(x=>x.diagnostic==='policy_missing').length;
    $('meta').textContent+=' · '+(r.config.eco?'کم‌مصرف':r.config.waitForSlot?'انتظار برای ظرفیت':'زمان‌بندی ثابت')+(r.config.finishFlows?' · اولویت مسیر':'');
