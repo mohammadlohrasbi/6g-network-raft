@@ -124,7 +124,7 @@ ensure_packages() {
     docker cp "$archive" "peer0.org1.example.com:/tmp/$cc.tar.gz" >/dev/null
     id=$(peer_cli 1 lifecycle chaincode calculatepackageid "/tmp/$cc.tar.gz")
   fi
-  [[ "$id" == "${cc}_1.0:"* && "${id##*:}" =~ ^[[:xdigit:]]{64}$ ]] || error "Invalid package ID: $id"
+  [[ ( "$id" == "${cc}_1.0:"* || ( "$cc" == UpdatePolicy && "$id" == UpdatePolicy_1.1:* ) ) && "${id##*:}" =~ ^[[:xdigit:]]{64}$ ]] || error "Invalid package ID: $id"
   for org in {1..8}; do
     ids=$(peer_cli "$org" lifecycle chaincode queryinstalled --output json)
     if jq -e --arg id "$id" 'any(.installed_chaincodes[]?; .package_id==$id)' <<< "$ids" >/dev/null; then
