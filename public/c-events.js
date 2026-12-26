@@ -14,6 +14,7 @@ const CEvents=(()=>{
    const n=names[x.contract.replace(/^LocationBased/,'')];
    return n?(x.contract.startsWith('Log')?'ثبت گزارش ':'')+n:x.fn||x.contract;
  }
+ function reasons(x){return (x.endorsement||[]).map(t=>[t.org,t.reason].filter(Boolean).join(' · ')).join('، ');}
  function describe(x,r){
    const status=r.mode==='preview'?'planned':x.outcome;
    const state={valid:'نوشتن معتبر در '+x.channel+(x.block!=null?' · بلوک '+x.block:''),
@@ -37,10 +38,11 @@ const CEvents=(()=>{
    return a.concat(r.rows);
  }
  function csv(r,list){
+   const idx=(typeof document==='undefined'?require('./c-trees'):CTrees).index(r).lookup;
    const quote=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
-   const keys='seq due start end ms waitMs device org nearest kind phase channel contract fn op txid block code status source purpose result effect flow detail key'.split(' ');
+   const keys='turn seq relative_block observed_in_block failureStage endorsement_detail due start end ms waitMs device org nearest kind phase channel contract fn op txid block code status source purpose result effect flow detail key'.split(' ');
    return '\uFEFFrun_id,mode,'+keys.join(',')+'\r\n'+list.map(x=>{
-     const y={...x,...describe(x,r)};
+     const y={...x,...describe(x,r),turn:x.seq==null?'':x.seq+1,relative_block:idx.get(x.seq)?.relative,observed_in_block:idx.get(x.seq)?.count,endorsement_detail:reasons(x)};
      return [r.id,r.mode,...keys.map(k=>y[k])].map(quote).join(',');
    }).join('\r\n');
  }
@@ -54,6 +56,31 @@ const CEvents=(()=>{
    const field={LocationBasedSignalStrength:'قدرت سیگنال',LocationBasedSignalQuality:'کیفیت سیگنال',LocationBasedBandwidth:'پهنای باند',LocationBasedIoTBandwidth:'پهنای باند حسگر',LocationBasedTraffic:'ترافیک',LocationBasedLatency:'تأخیر',LocationBasedEnergy:'انرژی',LocationBasedNetworkLoad:'بار شبکه',LocationBasedPowerManagement:'سطح توان'}[x.contract];
    const v=tx.args?.[1];
    return 'ثبت معتبر، قرارداد و تابع با بلوک تطبیق دارند.'+(field&&/^-?\d+(\.\d+)?$/.test(v)?' ورودی '+field+' برابر '+v+' بود. این مقدار ورودی آزمون است.':'');
+ }
+ function evidence(item,x){
+   const btn=make('button','جزئیات بلوک و تغییر وضعیت'),out=make('div',''),id=run.id,limit=run.ledger?.referenceMax;
+   btn.type='button';
+   btn.onclick=async()=>{
+     btn.disabled=true;out.textContent='خواندن از همتای سازمان اول…';
+     try{
+       const res=await fetch('/api/network-ops/dynamic-c/'+encodeURIComponent(id)+'/evidence/'+(x.seq??x.kind));
+       if(res.status===409){out.textContent='پس از پایان اجرای فعال دوباره بررسی کنید.';return;}
+       if(!res.ok)throw Error();
+       const b=await res.json();
+       if(b.txid!==x.txid||String(b.block)!==String(x.block)||b.channel!==x.channel)throw Error();
+       out.replaceChildren(make('p','بلوک واقعی '+b.block+' · '+b.bytes+' بایت · '+b.count+' تراکنش در کل بلوک · '+b.valid+' معتبر'));
+       if(limit)out.append(make('p','نسبت تعداد به سقف مرجع محلی '+limit+' تراکنش برابر '+(100*b.count/limit).toFixed(2)+'٪ است. این نسبت ظرفیت بایتی یا تنظیم قطعی کانال نیست.'));
+       if(x.outcome==='invalid'){out.append(make('p','تغییر پیشنهادی اعمال نشد.'));return;}
+       const view=v=>v==='unknown'?'نامعلوم (نسخهٔ پیشین قابل استخراج نیست)':v==='absent'?'کلید وجود نداشت':v.deleted?'حذف شد':v.bytes+' بایت · '+(Object.entries(v.fields).map(([k,n])=>k+' = '+n).join('، ')||'مقدار نمایش‌پذیر ندارد');
+       out.append(make('p','تعداد نوشتن‌های عمومی در این قرارداد '+b.totalWrites+' · نمایش حداکثر ۸ مورد با فیلدهای منتخب'));
+       b.changes.forEach((y,i)=>{
+         out.append(make('p','تغییر '+(i+1)+(y.same===true?' · مقدار یکسان':y.same===false?' · مقدار تغییر کرد':'')),
+          make('p','قبل '+(y.previousBlock!=null?'(بلوک '+y.previousBlock+') ':'')+view(y.before)),make('p','بعد '+view(y.after)));
+       });
+     }catch{out.textContent='این بلوک در شبکهٔ فعلی قابل تطبیق نیست یا همتا پاسخ نداد.';}
+     finally{btn.disabled=false;}
+   };
+   item.append(btn,out);
  }
  function proof(item,x){
    const button=make('button','تطبیق با بلوک'),message=make('span','');
@@ -71,13 +98,14 @@ const CEvents=(()=>{
  }
  if(typeof document==='undefined')return {rows,describe,csv,purpose,verify};
  const el=k=>document.getElementById('ev-'+k);
- let run,page=0,filtered=[],opened=new Set();
+ let lookup,run,page=0,filtered=[],opened=new Set();
  const size=15;
  const make=(tag,t,cls='')=>{const n=document.createElement(tag);n.textContent=t;n.className=cls;return n;};
  function paint(){
    if(!run)return;
    const q=el('search').value.trim().toLowerCase(),f=el('filter').value;
    filtered=rows(run).filter(x=>{
+     if(CTrees.device()&&x.device!==CTrees.device())return false;
      if(f&&f!==x.outcome&&!(f==='skipped'&&['late','busy'].includes(x.outcome)))return false;
      return !q||[x.device,x.org,x.nearest,x.contract,x.channel,x.fn,x.txid,x.block,x.error,...Object.values(describe(x,run))].join(' ').toLowerCase().includes(q);
    });
@@ -99,9 +127,11 @@ const CEvents=(()=>{
      if(x.due!=null)time.append(make('small',(x.start==null?'برنامه ':'شروع ')+((x.start??x.due)/1000).toFixed(3)+' s'));
      head.append(time,title,make('b',d.result,'ev-'+d.status),make('span',[d.effect,d.flow].filter(Boolean).join(' · ')));
      item.append(head);
-     const lines=[['مرحلهٔ بار',x.phase],['نوبت قبلی مسیر',x.previous==null?null:x.previous+1],['زمان برنامه (ms)',x.due],['شروع (ms)',x.start],['پایان (ms)',x.end],['مسیر فراخوانی',[x.channel,x.contract,x.fn].filter(Boolean).join(' / ')],['دستگاه',x.device],['کلید آماده‌سازی',x.key],['شناسه تراکنش یا پیشنهاد',x.txid],['شماره بلوک',x.block],['کد اعتبار',x.code],['زمان پاسخ (ms)',x.ms],['انتظار ظرفیت (ms)',x.waitMs],['علت',d.detail]];
+     const record=lookup.get(x.seq);
+     if(record&&CTrees.relative())time.append(make('small','بلوک نسبی '+record.relative));
+     const lines=[['مرحلهٔ خطا',x.failureStage==='endorsement'?'اخذ تأیید همتا':null],['جزئیات تأیید',reasons(x)],['درخواست‌های C در بلوک',record?.count],['مرحلهٔ بار',x.phase],['نوبت قبلی مسیر',x.previous==null?null:x.previous+1],['زمان برنامه (ms)',x.due],['شروع (ms)',x.start],['پایان (ms)',x.end],['مسیر فراخوانی',[x.channel,x.contract,x.fn].filter(Boolean).join(' / ')],['دستگاه',x.device],['کلید آماده‌سازی',x.key],['شناسه تراکنش یا پیشنهاد',x.txid],['شماره بلوک',x.block],['کد اعتبار',x.code],['زمان پاسخ (ms)',x.ms],['انتظار ظرفیت (ms)',x.waitMs],['علت',d.detail]];
      for(const [k,v] of lines)if(v!=null&&v!==''){const p=make('p',k+' · ');const b=make('bdi',v);b.dir='auto';p.append(b);item.append(p);}
-     if(run.mode!=='preview'&&['finished','partial','failed','stopped','interrupted'].includes(run.status)&&['valid','invalid'].includes(x.outcome)&&x.txid&&x.block!=null)proof(item,x);
+     if(run.mode!=='preview'&&['finished','partial','failed','stopped','interrupted'].includes(run.status)&&['valid','invalid'].includes(x.outcome)&&x.txid&&x.block!=null){proof(item,x);evidence(item,x);}
      frag.append(item);
    }
    el('list').replaceChildren(frag);
@@ -110,9 +140,11 @@ const CEvents=(()=>{
  el('next').onclick=()=>{page++;paint();el('count').scrollIntoView({block:'center'});};
  el('prev').onclick=()=>{page--;paint();el('count').scrollIntoView({block:'center'});};
  el('csv').onclick=()=>download('events.csv',csv(run,filtered),'text/csv;charset=utf-8');
+ document.getElementById('tree-zero').onchange=()=>{CTrees.draw();paint();};
+ document.getElementById('tree-device').onchange=()=>{page=0;paint();};
  return {show(r){
    if(run?.id!==r.id){opened.clear();page=0;el('search').value=el('filter').value='';}
-   run=r;document.getElementById('events').hidden=false;
+   run=r;lookup=CTrees.show(r);document.getElementById('events').hidden=false;
    el('run').textContent=[r.mode==='preview'?'پیش‌نمایش':'جریان C',r.test?.name,r.id].filter(Boolean).join(' · ');
    paint();
  }};

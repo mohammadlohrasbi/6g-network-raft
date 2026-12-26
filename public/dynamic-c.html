@@ -33,6 +33,13 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 #ev-list .ev-planned,#ev-list .ev-pending{color:#264875;background:#e3edfc}
 #ev-list p{margin:0 14px 8px;font-size:14px}
 @media(max-width:760px){#ev-list summary{grid-template-columns:1fr 2fr}#ev-list summary>span:last-child{grid-column:1/-1}}
+.tree-wrap{overflow:auto;margin:12px 0;max-height:620px;border-radius:16px}
+.tree-wrap svg{width:100%;min-width:760px;vertical-align:middle}
+.tree-wrap svg[hidden]{display:none}
+#tree-body{border-bottom:1px solid #d8e5eb;padding-bottom:14px}
+#tree-body summary{cursor:pointer;color:#075b59;font-weight:bold}
+#tree-body p{font-size:15px}
+#ev-list details>button{margin:8px 14px}
 </style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=4"></script><body class="dc">
 <nav><b dir="ltr">FABRIC 6G &nbsp; / &nbsp; C</b><a href="gossip.html">آزمایش Gossip</a> <a href="research.html">آزمایشگاه</a><a href="network-ops.html">مرکز عملیات</a><a href="test-guide-fa.html#dynamic-c">راهنمای سناریو</a></nav>
 <header class="lab-banner"><b>SCENARIO C  /  FABRIC</b><h1>آزمایش شبکهٔ پویا</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
@@ -77,7 +84,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <p>برای سنجش تحمل بار ثابت، انتظار را خاموش بگذارید. «ظرفیت پر» و «دیرکرد» نوبت‌هایی‌اند که به شبکه نرسیدند. «باقی‌مانده» بخشی از سقف برنامه است که هنوز به آن نرسیده‌ایم و در پایان زودتر آزمون همراه لزوماً خطا نیست.</p>
 <p>برای بررسی تکمیل مسیر، انتظار را روشن کنید. در CSV، waitMs زمان انتظار همین نوبت برای ظرفیت و lagMs فاصلهٔ شروع واقعی از برنامهٔ اولیه، هر دو به میلی‌ثانیه‌اند. ms زمان درخواست پس از ارسال است. دو حالت را جدا گزارش کنید. بی‌تأییدها را با شناسهٔ تراکنش بررسی کنید و خودکار دوباره نفرستید.</p>
 </details></section>
-<p id="budget"></p><p>اجرای واقعی، داده‌های آزمایشی از جمله تنظیمات آنتن و سیاست را روی دفترکل فعلی می‌نویسد. پیش‌نمایش هیچ تراکنشی نمی‌فرستد.</p>
+<label><input type="checkbox" id="recordHeights" checked> ثبت ارتفاع ۲۰ کانال پیش و پس از بار (زمان اضافی خارج از اندازه‌گیری)</label><p id="budget"></p><p>اجرای واقعی، داده‌های آزمایشی از جمله تنظیمات آنتن و سیاست را روی دفترکل فعلی می‌نویسد. پیش‌نمایش هیچ تراکنشی نمی‌فرستد.</p>
 <label><input type="checkbox" id="allow"> ثبت واقعی و ماندگار را در شبکهٔ آزمایشگاهی تأیید می‌کنم.</label>
 <div class="row"><button type="submit" id="preview">پیش‌نمایش</button><button type="button" class="primary" id="start" disabled>شروع روی Fabric</button><button type="button" id="stop" disabled>توقف ارسال</button></div></form>
 <div id="note" role="alert"></div>
@@ -87,20 +94,38 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <p><a href="c-lab-guide.html#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
 <section id="events" hidden>
 <div class="row"><h2>رویدادهای شبکه</h2><button id="ev-csv" disabled>CSV رویدادهای انتخابی</button></div>
-<small id="ev-run"></small>
+<small id="ev-run"></small><div id="tree-body">
+<div class="row"><h3>درخت کانال‌ها و بلوک‌ها</h3><button id="tree-saveNet">دریافت SVG این صفحه</button></div>
+<label><input type="checkbox" id="tree-zero" checked> شروع شمارش بلوک هر کانال از صفر در این آزمایش</label>
+<p>بلوک نسبی ۰ اولین بلوک مشاهده‌شده در بار اصلی همان کانال است. شماره‌های نسبی به ترتیب بلوک‌های متمایز و بدون احتساب آماده‌سازی هستند. این گزینه فقط نمایش را تغییر می‌دهد. در حین اجرا با رسیدن تأییدهای دیرتر ممکن است ترتیب اصلاح شود.</p>
+<div class="row"><button id="tree-back">قبلی</button><span id="tree-page"></span><button id="tree-more">بعدی</button></div>
+<div class="tree-wrap"><svg id="tree-net" role="img"></svg></div>
+<small>برای هر کانال سه بلوک اول مشاهده‌شده نمایش داده می‌شود. فاصلهٔ شماره‌ها ممکن است ناشی از تراکنش‌های دیگر باشد.</small>
+<div class="row"><h3>درخت درخواست‌های یک بلوک</h3><button id="tree-saveOne">دریافت SVG بلوک</button></div>
+<div class="row"><select dir="ltr" aria-label="کانال درخت" id="tree-channel"></select><select aria-label="بلوک درخت" id="tree-block"></select></div>
+<p id="tree-no">بلوک تأییدشده در این کانال گزارش نشده است.</p>
+<div class="tree-wrap"><svg id="tree-one" role="img"></svg></div>
+<details><summary>رشد دفترکل هر کانال و مبنای اندازه‌گیری</summary>
+<p>ارتفاع تعداد کل بلوک‌هاست. اختلاف دو نمونهٔ همتای سازمان اول شامل بار همراه و سایر فعالیت‌ها هم می‌شود. ابتدا پس از آماده‌سازی و انتها پس از دریافت پاسخ‌ها نمونه‌برداری می‌شود. خط تیره یعنی اندازه‌گیری در دسترس نیست.</p>
+<div class="scroll"><table><thead><tr><th>کانال</th><th>ارتفاع ابتدا</th><th>ارتفاع انتها</th><th>رشد</th><th>بلوک‌های C</th><th>اولین شمارهٔ واقعی</th><th>آخرین شمارهٔ واقعی</th></tr></thead><tbody id="tree-heights"></tbody></table></div>
+</details>
+<details><summary>شروع تازه و حفظ تاریخچه</summary><p>برای مقایسهٔ اجرای جدید با قبلی، شمارش نسبی را انتخاب کنید. داده‌های پیشین همچنان روی وضعیت قراردادها اثر دارند. برای حذف این اثر باید یک دفترکل تازه ایجاد و قراردادها دوباره مستقر شوند. بلوک واقعی صفر متعلق به ایجاد کانال است. تعویض دفترکل فقط در کنسول مدیریتی با نگهداری نسخهٔ قبلی ممکن است. <a href="https://github.com/mohammadlohrasbi/6g-network-raft/blob/full-network-ui/docs/c-ledger-fa.md" target="_blank" rel="noopener">راهنمای شروع تازه و بازیابی</a></p></details>
+</div>
+<div class="row"><h3>تاریخچهٔ دستگاه</h3><select id="tree-device" aria-label="دستگاه رویداد"></select></div>
+
 <p>هر ردیف یک نوبت جریان C یا ثبت اولیهٔ سیاست است. برای دیدن تابع، شناسه، زمان پاسخ و علت خطا ردیف را باز کنید. زمان‌ها از شروع بار و ترتیب بر اساس نوبت هستند. نتایج ابزار همراه در گزارش جداگانهٔ همان آزمون قرار دارند.</p>
 <div class="row"><input type="search" id="ev-search" aria-label="جست‌وجوی رویداد" placeholder="قرارداد، دستگاه، بلوک یا شناسه">
 <select id="ev-filter" aria-label="نتیجهٔ درخواست"><option value="">همهٔ نتایج</option><option value="valid">ثبت معتبر</option><option value="read_ok">خواندن موفق</option><option value="invalid">نامعتبر</option><option value="unconfirmed">بی‌تأیید</option><option value="pending">در انتظار پاسخ</option><option value="skipped">ارسال نشده</option></select>
-<select id="ev-order" aria-label="ترتیب نوبت"><option value="last">از آخرین نوبت</option><option value="first">از اولین نوبت</option></select></div>
+<select id="ev-order" aria-label="ترتیب نوبت"><option value="first">از اولین نوبت</option><option value="last">از آخرین نوبت</option></select></div>
 <div class="row"><strong id="ev-count"></strong><button id="ev-prev">قبلی</button><button id="ev-next">بعدی</button></div>
 <div id="ev-list"></div>
-<small>ثبت معتبر، تأیید تراکنش در Fabric است. مقدار قبلی و جدید کلیدها در این داده‌ها ذخیره نشده‌اند. گام‌ها مربوط به مدل حرکت دستگاه هستند و تغییر فیزیکی آنتن یا کیفیت سیگنال را اثبات نمی‌کنند. شمارهٔ نوبت در صفحه از ۱ و seq در CSV از صفر شروع می‌شود.</small>
+<small>ثبت معتبر، تأیید تراکنش در Fabric است. مقادیر منتخب از روی نوشتن عمومی و نسخهٔ خوانده‌شده در بلوک پیشین قابل استعلام‌اند. اگر قرارداد نسخهٔ قبل را نخوانده باشد، آن مقدار نامعلوم می‌ماند. گام‌ها مربوط به مدل حرکت دستگاه هستند و تغییر فیزیکی آنتن یا کیفیت سیگنال را اثبات نمی‌کنند. شمارهٔ نوبت در صفحه از ۱ و seq در CSV از صفر شروع می‌شود.</small>
 </section>
 <div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><small>محور افقی زمان برحسب ثانیه است. آخرین بازهٔ ناتمام در نمودار نرخ وارد نمی‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش هدف‌ها</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=queue3"></script><script src="c-events.js?v=1"></script><script src="dynamic-c.js?v=events1"></script><script>
+<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=queue3"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=2"></script><script src="dynamic-c.js?v=trees1"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){

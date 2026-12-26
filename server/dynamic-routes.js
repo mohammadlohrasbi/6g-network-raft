@@ -35,6 +35,7 @@ function save(r){
  }
 }
 function mount(router,ready){
+ require('./c-ledger').mount(router,file,()=>!!current);
  router.get('/dynamic-c',(req,res)=>{
    const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.json')&&uuid.test(n.slice(0,-5))).map(n=>({id:n.slice(0,-5),time:fs.statSync(path.join(dir,n)).mtimeMs})).sort((a,b)=>b.time-a.time):[];
    res.json({groups:engine.groups,writable:engine.targets.filter(t=>t.writable&&!t.antennaDep).map(t=>t.id),targets:engine.targets.map(t=>t.id),files,active:current?.suite?.id||current?.id,last:last?.id});

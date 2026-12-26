@@ -20,6 +20,7 @@ function config(body={}){
  if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Invalid configuration');
  if(body.weights!==undefined&&(!Array.isArray(body.weights)||body.weights.length!==groups.length))throw Error('Nine weights required');
  const c={};
+ if(body.recordHeights===true)c.recordHeights=true;
  if(body.eco===true)c.eco=true;
  for(const key of ['waitForSlot','finishFlows','seedPolicy']){
    if(body[key]===true){
@@ -151,7 +152,17 @@ function gatewayClient(){
    const proposal=cc.newProposal(r.fn,{arguments:args});
    r.txid=proposal.getTransactionId();
    if(r.op==='read'){await proposal.evaluate();return 'read_ok';}
-   const endorsed=await proposal.endorse();
+   let endorsed;
+   try{endorsed=await proposal.endorse();}
+   catch(e){
+     r.failureStage='endorsement';
+     r.endorsement=(Array.isArray(e.details)?e.details:[]).slice(0,8).map(d=>{
+       const msg=String(d?.message||'');
+       const reason=[[/policy .*does not exist/i,'سیاست پیدا نشد'],[/not found|does not exist/i,'رکورد یا قرارداد پیدا نشد'],[/already exists/i,'رکورد تکراری'],[/deadline|timeout/i,'پایان مهلت'],[/unavailable|connection/i,'همتا در دسترس نیست'],[/denied|unauthori/i,'مجوز کافی نیست'],[/mismatch|inconsistent/i,'ناهمخوانی پاسخ‌ها']].find(([re])=>re.test(msg));
+       return {org:String(d?.mspId||'').match(/^org[1-8]MSP$/)?.[0]||null,reason:reason?.[1]||'علت مشخص نشده'};
+     });
+     throw e;
+   }
    const commit=await endorsed.submit();
    const status=await commit.getStatus();
    r.code=Number(status.code);r.block=String(status.blockNumber);
@@ -197,6 +208,8 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
        if(r.stop)return r;
      }
    }
+   if(c.recordHeights&&!r.stop)await require('./c-ledger').snapshot(r,'before');
+   if(r.stop)return r;
    const plan=planner(c,r.sites,r.id);
    if(pair){
      if(r.stop)return r;
@@ -265,6 +278,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    await Promise.allSettled(pending);
    if(start!==undefined)r.elapsed=Math.round(clock()-start);
    try{await client.close();}finally{await pair?.finish();}
+   if(r.ledger&&start!==undefined&&!r.stop)await require('./c-ledger').snapshot(r,'after');
    if(pair?.info.status==='failed')r.error=pair.info.error||'آزمون همراه ناموفق بود.';
    r.status=r.error?'failed':r.stop?'stopped':(pair&&(pair.info.status!=='finished'||!r.rows.length))||r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))?'partial':'finished';
    r.unstarted=Math.max(0,r.planned-r.rows.length);

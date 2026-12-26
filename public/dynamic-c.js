@@ -16,7 +16,7 @@ function input(box,key,title,v,min,max){
  el.append(n);$(box).append(el);
 }
 const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const values=()=>({...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:labels.map((_,i)=>+$('w'+i).value)});
+const values=()=>({recordHeights:$('recordHeights').checked,...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:labels.map((_,i)=>+$('w'+i).value)});
 function controls(){
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;

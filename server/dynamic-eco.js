@@ -19,6 +19,8 @@ async function execute(r,client,sample,clock,sleep,pair,api){
  try{
    sample(r);
    r.sites=await client.sites();
+   if(c.recordHeights&&!r.stop)await require('./c-ledger').snapshot(r,'before');
+   if(r.stop)return r;
    const plan=api.planner(c,r.sites,r.id);
    if(r.stop)return r;
    r.status='running';start=clock();r.startEpoch=Date.now();
@@ -83,6 +85,7 @@ async function execute(r,client,sample,clock,sleep,pair,api){
    await Promise.allSettled(pending);
    if(start!==undefined)r.elapsed=Math.round(clock()-start);
    try{await client.close();}finally{await pair?.finish();}
+   if(r.ledger&&start!==undefined&&!r.stop)await require('./c-ledger').snapshot(r,'after');
    if(pair?.info.status==='failed')r.error=pair.info.error||'آزمون همراه ناموفق بود';
    r.status=r.error?'failed':r.stop?'stopped':
      (success.size!==api.targets.length||pair&&pair.info.status!=='finished'||r.rows.some(x=>x.outcome==='invalid'))?'partial':'finished';
