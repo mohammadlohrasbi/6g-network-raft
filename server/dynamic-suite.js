@@ -26,7 +26,7 @@ function coverage(r){
  const sent=r.rows.filter(x=>x.start!=null),ok=sent.filter(x=>['valid','read_ok'].includes(x.outcome));
  const targets=rows=>new Set(rows.map(x=>x.channel+'/'+x.contract)).size;
  const end=Date.parse(r.test.ended)-r.startEpoch;
- const overlap=sent.filter(x=>x.start<end);
+ const overlap=sent.filter(x=>x.start<end&&(!r.preparation||x.segment==='paired'));
  const valid=ok.filter(x=>x.outcome==='valid');
  const sorted=valid.map(x=>x.ms).sort((a,b)=>a-b);
  const matrix=Object.create(null);

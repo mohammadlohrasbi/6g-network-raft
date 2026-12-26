@@ -33,6 +33,15 @@ function prepare(spec,c,live,check,adapter,width){
    if(live&&c.waitForSlot&&info.nominalSeconds>info.maxSeconds)
      throw Error('زمان اسمی بار همراه '+info.nominalSeconds+' ثانیه است. سقف چرخه را بیشتر یا دامنه را کوچک کنید.');
  }
+ if(c.finishFlows){
+   const engine=require('./dynamic-c'),timeline=engine.schedule(c);
+   const minimum=engine.targets.length+5*(c.users+c.iot);
+   const offset=Math.floor(minimum/timeline.length)*c.seconds*1000+timeline[minimum%timeline.length].due;
+   info.minPreparation=minimum;
+   info.earliestSeconds=offset/1000;
+   if(live&&(minimum>=timeline.length*cycles||offset/1000+(info.nominalSeconds|| (name==='raft'?60:0))>info.maxSeconds))
+     throw Error('پوشش و مسیرها دست‌کم '+minimum+' نوبت نیاز دارند. برای زمان آزمون همراه هم ظرفیت لازم است. سقف چرخه را افزایش دهید.');
+ }
  if(type==='research'){
    info.expectedRows=info.targets*info.conditions.length*info.repeat;
    if(c.seedPolicy&&child.targets.some(t=>t.channel==='policychannel'&&t.contract==='UpdatePolicy')&&

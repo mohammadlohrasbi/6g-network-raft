@@ -191,7 +191,10 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
 async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pair=null){
  if(r.config.eco)return require('./dynamic-eco').execute(r,client,sample,clock,sleep,pair,{planner,targets});
  const pending=new Set(),c=r.config;
- let start,bad=0;
+ const staged=!!(pair&&c.finishFlows),covered=new Set(),finished=new Set();
+ const ready=()=>covered.size===targets.length&&finished.size===c.users+c.iot;
+ let launched=false,start,bad=0;
+ if(staged)r.preparation={phase:'coverage',targets:targets.length,devices:c.users+c.iot,covered:0,completed:0};
  try{
    sample(r);
    r.sites=await client.sites();
@@ -211,10 +214,10 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    if(c.recordHeights&&!r.stop)await require('./c-ledger').snapshot(r,'before');
    if(r.stop)return r;
    const plan=planner(c,r.sites,r.id);
-   if(pair){
-     if(r.stop)return r;
+   if(pair&&!staged){
      sample(r);
-     pair.start(r);
+     if(r.stop)return r;
+     pair.start(r);launched=true;
    }
    r.status='running';start=clock();r.startEpoch=Date.now();
    let check=0;
@@ -225,7 +228,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    const nominal=cycles*c.seconds*1000;
    const cap=c.waitForSlot&&!pair?2*nominal:nominal;
    const issued=new Set();
-   const complete=()=>pair?.done&&(!r.suite||pair.info.status==='failed'||issued.size===targets.length);
+   const complete=()=>launched&&pair.done&&(!r.suite||pair.info.status==='failed'||issued.size===targets.length);
    for(let seq=0;seq<r.planned;seq++){
      const slot=timeline[seq%timeline.length],phase=slot.phase;
      const due=slot.due+Math.floor(seq/timeline.length)*c.seconds*1000;
@@ -233,7 +236,9 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      const scheduled=due+shift;
      await sleep(Math.max(0,Math.min(cap,scheduled)-elapsed()));
      const arrived=elapsed();
-     while(c.waitForSlot&&pending.size>=c.limit&&!r.stop&&!complete()&&elapsed()<cap){
+     // Drain the first 90 confirmations before admitting any device step.
+     const barrier=()=>staged&&!launched&&seq>=targets.length&&covered.size<targets.length&&pending.size>0;
+     while(((c.waitForSlot&&pending.size>=c.limit)||barrier())&&!r.stop&&!complete()&&elapsed()<cap){
        r.elapsed=elapsed();
        if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
        await sleep(Math.min(50,cap-r.elapsed));
@@ -244,10 +249,27 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
      if(r.stop||complete())break;
      if(c.waitForSlot&&elapsed()>=cap){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
+     if(staged&&!launched){
+       if(seq>=targets.length&&covered.size<targets.length){
+         r.reason='پوشش موفق کامل نشد. آزمون همراه شروع نشد.';break;
+       }
+       if(ready()){
+         sample(r);
+         if(r.stop)break;
+         const minTime=(pair.info.nominalSeconds||(pair.info.name==='raft'?60:0))*1000;
+         if(elapsed()>=cap||cap-elapsed()<minTime){
+           r.reason='زمان باقی‌مانده برای آزمون همراه کافی نیست. سقف چرخه را افزایش دهید.';break;
+         }
+         r.preparation.phase='paired';
+         r.preparation.pairedStart=elapsed();
+         pair.start(r);launched=true;
+       }
+     }
      if(!c.waitForSlot&&(pending.size>=c.limit||elapsed()-due>500/c.tps+250)){
        r.rows.push({seq,due,phase,outcome:pending.size>=c.limit?'busy':'late'});continue;
      }
      const task=plan(seq,elapsed()),row=task.row;
+     if(staged)row.segment=launched?'paired':seq<targets.length?'coverage':'flows';
      Object.assign(row,{phase,due,start:elapsed(),outcome:'pending'});
      if(c.waitForSlot){
        row.waitMs=Math.max(0,row.start-arrived);
@@ -264,21 +286,31 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
         row.end=elapsed();row.ms=row.end-row.start;
         const ok=['valid','read_ok'].includes(row.outcome);
         task.finish(ok);pending.delete(p);
+        if(staged&&ok&&!launched){
+          if(row.segment==='coverage')covered.add(row.channel+'/'+row.contract);
+          if(row.kind==='flow'&&row.step===4&&!row.handover&&row.outcome==='valid')finished.add(row.device);
+          Object.assign(r.preparation,{covered:covered.size,completed:finished.size,
+            phase:covered.size===targets.length?'flows':'coverage'});
+        }
         bad=ok?0:bad+1;
         if(bad>=6){r.stop=true;r.reason='شش درخواست پیاپی بدون موفقیت';}
       });
      pending.add(p);
    }
-   if(!r.stop&&!pair?.done)await sleep(Math.max(0,Math.min(cap,nominal+shift)-elapsed()));
-   if(pair&&!pair.done&&!r.stop){r.stop=true;r.reason='سقف چرخه‌ها تمام شد. پایان آزمون همراه در انتظار تخلیه است.';}
+   if(!r.stop&&(!pair||launched&&!pair.done))await sleep(Math.max(0,Math.min(cap,nominal+shift)-elapsed()));
+   if(launched&&!pair.done&&!r.stop){r.stop=true;r.reason='سقف چرخه‌ها تمام شد. پایان آزمون همراه در انتظار تخلیه است.';}
  }catch(e){r.error=String(e.message||e).slice(0,350);}
  finally{
    r.status='draining';
-   if(pair&&!pair.done)pair.cancel();
+   if(launched&&!pair.done)pair.cancel();
    await Promise.allSettled(pending);
    if(start!==undefined)r.elapsed=Math.round(clock()-start);
-   try{await client.close();}finally{await pair?.finish();}
+   try{await client.close();}finally{if(launched)await pair.finish();}
    if(r.ledger&&start!==undefined&&!r.stop)await require('./c-ledger').snapshot(r,'after');
+   if(staged&&!launched){
+     pair.info.status='not_started';
+     if(!r.reason&&!r.error)r.reason=r.stop?'توقف پیش از شروع آزمون همراه':'سقف نوبت برای تکمیل مسیرها و شروع آزمون همراه کافی نبود.';
+   }
    if(pair?.info.status==='failed')r.error=pair.info.error||'آزمون همراه ناموفق بود.';
    r.status=r.error?'failed':r.stop?'stopped':(pair&&(pair.info.status!=='finished'||!r.rows.length))||r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))?'partial':'finished';
    r.unstarted=Math.max(0,r.planned-r.rows.length);

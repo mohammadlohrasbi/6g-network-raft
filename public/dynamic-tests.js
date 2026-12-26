@@ -24,7 +24,7 @@ const pairedUI=(()=>{
    el('suiteSetup').hidden=name!=='suite';
    el('fault').hidden=name!=='raft'&&!(name==='suite'&&suiteUI.names().includes('raft'));el('faultCheck').checked=false;
    el('pairHint').textContent=!name?'بار پویای مستقل مانند قبل اجرا می‌شود.':
-   'بار آزمون به بار C اضافه می‌شود. با پایان آزمون، ارسال C هم تمام می‌شود. سقف چرخه‌ها را متناسب با زمان آزمایش تعیین کنید.';
+   'با انتخاب تکمیل مسیرها در حالت استاندارد، ابزار پس از پوشش موفق و تکمیل مسیر همهٔ دستگاه‌ها شروع می‌شود. زمان هر سه مرحله از سقف مشترک کسر می‌شود. پس از پایان ابزار منتظر پاسخ‌های در جریان می‌مانیم.';
    if(!name)return;
    function add(k,title,v,min,max){
      const label=document.createElement('label');label.textContent=title;
@@ -102,7 +102,8 @@ const pairedUI=(()=>{
    }
    if(t.scope==='contract')line('p',t.channel+' / '+t.contract).dir='ltr';
    if(t.conditions)line('small',t.conditions.map(c=>[c.tool,c.tps+' TPS',c.workers&&'W'+c.workers,c.argBytes&&c.argBytes+' B',c.width&&'×'+c.width,c.burst&&'B'+c.burst+' C'+c.connections+' U'+c.clientsPerConn].filter(Boolean).join(' ')).join('  |  ')).dir='ltr';
-   if(!t.id){line('p','فقط طرح آزمون · نمودار زیر مربوط به یک چرخهٔ C است.');return;}
+   if(t.minPreparation)line('p','حداقل '+t.minPreparation+' نوبت آماده‌سازی · زودترین شروع نظری ابزار در ثانیهٔ '+t.earliestSeconds+' · تأخیر پاسخ و رومینگ می‌تواند شروع را عقب بیندازد.');
+   if(!t.id){line('p',r.mode==='preview'?'فقط طرح آزمون · نمودار زیر مربوط به یک چرخهٔ C است.':t.status==='not_started'?'آزمون همراه شروع نشد. علت را در نتایج ببینید.':'آزمون همراه هنوز شروع نشده است.');return;}
    line('p',[t.status,t.rows+' ردیف',t.started,t.id,t.error].filter(Boolean).join(' · '));
    const a=line('div','');a.className='row';
    const research=t.type==='research';

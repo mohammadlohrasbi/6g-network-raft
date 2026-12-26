@@ -101,6 +101,19 @@ function show(r){
    if(a.some(x=>x.diagnostic==='policy_missing'))tiles['سیاست یافت نشد']=a.filter(x=>x.diagnostic==='policy_missing').length;
    $('meta').textContent+=' · '+(r.config.eco?'کم‌مصرف':r.config.waitForSlot?'انتظار برای ظرفیت':'زمان‌بندی ثابت')+(r.config.finishFlows?' · اولویت مسیر':'');
  }
+ const panel=$('stageSummary');
+ panel.hidden=preview||!r.test||!r.config.finishFlows;
+ if(!panel.hidden){
+   const prep=r.preparation,goal=r.config.users+r.config.iot;
+   const hit=new Set(a.filter(x=>['valid','read_ok'].includes(x.outcome)).map(x=>x.channel+'/'+x.contract)).size;
+   const done=new Set(valid.filter(x=>x.kind==='flow'&&x.step===4&&!x.handover).map(x=>x.device)).size;
+   const label=({planned:'در انتظار',not_started:'شروع نشد',running:'در حال اجرا',finished:'پایان موفق',failed:'خطا',partial:'ناقص',cancelled:'لغو شد'})[r.test.status]||r.test.status;
+   panel.textContent=['پوشش موفق '+hit+' از '+catalog.targets.length,'مسیر کامل '+done+' از '+goal,'ابزار همراه '+label,
+     prep?.pairedStart!=null?'شروع ابزار در ثانیهٔ '+num(prep.pairedStart/1000):'',
+     r.status==='partial'&&done<goal?'مسیر '+(goal-done)+' دستگاه کامل نشد.':'',
+     !prep&&r.status==='partial'&&r.test.status==='finished'&&done<goal?'اجرای نسخهٔ قبلی با پایان ابزار خاتمه یافت.':'',
+     r.reason].filter(Boolean).join(' · ');
+ }
  $('stats').replaceChildren();
  for(const [label,v] of Object.entries(tiles)){
    const tile=document.createElement('div');tile.className='tile';tile.textContent=label;
@@ -135,7 +148,7 @@ $('metric').onchange=draw;
 $('svg').onclick=()=>download('svg',new XMLSerializer().serializeToString($('chart')),'image/svg+xml');
 $('json').onclick=()=>download('json',JSON.stringify(run,null,2),'application/json');
 $('csv').onclick=()=>{
- const cols='id mode seq due phase kind group device sensor step previous handover x y nearest org channel contract fn op bytes start end ms outcome txid code block error waitMs lagMs diagnostic'.split(' ');
+ const cols='id mode seq due phase segment kind group device sensor step previous handover x y nearest org channel contract fn op bytes start end ms outcome txid code block error waitMs lagMs diagnostic'.split(' ');
  const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:x[k])).join(','))].join('\r\n'),'text/csv');
 };
