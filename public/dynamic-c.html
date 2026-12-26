@@ -40,6 +40,17 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 #tree-body summary{cursor:pointer;color:#075b59;font-weight:bold}
 #tree-body p{font-size:15px}
 #ev-list details>button{margin:8px 14px}
+ .c-meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;margin:16px 0}
+.c-meters[hidden]{display:none}
+.c-meters>div{--ink:#007567;min-width:0;background:#f1faf7;border-radius:16px;padding:15px}
+.c-meters>div+div{--ink:#255d9c;background:#f0f6fd}
+.c-meters label{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;color:var(--ink)}
+.c-meters b{font-size:1.28em;direction:ltr}
+.c-meters progress{appearance:none;display:block;height:10px;border:none;border-radius:9px;overflow:hidden;background:#dce6ec;margin:10px 0;accent-color:var(--ink)}
+.c-meters progress::-webkit-progress-bar{background:#dce6ec}
+.c-meters progress::-webkit-progress-value{background:var(--ink)}
+.c-meters progress::-moz-progress-bar{background:var(--ink)}
+.c-meters details{grid-column:1/-1;font-size:.88em;padding:0}
 </style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=4"></script><body class="dc">
 <nav><b dir="ltr">FABRIC 6G &nbsp; / &nbsp; C</b><a href="gossip.html">آزمایش Gossip</a> <a href="research.html">آزمایشگاه</a><a href="network-ops.html">مرکز عملیات</a><a href="test-guide-fa.html#dynamic-c">راهنمای سناریو</a><a href="ledger-admin.html">مدیریت دفترکل</a></nav>
 <header class="lab-banner"><b>SCENARIO C  /  FABRIC</b><h1>آزمایش شبکهٔ پویا</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
@@ -93,7 +104,12 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <div id="note" role="alert"></div>
 <div id="ecoStatus" role="status"></div><section id="ecoResume" hidden><h2>ادامه از نقطهٔ ذخیره‌شده</h2><p id="remaining"></p>
 <button type="button" id="resume">بررسی و ادامهٔ مراحل شروع‌نشده</button></section>
-<section id="pairResult"  hidden></section><section id="results"><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><progress id="progress" value="0" max="100"></progress><p id="stageSummary" hidden style="background:#edf7f6;color:#124458;padding:14px;border-radius:12px;line-height:2"></p><div id="stats"></div>
+<section id="pairResult"  hidden></section><section id="results"><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><div class="c-meters" id="cMeters" hidden>
+<div><label for="goalProgress">پیشرفت اهداف آزمایش <b id="goalPercent"></b></label><progress id="goalProgress" max="100" value="0"></progress><small id="goalNote"></small></div>
+<div><label for="progress">مصرف ظرفیت نوبت‌ها <b id="budgetPercent"></b></label><progress id="progress" max="100" value="0"></progress><small id="budgetNote"></small></div>
+<details><summary>چرا ممکن است دو درصد متفاوت باشند؟</summary>
+در اجرای مرحله‌ای، پوشش هدف‌ها، مسیر دستگاه‌ها و آزمون همراه هر کدام یک سهم برابر دارند. در آزمون‌های چندردیفی، سهم ابزار از نسبت ردیف‌های کامل به ردیف‌های مورد انتظار به دست می‌آید. در اجرای مستقل استاندارد، پاسخ‌های موفق نسبت به نوبت‌های برنامه هم سنجیده می‌شوند. فقط معیارهای نمایش‌داده‌شده در نوار اول محاسبه می‌شوند. وضعیت نهایی اجرا و خطاها را جداگانه بخوانید.
+<br>نوار دوم تعداد نوبت‌های مصرف‌شده، شامل نوبت‌های حذف‌شده، را با سقف مقایسه می‌کند. با پایان موفق آزمون همراه ممکن است از سقف ۹۰۰ نوبت فقط ۴۴۵ نوبت مصرف شود. ۴۵۵ نوبت باقی‌مانده درخواست ناموفق نیستند. در مجموعه آزمون‌ها هر دو نوار مربوط به مرحلهٔ انتخابی‌اند.</details></div><p id="stageSummary" hidden style="background:#edf7f6;color:#124458;padding:14px;border-radius:12px;line-height:2"></p><div id="stats"></div>
 <p><a href="c-lab-guide.html#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
 <section id="cs-panel" hidden>
 <style>
@@ -159,7 +175,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش هدف‌ها</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=stage2"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=2"></script><script src="c-study.js?v=1"></script><script src="dynamic-c.js?v=stage2"></script><script>
+<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=stage2"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=2"></script><script src="c-study.js?v=1"></script><script src="c-progress.js?v=1"></script><script src="dynamic-c.js?v=meters1"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){

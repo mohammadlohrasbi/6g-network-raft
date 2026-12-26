@@ -85,7 +85,17 @@ function show(r){
  $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
  $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
  $('meta').textContent=[r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
- $('progress').value=a.length*100/r.planned;
+ if($('cMeters')&&typeof scenarioProgress==='function'){
+   const m=scenarioProgress(r,catalog.targets);
+   $('cMeters').hidden=preview;
+   const percent=v=>v==null?'—':new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(v)+'٪';
+   for(const [id,label,v] of [['goalProgress','goalPercent',m.goal],['progress','budgetPercent',m.capacity]]){
+     $(id).value=v??0;$(label).textContent=percent(v);
+     $(id).setAttribute('aria-valuetext',percent(v));
+   }
+   $('goalNote').textContent=m.goalNote;
+   $('budgetNote').textContent=m.capacityNote;
+ }else $('progress').value=a.length*100/r.planned;
  const tiles=preview?{'نوبت برنامه':a.length,'جابه‌جایی فرضی':a.filter(x=>x.handover).length}:
  {'ارسال':sent.length,'ثبت معتبر':valid.length,'خواندن موفق':count(a,'read_ok'),'حذف نوبت':count(a,'busy')+count(a,'late'),'نامعتبر':count(a,'invalid'),'بی‌تأیید':count(a,'unconfirmed'),'ثبت در ثانیه':num(valid.length*1000/r.elapsed),'P95 ثبت (ms)':num(p95(valid)),'دادهٔ معتبر kb/s':num(valid.reduce((n,x)=>n+8*x.bytes,0)/r.elapsed)};
  if(!preview){
