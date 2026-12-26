@@ -3,6 +3,7 @@
  const id=k=>document.getElementById(k);
  const mk=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e;};
  const paths={
+  papers:'M3 4h13v16H3zM7 9h5M7 13h5M20 7v13h-1',
   'dynamic-c':'M3 12h5l3-8 4 16 3-8h4',
   gossip:'M5 8a9 9 0 0 1 14 0M8 12a5 5 0 0 1 8 0M12 15v6M9 21h6',
   'network-ops':'M3 4h18v6H3zM3 14h18v6H3zM6 7h2M6 17h2',
@@ -19,7 +20,7 @@
  if(nav){
    const research=nav.querySelector('[href="research.html"]');
    if(research)research.after(link('dynamic-c','شبکهٔ پویا'),link('gossip','آزمایش Gossip'));
-   nav.append(link('c-lab-guide','راهنمای سناریوی C'));
+   nav.append(link('papers','مقالات علمی'),link('c-lab-guide','راهنمای سناریوی C'));
  }else{
    const bar=document.querySelector('nav');
    const home=mk('a','lab-brand','Fabric 6G');home.href='index.html';home.dir='ltr';
