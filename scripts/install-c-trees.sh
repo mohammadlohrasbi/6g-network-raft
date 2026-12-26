@@ -68,6 +68,7 @@ for f in "${files[@]}"; do
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
+    if [[ $f == server/c-ledger*.js ]] && git show "3dd3844da09dda8d659ca2897a59aee6b7333920:$f" | cmp -s - "$f"; then continue; fi
     git show "$base:$f" | cmp -s - "$f" || { echo "STOP local changes $f";exit 1; }
   else
     case "$f" in server/c-ledger*.js|public/c-trees.js|scripts/c-ledger-session.sh|docs/c-ledger-fa.md) ;; *) echo "STOP missing $f";exit 1;; esac

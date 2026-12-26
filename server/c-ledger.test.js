@@ -34,3 +34,11 @@ test('match versioned public write without disclosing secret fields',async()=>{
  const bad=await ledger.inspect({...row,code:11,outcome:'invalid'},async()=>pack(100,11));
  assert.deepEqual(bad.changes,[]);
 });
+test('CLI newline is distinct from a binary trailing LF',()=>{
+ const raw=join(f(1,f(1,100)),f(2,f(1,env(100))),f(3,join(f(1,''),f(1,''),f(1,Buffer.from([10])))));
+ for(const b of [raw,join(raw,Buffer.from([10]))]){
+  const out=ledger.unpack(b,100);
+  assert.equal(out.bytes,raw.length);assert.equal(out.codes[0],10);
+ }
+ assert.throws(()=>ledger.unpack(raw.subarray(0,-1),100));
+});

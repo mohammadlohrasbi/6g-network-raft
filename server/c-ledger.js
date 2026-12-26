@@ -67,6 +67,15 @@ async function block(ch,n){
  return unpack(b,n);
 }
 function unpack(b,n){
+ // peer query --raw can append LF. A binary payload itself may end
+ // in LF, so only remove the delimiter after an invalid frame.
+ try{return decodeBlock(b,n);}
+ catch(err){
+   if(b.at(-1)!==10)throw err;
+   return decodeBlock(b.subarray(0,-1),n);
+ }
+}
+function decodeBlock(b,n){
  if(number(get(b,1),1)!==n)throw Error('block mismatch');
  const envelopes=all(get(b,2),1);
  const codes=all(get(b,3),1)[2];
