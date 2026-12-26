@@ -7,14 +7,28 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="console.css">
 <link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="studio.css?v=1"><script defer src="workspace.js?v=1"></script><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=4"></script></head>
+<link rel="stylesheet" href="studio.css?v=1"><script defer src="workspace.js?v=1"></script><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=4"></script><style>
+body[data-view=index] .mast{display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}
+.homeIntro{flex:1 1 310px}.mast .homeIntro p{max-width:100%}
+body .mast a.homeSpace{display:block;padding:18px 22px;color:white;background:#092440d9;border:1px solid #99ddda52;border-radius:18px;min-width:min(100%,270px);margin:0;font-size:14px}
+.homeSpace span{display:flex;gap:12px;align-items:center}.homeSpace b{margin-right:auto}
+.homeSpace strong{font:700 25px system-ui;color:#87f1da;display:inline-block;margin:14px 0 8px 6px}
+.homeSpace small{display:block;color:#d9edf3;font-size:13px}
+body .mast a.homeSpace:hover{background:#093850;text-decoration:none;border-color:#87f1da}
+body[data-view=index] .lab-launch a:hover{box-shadow:0 7px 20px #15505d14}
+@media(max-width:820px){.homeSpace{width:100%;box-sizing:border-box}}
+</style></head>
 <body data-view="index">
 
 <header class="console-rail" lang="fa" dir="rtl"><a class="brand" href="index.html"><span class="brand-icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4q-7 7 0 14M8 7q-4 4 0 8M16 7q4 4 0 8M19 4q7 7 0 14M9 22l3-11 3 11M12 9a2 2 0 1 0 .1 0"/></svg></span><strong dir="ltr">Fabric <small>6G</small></strong></a><nav class="workspace-nav" aria-label="بخش‌های پروژه"><span class="group-label">مدیریت شبکه</span><a href="index.html" aria-current="page"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>نمای کلی</a><a href="network-ops.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-9 4 18 3-9h5"/></svg>مرکز عملیات</a><a href="dashboard.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5q8-5 16 0v14q-8 5-16 0z M4 5q8 5 16 0M4 12q8 5 16 0"/></svg>دفترکل</a><a href="explorer.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-5 9 5-9 5zM3 7v10l9 5 9-5V7M12 12v10"/></svg>کاوشگر بلوک</a><span class="group-label">پژوهش و اندازه‌گیری</span><a href="research.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>آزمایشگاه پژوهش</a><a href="scenario.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4q-7 7 0 14M8 7q-4 4 0 8M16 7q4 4 0 8M19 4q7 7 0 14M9 22l3-11 3 11M12 9a2 2 0 1 0 .1 0"/></svg>شبیه‌سازی سلولی</a><a href="test.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18a10 10 0 1 1 18 0H3zM12 15l5-6M6 13h1M10 8l1 1"/></svg>بنچمارک</a><a href="test-dashboard.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16v-4M12 16V6M17 16V9"/></svg>گزارش بنچمارک</a><span class="group-label">مستندات</span><a href="test-guide-fa.html"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>راهنمای آزمون‌ها</a></nav><div class="health"><span class="dot" id="healthDot"></span><span id="healthText">در حال بررسی</span></div></header>
 
 <main class="shell">
 
-  <div class="mast" lang="fa" dir="rtl"><div class="kicker" dir="ltr">FABRIC 6G &nbsp; / &nbsp; OVERVIEW</div><h1>نمای کلی شبکه</h1><p>سازمان و کانال را انتخاب کنید تا قراردادها و آخرین اندازه‌گیری‌ها را ببینید.</p><a href="dynamic-c.html">ورود به شبکهٔ پویا ←</a></div><section class="atlas-sheet" aria-label="اطلس سازمان‌ها و کانال‌ها">
+  <div class="mast" lang="fa" dir="rtl"><div class="homeIntro"><div class="kicker" dir="ltr">FABRIC 6G &nbsp; / &nbsp; OVERVIEW</div><h1>نمای کلی شبکه</h1><p>سازمان و کانال را انتخاب کنید تا قراردادها و آخرین اندازه‌گیری‌ها را ببینید.</p><a href="dynamic-c.html">ورود به شبکهٔ پویا ←</a></div>
+<a class="homeSpace" href="ledger-admin.html"><span><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg> فضای دیسک و دفترکل‌ها <b>←</b></span>
+<strong dir="ltr" id="diskFree">—</strong> فضای آزاد
+<small id="homeState">مشاهدهٔ مصرف و مدیریت گزارش‌ها</small></a></div>
+<script src="storage-home.js?v=1" defer></script><section class="atlas-sheet" aria-label="اطلس سازمان‌ها و کانال‌ها">
   <aside class="atlas-controls">
     <h2>انتخاب شبکه</h2>
     <label class="field">سازمان<select id="atlasOrg" disabled></select></label>

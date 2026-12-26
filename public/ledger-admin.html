@@ -4,16 +4,40 @@
 *{box-sizing:border-box}body{font:17px/1.9 G,Tahoma,sans-serif;color:#16324a;background:#f2f6fa;margin:auto;max-width:1020px;padding:clamp(14px,4vw,38px)}
 nav,header,.buttons{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav b,header div{margin-left:auto}nav{margin-bottom:24px}a{color:#006863}header{background:linear-gradient(118deg,#035e64,#102640 78%);border-radius:22px;color:white;padding:26px}header small{color:#a4f5da}h1,h2,p{margin:0 0 7px}h1{font-size:1.75em}h2{font-size:1.14em}strong{font:700 1.65em system-ui}section,article,dialog{background:white;padding:22px;border:1px solid #d6e1ea;border-radius:18px}section,main{margin:18px 0}main{display:grid;gap:15px;grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr))}article{display:flex;flex-direction:column;gap:10px}article p{flex:1}button,input{font:inherit;padding:8px 15px;border-radius:10px;border:1px solid #afc1ce}button{background:white;color:#174566;font-weight:bold;cursor:pointer}button[data-act],#approve{background:#00695e;color:white;border:none}button[data-act=purge],#approve.danger{background:#a12b21}button:disabled{opacity:.42;cursor:not-allowed}dialog{width:min(92vw,510px);color:inherit}dialog::backdrop{background:#071f38a8}code{font:700 20px monospace;letter-spacing:2px;display:block;padding:12px;background:#f1f5fa;text-align:center}#typed{width:100%;margin:10px 0;text-align:center}label{display:block;margin-bottom:16px}#message{color:#914425}small,details{overflow-wrap:anywhere}summary{cursor:pointer}header strong{display:block}
 .lab{background:#e5f5f0;padding:16px;border-radius:20px}.lab article{border-color:#b9e2d9}.lab h2{color:#065e59}.lab small{color:#4a6170}button[data-act=reports]{background:#923819}#baseline{display:block;color:#126761}#legacy{padding:14px;background:white;border-radius:16px;margin-bottom:16px}#legacy summary{color:#893614}
-</style></head><body>
-<nav><b dir="ltr">Fabric 6G</b><a href="network-ops.html">مرکز عملیات</a><a href="dynamic-c.html">سناریوی C</a></nav>
-<header><div><small>نگهداری شبکهٔ آزمایشگاهی</small><h1>مدیریت دفترکل‌ها</h1>۲۰ کانال · ۸ همتا · ۳ گره ترتیب‌دهنده</div><aside><strong id="free" dir="ltr">—</strong>فضای آزاد دیسک</aside></header>
-<section aria-live="polite"><h2 id="status">در حال بررسی شبکه…</h2><b id="baseline"></b><p id="note"></p><small id="session"></small><p id="message"></p><div class="buttons"><button id="reload">بررسی دوباره</button><a href="network-ops.html#checks">بررسی و ادامهٔ استقرار</a></div></section>
-<h2>آزمایش دوباره با قراردادهای نصب‌شده</h2>
-<p>اگر فقط فهرست نتایج را می‌خواهید خالی کنید، گزینهٔ حذف گزارش‌ها کافی است. برای برگرداندن داده‌های شبکه به تاریخ مشخص، ابتدا نقطهٔ پایه بسازید.</p>
-<main class="lab">
-<article><h2>ثبت نقطهٔ پایه</h2><p>وضعیت فعلی هر ۱۱ گره، شامل قراردادهای نصب‌شده و تمام تراکنش‌های تا این لحظه ذخیره می‌شود. داشبورد و گره‌ها موقتاً متوقف می‌شوند. این نسخه فقط یک بار ساخته می‌شود.</p><button data-act="capture" disabled>ثبت وضعیت فعلی</button></article>
+</style><link rel="stylesheet" href="storage.css?v=1"></head><body>
+
+<nav><b dir="ltr"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 10L16 3L30 10L16 17Z M2 16L16 23L30 16 M2 22L16 29L30 22"/></svg> Fabric 6G</b><a href="index.html">نمای کلی</a><a href="network-ops.html">مرکز عملیات</a><a href="dynamic-c.html">سناریوی C</a></nav>
+<header><div><small>زیرساخت شبکه　 /　 نگهداری</small><h1>فضای دیسک و دفترکل‌ها</h1><span id="stamp" role="status">در حال اندازه‌گیری…</span></div><aside><strong id="free" dir="ltr">—</strong>فضای آزاد برای استفاده</aside>
+<button id="reload">↻　به‌روزرسانی</button></header>
+<div class="jump"><a href="#overview">مصرف دیسک</a><a href="#breakdown">کانال‌ها و گره‌ها</a><a href="#cleanup">پاک‌سازی گزارش‌ها</a><a href="#restore">بازیابی شبکه</a></div>
+<div id="notice" role="status"></div>
+<div id="stats" hidden>
+<div id="overview">
+<section><h2>فضای دیسک سرور</h2><div class="chart">
+<div id="ring" role="img"><div><strong id="percent"></strong>مصرف شده</div></div><div id="diskList"></div></div>
+<small id="capacity"></small></section>
+<section><h2>داده‌های شبکهٔ فعال <bdi id="total"></bdi></h2>
+<div id="segments" aria-hidden="true"></div><div id="fabricList"></div>
+<small>فایل‌های اجرایی، بسته‌های نصب و سوابق اجماع برای کار شبکه لازم‌اند.</small></section></div>
+<div class="metrics">
+<div>گزارش‌های پایان‌یافته<strong id="reports"></strong><small id="reportCount"></small></div>
+<div>دفترکل‌های غیرفعال<strong id="inactive"></strong><small id="purgeHint"></small></div>
+<div>نسخهٔ پایه روی دیسک<strong id="snap"></strong><small>در پاک‌سازی گزارش‌ها حفظ می‌شود</small></div>
+<div>قابل حذف در این مرحله<strong id="possible"></strong><small id="hint"></small></div></div>
+<section id="breakdown"><div class="row"><h2>جزئیات مصرف شبکه</h2><div class="tabs"><button id="channels" aria-pressed="true">کانال‌ها</button><button id="nodes" aria-pressed="false">گره‌ها</button></div></div>
+<p id="definition"></p>
+<div class="row"><input type="search" dir="auto" id="search" aria-label="جست‌وجوی نام" placeholder="جست‌وجوی نام…"><select id="sort" aria-label="مرتب‌سازی"><option value="size">بیشترین حجم</option><option value="name">نام</option></select><button id="csv">دریافت CSV ↓</button></div>
+<div class="scroll"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div><small id="matches"></small></section>
+</div>
+<section id="health" aria-live="polite"><h2 id="status">در حال بررسی شبکه…</h2><b id="baseline"></b><p id="note"></p><small id="session"></small><p id="message"></p><p id="receipt"></p><a href="network-ops.html#checks">بررسی و ادامهٔ استقرار ←</a></section>
+<h2 id="cleanup">پاک‌سازی گزارش‌های آزمایش</h2>
+<p>حذف گزارش، تراکنش را از بلوک پاک نمی‌کند. قبل از تأیید، خروجی‌های مورد نیاز پایان‌نامه را ذخیره کنید.</p>
+<main class="clean"><article><h2>نگهداری آخرین اجراها</h2><b id="saving"></b><p>در هر دسته، تازه‌ترین گزارش پایان‌یافته بر اساس زمان تغییر فایل و تمام موارد هم‌زمان با آن می‌مانند. بقیهٔ گزارش‌های پایان‌یافته برای همیشه حذف می‌شوند. داشبورد موقتاً قطع می‌شود.</p><button data-act="older" disabled>بررسی گزارش‌های قدیمی</button></article><article><h2>فقط پاک‌سازی گزارش‌ها</h2><p>گزارش‌های پایان‌یافتهٔ سناریوی C، پژوهش، مطالعات سلولی، Gossip و بنچمارک از سایت و دیسک حذف می‌شوند. این کار دائمی است. فقط داشبورد بازراه‌اندازی می‌شود. تراکنش‌ها و قراردادها باقی می‌مانند.</p><button data-act="reports" disabled>بررسی و حذف گزارش‌ها</button></article>
+</main>
+<h2 id="restore">نقطهٔ پایه و بازیابی شبکه</h2>
+<p>برای تکرار آزمایش با همان قراردادها، پیش از اولین اجرا یک نقطهٔ پایه ثبت کنید.</p>
+<main class="lab"><article><h2>ثبت نقطهٔ پایه</h2><p>وضعیت فعلی هر ۱۱ گره، شامل قراردادهای نصب‌شده و تمام تراکنش‌های تا این لحظه ذخیره می‌شود. داشبورد و گره‌ها موقتاً متوقف می‌شوند. این نسخه فقط یک بار ساخته می‌شود.</p><button data-act="capture" disabled>ثبت وضعیت فعلی</button></article>
 <article><h2>بازیابی بدون نصب مجدد</h2><p>دفترکل‌ها به نقطهٔ ذخیره‌شده بازمی‌گردند. تغییرات بعدی، از جمله ارتقای قراردادها، در مجموعهٔ غیرفعال باقی می‌مانند. گزارش‌های سایت حفظ می‌شوند. شبکه موقتاً قطع خواهد شد.</p><button data-act="rewind" disabled>بازگشت به نقطهٔ پایه</button></article>
-<article><h2>فقط پاک‌سازی گزارش‌ها</h2><p>گزارش‌های پایان‌یافتهٔ سناریوی C، پژوهش، مطالعات سلولی، Gossip و بنچمارک از سایت و دیسک حذف می‌شوند. این کار دائمی است. فقط داشبورد بازراه‌اندازی می‌شود. تراکنش‌ها و قراردادها باقی می‌مانند.</p><button data-act="reports" disabled>بررسی و حذف گزارش‌ها</button></article>
 </main>
 <details id="legacy"><summary>مدیریت مجموعهٔ غیرفعال و بازسازی کامل شبکه</summary><main>
 <article><h2>۱. ساخت دفترکل تازه</h2><p>شبکه و داشبورد موقتاً قطع می‌شوند. دفترکل موجود و گزارش‌های آن کنار گذاشته می‌شوند. سپس از مرکز عملیات کانال‌ها و قراردادها را دوباره مستقر کنید. حداقل ۳۲ GiB فضای آزاد لازم است.</p><button data-act="fresh" disabled>شروع شبکهٔ تازه</button></article>
@@ -22,4 +46,4 @@ nav,header,.buttons{display:flex;align-items:center;gap:18px;flex-wrap:wrap}nav 
 </main></details>
 <details><summary>قبل از شروع چه چیزهایی را بررسی کنم؟</summary><p>ابتدا خروجی‌های پژوهش را دانلود و یک پشتیبان مستقل قابل بازیابی تهیه کنید. ارسال از کلاینت‌های خارجی و فرمان‌های کنسول را متوقف کنید. تا پایان عملیات از راه‌اندازی مجدد سرور خودداری کنید.</p><p>پس از بازیابی، ابتدا وضعیت را بررسی کنید. حذف مجموعهٔ غیرفعال در مرحلهٔ سوم فضای آن را آزاد می‌کند. بازسازی کامل فقط برای ساخت شبکه‌ای خالی است. اجرای مجدد قراردادها و ثبت داده‌های اولیه، پیش از شروع آزمایش بلوک ایجاد می‌کند. برای مقایسهٔ نتایج از شمارهٔ نسبی بلوک در سناریوی C استفاده کنید. پس از استقرار، آماده بودن داده‌های اولیهٔ آنتن و سیاست را نیز کنترل کنید.</p></details>
 <dialog id="confirmBox" aria-labelledby="what"><h2 id="what"></h2><p id="effect"></p><label><input type="checkbox" id="agree"> پشتیبان مستقل و قابل بازیابی دارم، ارسال‌های بیرونی متوقف شده‌اند و پیامد این عملیات را می‌پذیرم.</label><label for="typed">برای تأیید، کد زیر را ظرف دو دقیقه وارد کنید.</label><code dir="ltr" id="challenge"></code><input id="typed" dir="ltr" autocomplete="off" maxlength="10"><div class="buttons"><button id="cancel">انصراف</button><button id="approve" disabled>تأیید</button></div></dialog>
-<script src="ledger-admin.js?v=2"></script></body></html>
+<script src="storage.js?v=1"></script><script src="ledger-admin.js?v=3"></script></body></html>

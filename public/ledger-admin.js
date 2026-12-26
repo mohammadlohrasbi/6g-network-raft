@@ -11,7 +11,7 @@ async function request(body){
 async function refresh(){
  clearTimeout(timer);lock();
  try{
- const d=await request();waiting=d.stage==='working';
+ const d=await request();window.showStorage(d);waiting=d.stage==='working';
  $('baseline').textContent=d.baseline?'پایهٔ ذخیره‌شده در '+new Date(d.baseline.created).toLocaleString('fa-IR')+' · '+(d.baseline.size/1073741824).toFixed(2)+' GiB':'هنوز نقطهٔ پایه ثبت نشده است.';
  $('legacy').open=['new','returned','partial'].includes(d.stage);
  $('status').textContent=d.rewound&&d.stage==='new'?'نقطهٔ پایه بازیابی شد':labels[d.stage]||'وضعیت نامعلوم';
@@ -26,7 +26,7 @@ async function refresh(){
  if(d.stage==='review')$('note').textContent='پیش از ادامه، وضعیت گره‌ها و گزارش سرویس نگهداری در کنسول بررسی شود.';
  $('target').textContent=(d.stage==='partial'?'ادامهٔ حذف مجموعهٔ غیرفعال، تعداد باقی‌مانده '+d.remaining:d.stage==='returned'?'دفترکل‌های شبکهٔ تازه که کنار گذاشتید': 'همهٔ دفترکل‌های شبکهٔ قبلی')+' برای همیشه حذف می‌شوند. گزارش‌ها و هویت‌ها حفظ می‌شوند.';
  buttons.forEach(b=>b.disabled=!d.allowed.includes(b.dataset.act));
- }catch{$('message').textContent=waiting?'منتظر اتصال مجدد داشبورد…':'ارتباط برقرار نشد. از طریق HTTPS وارد داشبورد شوید و وضعیت را دوباره بگیرید.'}
+ }catch{$('stats').hidden=true;$('stamp').textContent='اتصال به سرور برقرار نشد';$('message').textContent=waiting?'منتظر اتصال مجدد داشبورد…':'ارتباط برقرار نشد. از طریق HTTPS وارد داشبورد شوید و وضعیت را دوباره بگیرید.'}
  finally{$('reload').disabled=false;if(waiting)timer=setTimeout(refresh,5000)}
 }
 buttons.forEach(b=>b.onclick=async()=>{
@@ -34,9 +34,9 @@ buttons.forEach(b=>b.onclick=async()=>{
  try{
  const d=await request({action});
  $('what').textContent=$('approve').textContent=b.textContent;
- $('approve').className=['purge','reports'].includes(action)?'danger':'';
+ $('approve').className=['purge','reports','older'].includes(action)?'danger':'';
  $('effect').textContent=action==='purge'?$('target').textContent+' این کار برگشت‌پذیر نیست.':b.previousElementSibling.textContent;
- if(action==='reports')$('effect').textContent+=' تعداد خروجی‌های اجرا '+d.count+'، حجم '+(d.bytes/1048576).toFixed(2)+' MiB';
+ if(action==='reports'||action==='older')$('effect').textContent+=' تعداد خروجی‌های اجرا '+d.count+'، حجم '+(d.bytes/1048576).toFixed(2)+' MiB';
  if(action==='rewind')$('effect').textContent+=' '+$('baseline').textContent;
  $('challenge').textContent=d.code;$('typed').value='';$('agree').checked=false;$('approve').disabled=true;dialog.showModal();
  }catch(e){await refresh();$('message').textContent=e.message}
