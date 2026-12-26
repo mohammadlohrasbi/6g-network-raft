@@ -36,6 +36,8 @@ for p in "${paths[@]}"; do [[ ! -L "$p" ]];done
 mkdir -p "$base"
 if [[ $mode == fresh ]]; then
   [[ ! -e "$base/current" && $(df -Pm .|awk 'NR==2{print $4}') -ge 32768 ]]
+  source scripts/channel_contract_map.sh
+  for ch in "${CHANNELS[@]}"; do [[ -s config/channel-artifacts/$ch.tx ]]; done
   [[ $(find config/channel-artifacts -maxdepth 1 -name '*.tx' -type f | wc -l) -ge 20 ]]
   d=$(mktemp -d "$base/session-XXXXXXXX")
   check > "$d/volumes"
@@ -53,16 +55,26 @@ for line in (d/'volumes').read_text().splitlines():
     key,prior=line.split()
     name='config_'+d.name+'_'+key
     if name in subprocess.check_output(['docker','volume','ls','-q'],text=True).splitlines():sys.exit('Volume collision')
-    after,count=re.subn(r'(?m)^  '+re.escape(key)+r':[ \t]*$', '  '+key+':\n    name: '+name,after)
+    stanza='  '+key+':'
+    if prior!='config_'+key:
+        if not re.fullmatch(r'config_session-[A-Za-z0-9]{8}_'+re.escape(key),prior):sys.exit('Unexpected name')
+        stanza+='\n    name: '+prior
+    after,count=re.subn(r'(?m)^'+re.escape(stanza)+r'[ \t]*$', '  '+key+':\n    name: '+name,after)
     if count!=1:sys.exit('Unsupported volume configuration: '+key)
 (d/'fresh.yml').write_text(before+'\nvolumes:\n'+after)
 PY
   docker compose --project-directory "$PWD/config" -p config --profile raft -f "$d/fresh.yml" config -q
+  docker compose --project-directory "$PWD/config" -p config --profile raft -f "$d/fresh.yml" config --format json >"$d/render.tmp"
+  while read -r n v; do
+    jq -e --arg n "$n" --arg v "config_${d##*/}_$n" '.volumes[$n].name==$v' "$d/render.tmp" >/dev/null
+  done <"$d/volumes"
+  rm "$d/render.tmp"
   echo "$d">"$base/current"
   take=original;put=new;target=fresh
 else
   d=$(cat "$base/current")
   [[ $d =~ ^/root/6g-ledger-sessions/session-[a-zA-Z0-9]{8}$ && -e $d/switched ]]
+  [[ ! -e $d/purging ]]
   cmp "$file" "$d/fresh.yml"
   while read -r n v; do docker volume inspect "$v" >/dev/null;done <"$d/volumes"
   take=experiment;put=original;target=original

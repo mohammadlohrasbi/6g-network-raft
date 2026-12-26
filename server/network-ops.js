@@ -51,6 +51,8 @@ const research = require('./research');
 const studies=require('./study-routes');
 const dynamicC=require('./dynamic-routes');
 const gossip=require('./gossip');
+const maintenance=require('./ledger-admin');
+maintenance.mount(router,()=>deploying()||gossip.busy()||dynamicC.busy()||studies.busy()||research.busy()||runner.listJobs().some(j=>j.status==='running'));
 gossip.mount(router,()=>deploying()||dynamicC.busy()||studies.busy()||research.busy()||runner.listJobs().some(j=>j.status==='running'),()=>state().status==='ready');
 router.use((req,res,next)=>req.method==='POST'&&gossip.busy()
   ?res.status(409).json({error:'آزمایش Gossip فعال است یا نیاز به بازیابی دارد.'}):next());
@@ -152,6 +154,6 @@ router.get('/runs/:id/:name', (req,res) => {
   if (!['run.log','reads.csv'].includes(name)) return res.sendStatus(404);
   res.download(path.join(dir,id,name),id+'-'+name);
 });
-router.blockBenchDuringDeploy = (req,res,next) => gossip.busy() || dynamicC.busy() || deploying() || studies.busy() || research.busy()
+router.blockBenchDuringDeploy = (req,res,next) => maintenance.busy() || gossip.busy() || dynamicC.busy() || deploying() || studies.busy() || research.busy()
   ? res.status(409).json({error:'Wait for the network check to finish.'}) : next();
 module.exports=router;

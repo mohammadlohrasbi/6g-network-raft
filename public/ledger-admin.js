@@ -1,0 +1,43 @@
+'use strict';
+(()=>{
+const $=id=>document.getElementById(id),buttons=[...document.querySelectorAll('[data-act]')],dialog=$('confirmBox');
+let timer,action,waiting=false;
+const labels={idle:'شبکهٔ فعال',working:'عملیات در حال انجام است',new:'شبکهٔ تازه فعال است',returned:'شبکهٔ قبلی بازیابی شد',partial:'حذف ناقص است؛ بازگشت دیگر ممکن نیست',review:'نیاز به بررسی کنسول پیش از ادامه'};
+function lock(){buttons.forEach(b=>b.disabled=true);$('reload').disabled=true}
+async function request(body){
+ const res=await fetch('/api/network-ops/ledger-admin',{cache:'no-store',signal:AbortSignal.timeout(15000),...(body?{method:'POST',headers:{'Content-Type':'application/json','X-Ledger-Admin':'1'},body:JSON.stringify(body)}:{})});
+ const data=await res.json();if(!res.ok)throw Error(data.error||'خطای دسترسی');return data;
+}
+async function refresh(){
+ clearTimeout(timer);lock();
+ try{
+ const d=await request();waiting=d.stage==='working';
+ $('status').textContent=labels[d.stage]||'وضعیت نامعلوم';
+ $('free').textContent=(d.free/1024).toFixed(2)+' GiB';
+ $('session').textContent=d.session?'شناسهٔ مجموعه '+d.session:'';
+ $('message').textContent=d.failed?'عملیات کامل نشد. پیش از ادامه گزارش سرویس نگهداری را بررسی کنید.':'';
+ $('note').textContent=waiting?'داشبورد ممکن است موقتاً قطع شود. این صفحه را باز نگه دارید.':d.locked?'آزمایش، استقرار یا بازیابی فعال است.':d.stage==='idle'?(d.freed!=null?'تغییر فضای آزاد پس از حذف (MiB) '+d.freed+' · ':'')+(d.free<32768?'فضای ساخت مجموعهٔ دوم کافی نیست.':'هنوز مجموعهٔ غیرفعالی برای حذف وجود ندارد.'):d.stage==='review'?'از اجرای دوباره خودداری کنید.':d.ready?'هر ۹۰ بررسی خواندن پذیرفته شده‌اند.':'حذف تا موفقیت ۹۰ بررسی خواندن شبکهٔ فعال قفل است.';
+ $('target').textContent=(d.stage==='partial'?'ادامهٔ حذف مجموعهٔ غیرفعال، تعداد باقی‌مانده '+d.remaining:d.stage==='returned'?'دفترکل‌های شبکهٔ تازه که کنار گذاشتید': 'همهٔ دفترکل‌های شبکهٔ قبلی')+' برای همیشه حذف می‌شوند. گزارش‌ها و هویت‌ها حفظ می‌شوند.';
+ buttons.forEach(b=>b.disabled=!d.allowed.includes(b.dataset.act));
+ }catch{$('message').textContent=waiting?'منتظر اتصال مجدد داشبورد…':'ارتباط برقرار نشد. از طریق HTTPS وارد داشبورد شوید و وضعیت را دوباره بگیرید.'}
+ finally{$('reload').disabled=false;if(waiting)timer=setTimeout(refresh,5000)}
+}
+buttons.forEach(b=>b.onclick=async()=>{
+ lock();action=b.dataset.act;
+ try{
+ const d=await request({action});
+ $('what').textContent=$('approve').textContent=b.textContent;
+ $('approve').className=action==='purge'?'danger':'';
+ $('effect').textContent=action==='purge'?$('target').textContent+' این کار برگشت‌پذیر نیست.':b.previousElementSibling.textContent;
+ $('challenge').textContent=d.code;$('typed').value='';$('agree').checked=false;$('approve').disabled=true;dialog.showModal();
+ }catch(e){await refresh();$('message').textContent=e.message}
+});
+$('typed').oninput=$('agree').onchange=()=>{$('approve').disabled=!$('agree').checked||$('typed').value.toUpperCase()!==$('challenge').textContent};
+$('cancel').onclick=()=>dialog.close();dialog.oncancel=()=>{};dialog.onclose=()=>{if(!waiting)refresh()};
+$('approve').onclick=async()=>{
+ $('approve').disabled=true;waiting=true;dialog.close();$('status').textContent='در انتظار تأیید سرور…';
+ try{await request({action,code:$('typed').value.toUpperCase(),confirmed:true});timer=setTimeout(refresh,900)}
+ catch(e){await refresh();$('message').textContent='نتیجه را از وضعیت سرور بررسی کنید. '+e.message}
+};
+$('reload').onclick=refresh;refresh();
+})();
