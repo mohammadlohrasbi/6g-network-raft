@@ -22,7 +22,7 @@ check(){
 }
 case "$mode" in
  plan) check;df -h .;echo "PLAN ONLY. No changes. Read docs/c-ledger-fa.md before switching.";exit 0;;
- fresh|restore) ;;
+ fresh|restore|capture|rewind) ;;
  *) exit 2;;
 esac
 [[ ${2:-} == OFFLINE-CONFIRMED ]] || { echo 'Require offline maintenance confirmation';exit 2; }
@@ -34,7 +34,13 @@ exec 8>>test-tools/network-checks/worker.lock;flock -n 8
 for p in "${paths[@]}"; do [[ ! -L "$p" ]];done
 [[ -s config/channel-artifacts/genesis.block ]]
 mkdir -p "$base"
-if [[ $mode == fresh ]]; then
+if [[ $mode == capture ]]; then
+  [[ ! -e "$base/current" ]]
+  python3 scripts/ledger-baseline.py capture
+  exit 0
+fi
+if [[ $mode == rewind ]]; then paths=(); fi
+if [[ $mode == fresh || $mode == rewind ]]; then
   [[ ! -e "$base/current" && $(df -Pm .|awk 'NR==2{print $4}') -ge 32768 ]]
   source scripts/channel_contract_map.sh
   for ch in "${CHANNELS[@]}"; do [[ -s config/channel-artifacts/$ch.tx ]]; done
@@ -69,12 +75,16 @@ PY
     jq -e --arg n "$n" --arg v "config_${d##*/}_$n" '.volumes[$n].name==$v' "$d/render.tmp" >/dev/null
   done <"$d/volumes"
   rm "$d/render.tmp"
+  if [[ $mode == rewind ]]; then
+    python3 scripts/ledger-baseline.py populate "$d"
+  fi
   echo "$d">"$base/current"
   take=original;put=new;target=fresh
 else
   d=$(cat "$base/current")
   [[ $d =~ ^/root/6g-ledger-sessions/session-[a-zA-Z0-9]{8}$ && -e $d/switched ]]
   [[ ! -e $d/purging ]]
+  if [[ -f $d/baseline ]]; then paths=(); fi
   cmp "$file" "$d/fresh.yml"
   while read -r n v; do docker volume inspect "$v" >/dev/null;done <"$d/volumes"
   take=experiment;put=original;target=original
@@ -93,7 +103,7 @@ recover(){
  done
  cp -p "$d/before-$mode.yml" "$file" || exit 1
  dc up -d --no-deps --pull never --force-recreate "${nodes[@]}" || exit 1
- if [[ $mode == fresh ]];then mv "$base/current" "$d/aborted";fi
+ if [[ $mode != restore ]];then mv "$base/current" "$d/aborted";fi
  echo 'ROLLED BACK. Check Fabric before starting dashboard.';exit 1
 }
 cp -p "$file" "$d/before-$mode.yml"
@@ -108,9 +118,13 @@ cp -p "$d/$target.yml" "$file"
 dc up -d --no-deps --pull never --force-recreate "${nodes[@]}"
 sleep 15
 check
+if [[ $mode == rewind ]]; then
+  python3 scripts/ledger-baseline.py verify
+fi
 trap - ERR
-if [[ $mode == fresh ]];then
+if [[ $mode != restore ]];then
  touch "$d/switched"
+ if [[ $mode == rewind ]];then echo BASELINE_VERIFIED;exit 0;fi
  echo "NEW VOLUMES. Start dashboard and deploy all channels in Operations."
 else
  mv "$base/current" "$d/restored"

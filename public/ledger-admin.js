@@ -12,11 +12,18 @@ async function refresh(){
  clearTimeout(timer);lock();
  try{
  const d=await request();waiting=d.stage==='working';
- $('status').textContent=labels[d.stage]||'وضعیت نامعلوم';
+ $('baseline').textContent=d.baseline?'پایهٔ ذخیره‌شده در '+new Date(d.baseline.created).toLocaleString('fa-IR')+' · '+(d.baseline.size/1073741824).toFixed(2)+' GiB':'هنوز نقطهٔ پایه ثبت نشده است.';
+ $('legacy').open=['new','returned','partial'].includes(d.stage);
+ $('status').textContent=d.rewound&&d.stage==='new'?'نقطهٔ پایه بازیابی شد':labels[d.stage]||'وضعیت نامعلوم';
  $('free').textContent=(d.free/1024).toFixed(2)+' GiB';
  $('session').textContent=d.session?'شناسهٔ مجموعه '+d.session:'';
  $('message').textContent=d.failed?'عملیات کامل نشد. پیش از ادامه گزارش سرویس نگهداری را بررسی کنید.':'';
  $('note').textContent=waiting?'داشبورد ممکن است موقتاً قطع شود. این صفحه را باز نگه دارید.':d.locked?'آزمایش، استقرار یا بازیابی فعال است.':d.stage==='idle'?(d.freed!=null?'تغییر فضای آزاد پس از حذف (MiB) '+d.freed+' · ':'')+(d.free<32768?'فضای ساخت مجموعهٔ دوم کافی نیست.':'هنوز مجموعهٔ غیرفعالی برای حذف وجود ندارد.'):d.stage==='review'?'از اجرای دوباره خودداری کنید.':d.ready?'هر ۹۰ بررسی خواندن پذیرفته شده‌اند.':'حذف تا موفقیت ۹۰ بررسی خواندن شبکهٔ فعال قفل است.';
+ if(d.stage==='idle'&&!d.locked){
+   $('note').textContent=(d.removed?'گزارش‌های حذف‌شده '+d.removed+' · ':'')+(d.freed!=null?'تغییر فضای آزاد '+d.freed+' MiB · ':'')+(!d.baseline&&!d.ready?'ابتدا ۹۰ خواندن موفق لازم است.':d.free<Math.max(32768,Math.ceil((d.baseline?.required||0)/1048576)+2049)?'فضا برای ایجاد نسخهٔ جداگانه کافی نیست.':d.baseline?'آمادهٔ بازیابی بدون نصب قراردادها':'پیش از آزمایش، وضعیت مطلوب شبکه را ثبت کنید.');
+ }
+ if(d.rewound&&d.stage==='new')$('note').textContent='برابری ارتفاع و هش بلوک‌ها و شناسهٔ بسته‌ها بررسی شد. قبل از حذف، عملکرد را هم آزمایش کنید. گزارش‌های قدیمی ممکن است به تراکنش‌های خارج از دفترکل فعلی اشاره کنند.';
+ if(d.stage==='review')$('note').textContent='پیش از ادامه، وضعیت گره‌ها و گزارش سرویس نگهداری در کنسول بررسی شود.';
  $('target').textContent=(d.stage==='partial'?'ادامهٔ حذف مجموعهٔ غیرفعال، تعداد باقی‌مانده '+d.remaining:d.stage==='returned'?'دفترکل‌های شبکهٔ تازه که کنار گذاشتید': 'همهٔ دفترکل‌های شبکهٔ قبلی')+' برای همیشه حذف می‌شوند. گزارش‌ها و هویت‌ها حفظ می‌شوند.';
  buttons.forEach(b=>b.disabled=!d.allowed.includes(b.dataset.act));
  }catch{$('message').textContent=waiting?'منتظر اتصال مجدد داشبورد…':'ارتباط برقرار نشد. از طریق HTTPS وارد داشبورد شوید و وضعیت را دوباره بگیرید.'}
@@ -27,8 +34,10 @@ buttons.forEach(b=>b.onclick=async()=>{
  try{
  const d=await request({action});
  $('what').textContent=$('approve').textContent=b.textContent;
- $('approve').className=action==='purge'?'danger':'';
+ $('approve').className=['purge','reports'].includes(action)?'danger':'';
  $('effect').textContent=action==='purge'?$('target').textContent+' این کار برگشت‌پذیر نیست.':b.previousElementSibling.textContent;
+ if(action==='reports')$('effect').textContent+=' تعداد خروجی‌های اجرا '+d.count+'، حجم '+(d.bytes/1048576).toFixed(2)+' MiB';
+ if(action==='rewind')$('effect').textContent+=' '+$('baseline').textContent;
  $('challenge').textContent=d.code;$('typed').value='';$('agree').checked=false;$('approve').disabled=true;dialog.showModal();
  }catch(e){await refresh();$('message').textContent=e.message}
 });

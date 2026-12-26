@@ -21,10 +21,26 @@ function choices(stage,ok,mb){
  if(['returned','partial'].includes(stage)&&ok)return ['purge'];
  return [];
 }
+function options(s,ok,mb){
+ const allowed=choices(s.stage,ok,mb);
+ const manifest=base+'/baseline/manifest.json';
+ let baseline=null;
+ if(fs.existsSync(manifest)){
+   const {created,size,required}=JSON.parse(read(manifest));
+   baseline={created,size,required};
+ }
+ if(s.stage==='idle'&&!fs.existsSync(base+'/current')){
+   if(ok&&!baseline&&mb>=32768)allowed.push('capture');
+   if(baseline&&mb>=Math.max(32768,2049+Math.ceil(baseline.required/1048576)))allowed.push('rewind');
+   allowed.push('reports');
+ }
+ return {baseline,allowed};
+}
 function summary(blocked){
  const s=state(),mb=space(),ok=ready(),locked=blocked||busy();
- return {stage:s.stage,session:s.session||null,action:s.action,started:s.started,free:mb,ready:ok,
-   freed:s.freed,locked,remaining:s.pending?.length,allowed:locked?[]:choices(s.stage,ok,mb)};
+ const {baseline,allowed}=options(s,ok,mb);
+ return {baseline,rewound:s.rewound,removed:s.removed,stage:s.stage,session:s.session||null,action:s.action,started:s.started,free:mb,ready:ok,
+   freed:s.freed,locked,remaining:s.pending?.length,allowed:locked?[]:allowed};
 }
 function validName(name,n){
  return name==='config_'+n||(/^config_session-[a-zA-Z0-9]{8}_/.test(name)&&name.slice('config_session-12345678_'.length)===n);
@@ -84,30 +100,36 @@ function clearOld(s){
  return {stage:'idle',freed:space()-s.before,session:s.session};
 }
 function worker(){
- const s=state();check(s.stage==='working'&&['fresh','restore','purge'].includes(s.action));
+ const s=state();check(s.stage==='working'&&['fresh','restore','purge','capture','rewind','reports'].includes(s.action));
  process.umask(0o077);
  let stop=false,switched=false;
  try{
    check(!deploy.locked(checks)&&!fs.existsSync(root+'/test-tools/gossip/pending.json'));
-   check(s.action==='fresh'||/^session-[a-zA-Z0-9]{8}$/.test(s.session));
-   const old=live();
+   check(['fresh','capture','rewind','reports'].includes(s.action)||/^session-[a-zA-Z0-9]{8}$/.test(s.session));
+   const old=s.action==='reports'?[]:live();
    if(s.action==='restore'){detached(s,old);same(identify(s.old.map(v=>v.name)),s.old);check(read(base+'/current')===base+'/'+s.session)}
-   if(s.action==='fresh')check(!fs.existsSync(base+'/current')&&space()>=32768);
+   if(s.action==='capture')check(ready());
+   if(['fresh','capture','rewind'].includes(s.action))check(!fs.existsSync(base+'/current')&&space()>=32768);
    stop=true;run('systemctl','stop','dashboard.service');
    check(run('systemctl','show','dashboard.service','-p','ActiveState','--value')==='inactive');
+   if(s.action==='reports'){
+     cp.execFileSync('flock',['-n','/run/lock/6g-dynamic-install.lock','flock','-n',checks+'/worker.lock',process.execPath,__filename,'locked-reports'],{cwd:root,stdio:'inherit'});
+     return;
+   }
    if(s.action==='purge'){
      check(ready());s.readId=deploy.current(checks,false).id;save(s);
      cp.execFileSync('flock',['-n','/run/lock/6g-dynamic-install.lock','flock','-n',checks+'/worker.lock',process.execPath,__filename,'locked-purge'],{cwd:root,stdio:'inherit'});
      return;
    }
-   switched=true;
+   switched=s.action!=='capture';
    cp.execFileSync('bash',['scripts/c-ledger-session.sh',s.action,'OFFLINE-CONFIRMED'],{cwd:root,stdio:'inherit'});
-   const session=s.action==='fresh'?path.basename(read(base+'/current')):s.session;
+   if(s.action==='capture'){same(live(),old);save({stage:'idle',action:'capture'});return}
+   const session=s.action!=='restore'?path.basename(read(base+'/current')):s.session;
    check(/^session-[a-zA-Z0-9]{8}$/.test(session));
    const active=live(),returned=s.action==='restore';
    if(returned)same(active,s.old);
    else check(active.every(v=>v.name==='config_'+session+'_'+v.node));
-   const next={stage:returned?'returned':'new',session,returned,old,active,pending:old.map(v=>v.name)};
+   const next={rewound:s.action==='rewind',stage:returned?'returned':'new',session,returned,old,active,pending:old.map(v=>v.name)};
    detached(next,active);save(next);
  }catch(e){
    console.error('Ledger maintenance stopped',s.action,e.message);
@@ -131,14 +153,16 @@ function mount(router,blocked){
      const {action,code,confirmed}=req.body||{},s=state();
      check(req.get('X-Ledger-Admin')==='1'&&req.get('Origin')==='https://'+req.get('host')&&admin(req));
      check(summary(blocked()).allowed.includes(action));
+     const reports=action==='reports'?require('./ledger-reports').inventory():null;
+     if(reports&&!reports.count)return res.status(409).json({error:'گزارش پایان‌یافته‌ای برای پاک‌سازی پیدا نشد.'});
      if(code===undefined){
-       ticket={action,session:s.session,code:crypto.randomBytes(5).toString('hex').toUpperCase(),until:Date.now()+120000};
-       return res.json({code:ticket.code});
+       ticket={action,hash:reports?.hash,session:s.session,code:crypto.randomBytes(5).toString('hex').toUpperCase(),until:Date.now()+120000};
+       return res.json({code:ticket.code,count:reports?.count,bytes:reports?.bytes});
      }
      const t=ticket;ticket=null;
-     check(t&&confirmed===true&&t.action===action&&t.session===s.session&&t.until>Date.now()&&t.code===code);
+     check(t&&t.hash===reports?.hash&&confirmed===true&&t.action===action&&t.session===s.session&&t.until>Date.now()&&t.code===code);
      fs.mkdirSync(base,{recursive:true,mode:0o700});check(!fs.lstatSync(base).isSymbolicLink());
-     save({...s,previous:s.stage,stage:'working',started:new Date().toISOString(),before:space(),action,failed:false});
+     save({...s,reportHash:t.hash,previous:s.stage,stage:'working',started:new Date().toISOString(),before:space(),action,failed:false});
      try{
        cp.execFileSync('systemd-run',['--quiet','--collect','--unit=6g-ledger-maintenance','--on-active=4s','--timer-property=AccuracySec=1s',process.execPath,__filename,'worker'],{stdio:'pipe'});
      }catch(e){save(s);throw e}
@@ -148,6 +172,12 @@ function mount(router,blocked){
  router.use((req,res,next)=>req.method!=='GET'&&(busy()||state().stage==='review')?res.sendStatus(409):next());
 }
 if(require.main===module&&process.argv[2]==='worker')worker();
+if(require.main===module&&process.argv[2]==='locked-reports'){
+ const s=state();check(s.stage==='working'&&s.action==='reports'&&s.previous==='idle');
+ check(run('systemctl','show','dashboard.service','-p','ActiveState','--value')==='inactive');
+ const removed=require('./ledger-reports').clean(s.reportHash);
+ save({stage:'idle',removed,freed:space()-s.before,action:'reports'});
+}
 if(require.main===module&&process.argv[2]==='locked-purge'){
  const s=state();
  check(s.stage==='working'&&s.action==='purge'&&/^session-[a-zA-Z0-9]{8}$/.test(s.session));
