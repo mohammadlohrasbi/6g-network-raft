@@ -92,6 +92,37 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <button type="button" id="resume">بررسی و ادامهٔ مراحل شروع‌نشده</button></section>
 <section id="pairResult"  hidden></section><section id="results"><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><progress id="progress" value="0" max="100"></progress><div id="stats"></div>
 <p><a href="c-lab-guide.html#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<section id="cs-panel" hidden>
+<style>
+#cs-panel{padding:0;overflow:hidden;border:1px solid #ccdde4;break-before:page}
+#cs-panel[hidden]{display:none}
+#cs-panel .cs-head{background:linear-gradient(112deg,#105b62,#102942 80%);padding:22px;color:white}
+#cs-panel .cs-head h2,#cs-panel .cs-head p{color:white;margin:.3em 0;line-height:1.9}
+#cs-panel .cs-main{padding:clamp(10px,2vw,24px)}
+#cs-panel .row{flex-wrap:wrap;gap:10px}
+#cs-panel select{min-width:0;width:auto;max-width:100%}
+#cs-panel p{line-height:1.95;overflow-wrap:anywhere}
+#cs-graph{overflow:auto;margin:18px auto 8px;max-width:960px}
+#cs-panel #cs-graph svg{width:100%;height:auto;min-width:620px;display:block}
+#cs-note{background:#edf7f6;color:#123e4a;padding:14px;border-radius:12px;border-inline-start:4px solid #148479}
+#cs-panel details{border-top:1px solid #d6e5ec;margin-top:18px;padding-top:14px}
+#cs-table{width:100%;font-variant-numeric:tabular-nums}
+#cs-table tr:nth-child(even){background:#f4f8fa}
+#cs-table :is(td,th){text-align:left}
+#cs-table td:nth-child(3){color:#00695d;font-weight:700}
+@media print{#cs-panel #cs-graph svg{min-width:0}#cs-panel .cs-head :is(p,h2,span){color:black!important}}
+</style>
+<div class="cs-head"><div class="row"><h2>تحلیل پژوهشی سناریوی C</h2><span id="cs-badge"></span></div><p id="cs-story"></p></div>
+<div class="cs-main"><div class="row"><select id="cs-pick" aria-label="انتخاب نمودار پژوهشی"></select><button id="cs-svg" class="primary">دریافت SVG</button><button id="cs-csv">داده‌های نمودار CSV</button></div>
+<div id="cs-graph"></div><p id="cs-note"></p><div class="row"><a id="cs-ref"></a><a href="papers.html#plan">طرح آزمایش‌های جفتی</a></div>
+<details><summary>مقایسه با اجرای دیگر و دریافت جدول سنجه‌ها</summary>
+<div class="row"><label>اجرای مبنا <select id="cs-base"></select></label><button id="cs-report">جدول سنجه‌ها CSV</button></div><p id="cs-diff"></p>
+<div class="scroll"><table dir="ltr" id="cs-table"></table></div>
+<p>ستون Delta حاصل کسر مقدار مبنا از اجرای انتخابی است. برای درصدها، اختلاف برحسب واحد درصد است. خانهٔ خالی در CSV و خط تیره در جدول یعنی مقدار ناموجود. نسبت ارسال از کل بودجه و نسبت موفقیت از تعداد ارسال محاسبه می‌شود.</p></details>
+<details><summary>چگونه نتیجه را در مقاله گزارش کنم؟</summary>
+<p>این بخش فقط جریان C را تحلیل می‌کند. درخواست‌های ابزار همراه و آماده‌سازی سیاست جدا هستند. سقف نوبت با تعداد درخواست ارسالی فرق دارد. در حالت انتظار، حذف کمتر ممکن است با طولانی شدن اجرا همراه شود. نرخ ارسال و ثبت برابر تعداد مربوط تقسیم بر کل زمان سپری‌شده تا پایان انتظار پاسخ‌هاست. نرخ داده، بیت آرگومان‌های ثبت معتبر تقسیم بر هزار و بر ثانیه است و پهنای باند رادیویی را نشان نمی‌دهد.</p>
+<p>برای P95، زمان‌های معتبر را صعودی مرتب کنید و رتبهٔ گرد‌شده به بالای ۰٫۹۵ ضربدر تعداد را بردارید. مثلاً برای ۲۰ ثبت، زمان نوزدهم ملاک است. wait_P95 انتظار ظرفیت پیش از ارسال را برای تمام ارسال‌های دارای این سنجه می‌سنجد. جمع دو صدک بیانگر صدک کل نیست. n تعداد زمان‌های معتبر نوشتن است.</p>
+<p>وضعیت، بذر، بار، تعداد دستگاه، تعداد بی‌تأیید و تعداد نمونه را کنار نمودار بیاورید. در اجرای ناتمام، نرخ‌ها موقت‌اند. اختلاف یک جفت را با چند بذر مستقل تکرار کنید و اجراهای ناقص را در گزارش تکمیل حفظ کنید. مقالات الگوی انتخاب سنجه‌اند و اعدادشان در نتایج شما وارد نمی‌شود.</p></details></div></section>
 <section id="events" hidden>
 <div class="row"><h2>رویدادهای شبکه</h2><button id="ev-csv" disabled>CSV رویدادهای انتخابی</button></div>
 <small id="ev-run"></small><div id="tree-body">
@@ -121,11 +152,11 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <div id="ev-list"></div>
 <small>ثبت معتبر، تأیید تراکنش در Fabric است. مقادیر منتخب از روی نوشتن عمومی و نسخهٔ خوانده‌شده در بلوک پیشین قابل استعلام‌اند. اگر قرارداد نسخهٔ قبل را نخوانده باشد، آن مقدار نامعلوم می‌ماند. گام‌ها مربوط به مدل حرکت دستگاه هستند و تغییر فیزیکی آنتن یا کیفیت سیگنال را اثبات نمی‌کنند. شمارهٔ نوبت در صفحه از ۱ و seq در CSV از صفر شروع می‌شود.</small>
 </section>
-<div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><small>محور افقی زمان برحسب ثانیه است. آخرین بازهٔ ناتمام در نمودار نرخ وارد نمی‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
+<div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><small>محور افقی زمان برحسب ثانیه است. حین اجرا بازهٔ ناتمام پنهان است. پس از پایان، نرخ آن بر زمان واقعی همان بازه تقسیم می‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش هدف‌ها</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=queue3"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=2"></script><script src="dynamic-c.js?v=trees1"></script><script>
+<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=queue3"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=2"></script><script src="c-study.js?v=1"></script><script src="dynamic-c.js?v=study1"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){
