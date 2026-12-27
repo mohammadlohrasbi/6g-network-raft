@@ -96,7 +96,7 @@ window.addEventListener('scroll',scroll,{passive:true});scroll();
 body.prepend(rail,top);body.append(popup,home);
 const health=document.querySelector('.console-rail .health');
 if(health)top.insertBefore(health,top.lastChild);
-const quick={gossip:['#guide','راهنمای اجرا'],'dynamic-c':['c-lab-guide.html?v=8','راهنمای C'],'ledger-admin':['network-ops.html','مرکز عملیات'],research:['test-guide-fa.html','راهنمای پژوهش']}[page];
+const quick={gossip:['#guide','راهنمای اجرا'],'dynamic-c':['c-lab-guide.html?v=9','راهنمای C'],'ledger-admin':['network-ops.html','مرکز عملیات'],research:['test-guide-fa.html','راهنمای پژوهش']}[page];
 if(quick){
  const link=node('a','nx-help',icon(all.at(-1).path)+'<span>'+quick[1]+'</span>');
  link.title=quick[1];link.setAttribute('aria-label',quick[1]);link.href=quick[0];
