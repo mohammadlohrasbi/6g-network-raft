@@ -110,7 +110,48 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <details><summary>چرا ممکن است دو درصد متفاوت باشند؟</summary>
 در اجرای مرحله‌ای، پوشش هدف‌ها، مسیر دستگاه‌ها و آزمون همراه هر کدام یک سهم برابر دارند. در آزمون‌های چندردیفی، سهم ابزار از نسبت ردیف‌های کامل به ردیف‌های مورد انتظار به دست می‌آید. در اجرای مستقل استاندارد، پاسخ‌های موفق نسبت به نوبت‌های برنامه هم سنجیده می‌شوند. فقط معیارهای نمایش‌داده‌شده در نوار اول محاسبه می‌شوند. وضعیت نهایی اجرا و خطاها را جداگانه بخوانید.
 <br>نوار دوم تعداد نوبت‌های مصرف‌شده، شامل نوبت‌های حذف‌شده، را با سقف مقایسه می‌کند. با پایان موفق آزمون همراه ممکن است از سقف ۹۰۰ نوبت فقط ۴۴۵ نوبت مصرف شود. ۴۵۵ نوبت باقی‌مانده درخواست ناموفق نیستند. در مجموعه آزمون‌ها هر دو نوار مربوط به مرحلهٔ انتخابی‌اند.</details></div><p id="stageSummary" hidden style="background:#edf7f6;color:#124458;padding:14px;border-radius:12px;line-height:2"></p><div id="stats"></div>
-<p><a href="c-lab-guide.html#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<p><a href="c-lab-guide.html#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>نمودارهای پژوهشی جمعیت، نرخ ثبت و تأخیر ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<section id="cf-panel" hidden>
+<style>
+#cf-panel{padding:0;overflow:hidden;scroll-margin-top:100px;border:1px solid #cbdde5}
+#cf-panel [hidden],#cf-panel[hidden]{display:none!important}
+#cf-panel .cf-title{background:linear-gradient(114deg,#125c62,#112e49);padding:22px;color:white}
+#cf-panel .cf-title :is(small,h2,p){color:white;line-height:1.9}
+#cf-panel .cf-title small{color:#9ee6d2}
+#cf-panel .cf-content{padding:clamp(12px,2vw,25px)}
+#cf-panel .cf-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:12px}
+#cf-panel :is(input,select){display:block;width:100%;font-size:16px;min-height:46px;margin-top:5px}
+#cf-panel .row{gap:9px;flex-wrap:wrap;margin:12px 0}
+#cf-panel .cf-options{padding:14px;border:1px solid #dbe5eb;border-radius:14px;background:#f6fafb}
+#cf-panel .cf-options p{line-height:2;color:#1a4056}
+#cf-panel :is(#cf-plot,.scroll){overflow:auto;max-width:100%}
+#cf-plot svg{display:block;width:100%;min-width:690px;height:auto}
+#cf-panel details{padding:12px 0;border-top:1px solid #dae7ec}#cf-panel summary{color:#075f5c}
+#cf-panel #cf-rows{font-variant-numeric:tabular-nums;width:100%}#cf-panel tr:nth-child(even){background:#eff6f8}
+#cf-panel #cf-note{background:#ecf8f4;padding:12px;border-inline-start:4px solid #108274;border-radius:10px}
+@media print{#cf-plot svg{min-width:0}#cf-panel .cf-title *{color:#123!important}}
+</style>
+<div class="cf-title"><small>پژوهش شبکهٔ پویا　/　تحلیل جریان C</small><h2>عملکرد شبکه با تغییر تعداد دستگاه‌ها</h2><p id="cf-ref"></p></div>
+<div class="cf-content">
+<div class="cf-fields">
+<label>محور افقی و دامنه<select id="cf-axis"></select></label>
+<label>موضوع نمودار<select id="cf-topic"></select></label>
+<label>سنجهٔ محور عمودی<select id="cf-metric"></select></label>
+<label hidden>کانال<select id="cf-channel"></select></label>
+<label hidden>مهلت تحلیل (ms)<input id="cf-deadline" type="number" min="1" value="1000"></label>
+<label hidden>توان فرضی میزبان (W)<input id="cf-watts" type="number" min="0" step="any" placeholder="توان را وارد کنید"></label>
+</div>
+<div class="row"><button type="button" class="primary" id="cf-load">بررسی ۲۰ اجرای بعدی تاریخچه</button><a id="cf-paper"></a><a href="#cs-panel">نمودارهای اجرای جاری ↓</a></div>
+<div class="cf-options"><label id="cf-policy"><input id="cf-partial" type="checkbox" style="display:inline-block;width:auto;min-height:0"> اجراهای «ناقص» را هم در مقایسه حساب کن</label><p id="cf-info" role="status"></p>
+<details><summary>برای رسم منحنی چند اجرا لازم است؟</summary>
+<p>با یک اجرا، «گوشی فعال» یا «حسگر فعال» را برای تحلیل زمانی انتخاب کنید. برای سنجش اثر جمعیت تنظیم‌شده، در فرم بالا «فقط سناریوی C» را انتخاب کنید. یک بار با ۵ گوشی و ۱۰ حسگر و بعد با ۱۰، ۲۰ و ۴۰ گوشی و همان ۱۰ حسگر اجرا بگیرید. نرخ، زمان، مدل، بذر، سرعت، سقف و وزن‌ها را ثابت نگه دارید. هر سطح را ترجیحاً حداقل سه بار تکرار کنید. سپس یکی از این اجراها را انتخاب کنید و تاریخچه را بررسی کنید. بررسی فقط گزارش‌ها را می‌خواند.</p>
+<p>برای منحنی حسگر، گوشی را ثابت بگذارید. برای مطالعهٔ همزیستی با ۴۰ دستگاه، ترکیب گوشی/حسگر را به‌ترتیب ۳۰/۱۰، ۲۰/۲۰ و ۱۰/۳۰ بگیرید. در بار هدف ثابت، افزایش جمعیت الزاماً نرخ ورودی را بیشتر نمی‌کند. برای یافتن نقطهٔ اشباع، بار هدف را جداگانه تغییر دهید.</p>
+<p>پیش‌فرض فقط اجراهای کامل هم‌شرط است. برای تحلیل حذف نوبت و خطا، ورود اجراهای ناقص را فعال کنید و تعداد آن‌ها را گزارش کنید. اجراهای متوقف یا ناموفق وارد میانگین نمی‌شوند. خط عمودی کمینه تا بیشینه، n تعداد اجرا و SD انحراف معیار نمونه است. مقدار SD برای یک اجرا تعریف نمی‌شود. شمارهٔ بذر، مختصات آنتن‌ها، تنظیمات دیگر و مشخصات ثبت‌شدهٔ ابزار همراه باید یکسان باشند. وضعیت اولیهٔ دفترکل، منابع و نسخهٔ نرم‌افزار را جدا کنترل کنید. خروجی ریز اجراها علت کنار گذاشتن هر گزارش را نشان می‌دهد. درخواست‌های ابزار همراه در نرخ‌های C جمع نمی‌شوند.</p>
+</details></div>
+<div id="cf-plot"></div><p id="cf-note"></p>
+<div class="row"><button id="cf-svg">برداری SVG</button><button id="cf-png">تصویر PNG</button><button id="cf-csv">جدول نمودار CSV</button><button id="cf-audit">ریز اجراها CSV</button></div>
+<details><summary>جدول مشاهدات و تعداد نمونه‌ها</summary><div class="scroll"><table dir="ltr" id="cf-rows"></table></div></details>
+</div></section>
 <section id="cs-panel" hidden>
 <style>
 #cs-panel{padding:0;overflow:hidden;border:1px solid #ccdde4;break-before:page}
@@ -175,7 +216,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش هدف‌ها</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=stage2"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=2"></script><script src="c-study.js?v=1"></script><script src="c-progress.js?v=1"></script><script src="dynamic-c.js?v=meters1"></script><script>
+<script src="dynamic-suite.js"></script><script src="dynamic-tests.js?v=stage2"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=2"></script><script src="c-figures.js?v=1"></script><script src="c-study.js?v=2"></script><script src="c-progress.js?v=1"></script><script src="dynamic-c.js?v=meters1"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){

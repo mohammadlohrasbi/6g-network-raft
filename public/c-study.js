@@ -132,6 +132,10 @@ const CStudy=(()=>{
    el('report').onclick=()=>save('metrics.csv',csv([['run_id','status','reference_id','reference_status',...rows[0]],...rows.slice(1).map(a=>[run.id,run.status,base?.r.id,base?.r.status,...a])]),'text/csv');
  }
  function show(r,catalog,call){
+   if(typeof CFigures!=='undefined'){
+     try{CFigures.show(r,catalog,call)}catch(e){console.error(e);document.getElementById('cf-panel').hidden=true}
+     document.getElementById('cf-jump').hidden=document.getElementById('cf-panel').hidden;
+   }
    const changed=run?.id!==r.id;
    run=r;el('panel').hidden=r.mode==='preview';
    if(r.mode==='preview'){token++;base=null;return}
