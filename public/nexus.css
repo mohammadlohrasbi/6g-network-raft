@@ -1,0 +1,211 @@
+/* Project shell. Do not style exported plots, status colors or the confirmation controls. */
+@font-face{font-family:NexusFa;src:url(assets/arabic-regular.woff);font-display:swap}
+@font-face{font-family:NexusFa;src:url(assets/arabic-bold.woff);font-weight:700;font-display:swap}
+@media print{.nx{display:none!important}}
+@media screen{
+html[data-nexus]{--nx-side:236px;--nx-ink:#122945;--nx-blue:#1553bb;--nx-teal:#006c68;--nx-border:#d8e3ef;--nx-font:NexusFa,Tahoma,sans-serif;--nx-shadow:0 3px 5px #152c451f,0 12px 24px -18px #10376833;--nx-pad:clamp(16px,2.7vw,44px);--rail:0px;box-sizing:border-box;padding-right:var(--nx-side);background:#f1f5fa;color-scheme:light}
+html.nx-fold[data-nexus]{--nx-side:78px}
+html[data-nexus] body{--font-body:var(--nx-font);--ink:var(--nx-ink);--line:var(--nx-border);--line-soft:#e9eef6;--panel:#fff;--panel-2:#f5f9fd;--field:#f1f5fa;--trace:var(--nx-blue);--vermilion:var(--nx-blue);background:transparent;color:var(--nx-ink);font-family:var(--nx-font);font-variant-numeric:tabular-nums;min-width:0}
+html[data-nexus] body[data-view]{padding:0}
+html[data-nexus] body>.console-rail,html[data-nexus] body.dc>nav,html[data-nexus=ledger-admin] body>nav,html[data-nexus=papers] body>nav,html[data-nexus] body.gp main>nav{display:none!important}
+html[data-nexus] .nx,html[data-nexus] .nx *{box-sizing:border-box;letter-spacing:normal;line-height:1.65}
+html[data-nexus] .nx{font:15px/1.65 var(--nx-font);color:var(--nx-ink);text-align:right}
+html[data-nexus] .nx svg{display:block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin:0}
+html[data-nexus] .nx-rail{position:fixed;z-index:61;inset:0 0 0 auto;width:var(--nx-side);overflow:auto;scrollbar-width:thin;scrollbar-color:#37506b transparent;background:radial-gradient(ellipse 110% 32% at 100% 0%,#15455e,transparent),linear-gradient(180deg,#102945,#0b1c35);padding:0 14px 28px;overscroll-behavior:contain}
+html[data-nexus] .nx-brand{display:flex;gap:11px;align-items:center;border-bottom:1px solid #ffffff20;text-decoration:none;color:white;padding:21px 8px;font:700 21px system-ui,sans-serif}
+html[data-nexus] .nx-brand svg{width:37px;height:37px}
+html[data-nexus] .nx-brand span{color:#7fe8d7}
+html[data-nexus] .nx-label{color:#98b4cf;font-size:12px;font-weight:bold;padding:19px 12px 6px}
+html[data-nexus] a.nx-item{display:flex;align-items:center;gap:13px;color:#e4edf6;text-decoration:none;background:none;padding:9px 13px;border-radius:10px;font:15px/1.6 var(--nx-font);margin:2px 0;overflow-wrap:anywhere}
+html[data-nexus] a.nx-item svg{color:#9fb7d3}
+html[data-nexus] .nx-rail .nx-item:is(:hover,:focus-visible){background:#ffffff12;color:white}
+html[data-nexus] .nx-rail .nx-item[aria-current]{background:linear-gradient(110deg,#174264,#126268);box-shadow:inset -3px 0 #7bedd4;color:white;font-weight:700}
+html[data-nexus] .nx-rail .nx-item[aria-current] svg{color:#7ff4db}
+.nx-fold .nx-rail :is(.nx-item span,.nx-brand b){display:none}
+html.nx-fold .nx-rail .nx-label{font-size:0;margin:12px 2px;border-top:1px solid #ffffff2e;padding:0}
+html.nx-fold .nx-rail :is(.nx-brand,.nx-item){justify-content:center}
+html[data-nexus] .nx-top{display:flex;align-items:center;gap:12px;width:100%;max-width:1510px;min-height:74px;padding:13px var(--nx-pad);margin:auto}
+html[data-nexus] .nx-gap{flex:1}
+html[data-nexus] .nx-crumb{color:#536984}
+html[data-nexus] .nx-crumb b{color:var(--nx-ink)}
+html[data-nexus] .nx button,html[data-nexus] button.nx-up{min-height:40px;width:auto;display:inline-flex;align-items:center;justify-content:center;color:#244664;font:bold 14px/1.6 var(--nx-font);border:1px solid #cddbe8;gap:9px;background:white;border-radius:12px;padding:8px 11px;cursor:pointer;box-shadow:0 2px 3px #12365406;margin:0}
+html[data-nexus] .nx button:hover,html[data-nexus] button.nx-up:hover{background:#e4f4ff;color:#123d76;border-color:#94b4d3}
+html[data-nexus] .nx kbd{margin-right:18px;background:#f3f6fa;color:#506582;font:500 11px/1.6 system-ui;border-radius:5px;padding:1px 6px;border:1px solid #e3eaf4}
+html[data-nexus] .nx-top .health{display:flex;align-items:center;gap:7px;color:#28455c;font:14px/1.7 var(--nx-font);white-space:normal;max-width:40%;margin:0}
+html[data-nexus] .nx-dialog{padding:0;border:1px solid #becfde;border-radius:18px;width:min(570px,94vw);max-width:94vw;max-height:85dvh;overflow:hidden;box-shadow:0 24px 110px #03162a40;background:white;position:fixed;inset:0;margin:auto}
+.nx-dialog::backdrop{background:#091e3bb3;backdrop-filter:blur(4px)}
+.nx-query{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid #e3ebf5}
+html[data-nexus] .nx-query input{border:0;background:white;box-shadow:none;outline:none;min-width:0;flex:1;padding:7px 0;font:16px/1.7 var(--nx-font);color:#132e50}
+.nx-query:focus-within{box-shadow:inset 0 -2px #1c8197}
+html[data-nexus] .nx-found{overflow:auto;max-height:calc(85dvh - 80px);padding:0 15px 14px;overscroll-behavior:contain}
+html[data-nexus] .nx-found .nx-label{color:#566887}
+html[data-nexus] .nx-found a.nx-item{color:#173753;margin:0}
+html[data-nexus] .nx-found a.nx-item svg{color:#08726d}
+html[data-nexus] .nx-found a.nx-item:is(:hover,:focus-visible,[aria-current]){background:#e5f4f3}
+.nx-empty{padding:18px 10px}
+html[data-nexus] button.nx-up{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:16px;z-index:15;width:42px;height:42px;box-shadow:var(--nx-shadow);border-radius:50%;background:#103454;color:white}
+html[data-nexus] .nx[hidden],html[data-nexus] .nx-dialog:not([open]){display:none!important}
+html[data-nexus] :focus-visible{outline:3px solid #2285cc;outline-offset:3px}
+html[data-nexus] .nx-rail a:focus-visible{outline-color:#85f3dc}
+html[data-nexus] body[data-view] .shell{margin-inline:auto;padding:0 var(--nx-pad) 70px}
+html[data-nexus] body.dc,html[data-nexus] body.gp main,html:is([data-nexus=papers],[data-nexus=ledger-admin]) body{padding:0 var(--nx-pad) 64px;max-width:1440px}
+html:is([data-nexus=papers],[data-nexus=dynamic-c],[data-nexus=ledger-admin]) .nx-top{padding-inline:0}
+html[data-nexus=gossip] .nx-top{max-width:1440px}
+html[data-nexus=c-lab-guide] .nx-top{width:min(1150px,94%);padding-inline:0}
+html[data-nexus] body :is(.shell>.mast,.lab-banner),html:is([data-nexus=papers],[data-nexus=ledger-admin]) body>header,html[data-nexus=c-lab-guide] #welcome header{
+ background:radial-gradient(ellipse at 5% 110%,#146569aa,transparent 60%),linear-gradient(108deg,#123860,#0c2546 78%);border:0;box-shadow:0 10px 28px -15px #14345177;border-radius:21px;padding:clamp(23px,2.5vw,40px);color:white;isolation:isolate;position:relative;overflow:hidden}
+html[data-nexus] body :is(.shell>.mast,.lab-banner)::before,html[data-nexus=ledger-admin] body>header::before{content:'';position:absolute;inset:0;z-index:-1;background:url(nexus-field.svg) left center/auto 100% no-repeat;mask-image:linear-gradient(to right,#000 28%,transparent 59%);opacity:.95;pointer-events:none}
+html[data-nexus=index] body .shell>.mast::before{background-position:29% center;mask-image:linear-gradient(to right,transparent 18%,#000 34%,transparent 63%)}
+html[data-nexus] .shell>.mast .kicker,html[data-nexus] .lab-banner>b,html[data-nexus] .lab-banner>small{font:650 11px/1.7 system-ui;color:#88e6d7;letter-spacing:2px}
+html[data-nexus] :is(.shell>.mast,.lab-banner) h1{font:700 clamp(26px,2.45vw,37px)/1.6 var(--nx-font);color:#fff;margin:4px 0}
+html[data-nexus] :is(.shell>.mast,.lab-banner) p{color:#e0ecfc;max-width:63%;font-size:15px;line-height:1.95}
+html[data-nexus=index] .mast .homeIntro p{max-width:80%}
+html[data-nexus=index] .mast .homeSpace{background:#0a223de8;border:1px solid #86c6dc70;padding:14px 20px;box-shadow:0 7px 26px #09133628;border-radius:15px}
+html[data-nexus] .shell .lab-launch a,html[data-nexus] .dc .lab-presets button{border-radius:16px;padding:16px;box-shadow:0 3px 8px #17345a06;min-width:0;transition:box-shadow .18s,border-color .18s,transform .18s}
+html[data-nexus] .shell .lab-launch a:hover,html[data-nexus] .dc .lab-presets button:enabled:hover{box-shadow:var(--nx-shadow);transform:translateY(-2px);border-color:#7baec3}
+html[data-nexus] .lab-launch small,html[data-nexus] .lab-presets small{white-space:normal;line-height:1.7}
+html[data-nexus] .atlas-margin dl div{position:relative;padding:16px;border:1px solid var(--nx-border);box-shadow:0 4px 12px #19396408;overflow:hidden}
+html[data-nexus] .atlas-margin dl div:before{content:'';height:4px;position:absolute;inset:0 14px auto;background:var(--tone,#346ad0);border-radius:0 0 5px 5px}
+html[data-nexus] .atlas-margin dd{font:700 29px/1.4 var(--nx-font)}
+html[data-nexus] .streetmap .site-pin b{border-radius:8px;padding:4px 7px;box-shadow:0 3px 8px #253b5420}
+html[data-nexus] .streetmap .site-pin[aria-pressed=true] b{background:#066e68;color:white}
+html[data-nexus] :is(.shell .panel,.atlas-register,.atlas-controls,.atlas-plate,.builder,.study-submit,.dc>section,.dc>form,.gp .pair>section,.gp main>section,.shell .card),html[data-nexus=ledger-admin] :is(section,article),html[data-nexus=papers] :is(article,aside),html[data-nexus=c-lab-guide] :is(.topic,#reader>section,#reader>article,#contents){border-radius:17px;border-color:var(--nx-border);box-shadow:0 2px 4px #12315404,0 9px 26px -17px #122f521f}
+html[data-nexus] body.ops #experiment{box-shadow:none}
+html[data-nexus] :is(.dc>section,.dc>form,.atlas-register,.builder,.ops .panel,.gp .pair>section)>h2,html[data-nexus] .dc .lab-title h2{color:#112e51;line-height:1.7;letter-spacing:normal;font-size:21px}
+html[data-nexus] :is(.dc .lab-title,.dc #results,.gp .pair>section,.builder,.atlas-register,.atlas-controls,.study-submit) h2:before{content:'';display:inline-block;vertical-align:middle;margin-inline-end:10px;width:5px;height:1em;background:#118e83;border-radius:3px}
+html[data-nexus] .shell .field,html[data-nexus] .dc #fields label{color:#293f5c;font-size:15px;line-height:1.95;min-width:0}
+html[data-nexus] :is(.shell .field,.dc #fields,.dc #plan,.gp #plan,.dc .cf-fields) :is(select,input:not([type=checkbox],[type=radio],[type=range])){box-sizing:border-box;border:1px solid #c5d4e4;border-radius:11px;background-color:#fbfcff;min-width:0;max-width:100%;min-height:46px;font:16px/1.65 var(--nx-font);padding:8px 12px;color:#112f52}
+html[data-nexus] :is(.shell,.dc,.gp) :is(input,select,textarea):focus-visible{outline:3px solid #2377cf2b;border-color:#1a67b5;box-shadow:0 0 0 1px #1a67b5}
+html[data-nexus] :is(.dc,.gp,.shell) button:disabled{cursor:not-allowed}
+html[data-nexus] :is(.dc,.gp,.shell) :is(select,input):disabled{opacity:.78;background-color:#eef3f9}
+html[data-nexus] .shell .btn.primary:enabled,html[data-nexus] .shell a.btn.primary,html[data-nexus] .dc #plan #start:enabled,html[data-nexus] .gp button.primary:enabled{background:#086b66;border-color:#086b66;color:white;box-shadow:0 4px 9px #065f6119}
+html[data-nexus] .shell .btn.primary:enabled:hover,html[data-nexus] .shell a.btn.primary:hover,html[data-nexus] .dc #plan #start:enabled:hover,html[data-nexus] .gp button.primary:enabled:hover{background:#03544f}
+html[data-nexus] :is(.register-scroll,.results-scroll,.dc .scroll,.gp .scroll,.dc #cf-plot){border:1px solid #dfe8f1;background:white;border-radius:13px;overflow:auto;max-width:100%;overscroll-behavior-inline:contain}
+html[data-nexus] #cf-plot:empty{display:none}
+html[data-nexus] :is(.register-scroll,.results-scroll,.dc .scroll,.gp .scroll) th{background:#eaf1f8;color:#294969;font-size:14px;padding:12px;font-weight:700}
+html[data-nexus] :is(.register-scroll,.results-scroll,.dc .scroll,.gp .scroll) td{padding:11px 12px;border-color:#e5edf5;font-variant-numeric:tabular-nums}
+html[data-nexus] :is(.register-scroll,.results-scroll,.dc .scroll,.gp .scroll) tbody tr:not(.needs-check):hover{background:#edf9f8}
+html[data-nexus] :is(.lab-steps,.ops .lab-links){gap:4px;padding:5px;background:#fff;border:1px solid #d6e2ee;border-radius:15px;box-shadow:0 6px 15px #0b2b4610;top:5px}
+html[data-nexus] :is(.lab-steps,.ops .lab-links) a{font:700 14px/1.7 var(--nx-font);border-radius:10px;padding:10px 13px}
+html[data-nexus] :is(.lab-steps,.ops .lab-links) a[aria-current]{background:#163c62;color:white}
+html[data-nexus] .dc :is(#plan,#pairPanel,#results,#events,#targets,#atlas){scroll-margin-top:82px}
+html[data-nexus] .dc .lab-summary{background:#102c50;border-radius:16px}
+html[data-nexus] .dc #stats .tile{min-width:0;margin:0;padding:15px;border-radius:14px;border:1px solid #dbe4ed;background:#f6f9fc}
+html[data-nexus] .dc #stats .tile:nth-child(2){background:#e1f6ee;color:#145a4f;border-color:#bee5d8}
+html[data-nexus] .dc #stats .tile strong{font:700 25px/1.6 var(--nx-font);overflow-wrap:anywhere}
+html[data-nexus] .dc #meta{overflow-wrap:anywhere;unicode-bidi:plaintext}
+html[data-nexus] .dc #cf-panel .cf-title{background:linear-gradient(102deg,#155d69,#112f52);padding:23px}
+html[data-nexus] .dc #cf-panel .cf-content>.row a{background:#edf4fc;color:#194f85;border-radius:9px;padding:6px 10px;font-size:14px;text-decoration:none}
+html[data-nexus] .dc #cf-panel .cf-content>.row a:hover{text-decoration:underline}
+html[data-nexus] .gp #host{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px}
+html[data-nexus] .gp #host div{background:#0c2949ce;padding:10px 15px}
+html[data-nexus] .gp .pair>*{min-width:0}
+html[data-nexus] .gp #levels .on{background:#076660}
+html[data-nexus=c-lab-guide] body>nav.mast{padding-block:0 15px}
+html[data-nexus=c-lab-guide] #welcome .topic{transition:box-shadow .2s,transform .2s}
+html[data-nexus=c-lab-guide] #welcome .topic:hover{box-shadow:var(--nx-shadow);transform:translateY(-2px)}
+html[data-nexus=c-lab-guide] #reader :is(h2,h3){text-wrap:pretty}
+html[data-nexus=test-guide-fa] .topbar{border-color:#d9e4ef;box-shadow:0 3px 14px #16355508}
+html[data-nexus=test-guide-fa] #indexPanel{scrollbar-width:thin}
+html[data-nexus=test-guide-fa] body .wrap{max-width:1460px}
+html[data-nexus=papers] .list a[aria-current]{background:#e3f5f2;box-shadow:inset -3px 0 #0a796c}
+html[data-nexus=ledger-admin] #legacy{border-color:#e9c1a7;background:#fffaf7}
+html[data-nexus=test-dashboard] body{--bg:#f1f5fa;--surface:#fff;--surface-raised:#ebf2f8;--border:#d6e1ed;--text:#112d4e;--muted:#4a6480;--r:15px;--r-sm:9px}
+html[data-nexus=test-dashboard] body>header:not(.console-rail){border:0;background:#102e52;color:white;padding:21px;border-radius:17px;margin:0 20px;flex-wrap:wrap}
+html[data-nexus=test-dashboard] body>header h1{font-size:20px}
+html[data-nexus=test-dashboard] #refreshState{color:#9fecdc}
+@media(max-width:1199px){
+ html[data-nexus],html.nx-fold[data-nexus]{padding-right:0;--nx-side:0px}
+ html[data-nexus] .nx-rail{display:none}
+ html[data-nexus] .nx-top{min-height:66px;padding-block:12px}
+ html[data-nexus] .nx-crumb span{display:none}
+ html[data-nexus] .nx-crumb:before{content:'Fabric 6G';display:inline-block;font:700 15px system-ui;color:#0a736e;direction:ltr;border-left:1px solid #bacad9;padding-left:13px;margin-left:13px}
+}
+@media(max-width:800px){
+ html[data-nexus]{--nx-pad:14px}
+ html[data-nexus] .nx-top{gap:8px;min-height:62px;flex-wrap:wrap}
+ html[data-nexus] .nx-search :is(span,kbd){display:none}
+ html[data-nexus] .nx-top .health{max-width:100%;order:5;flex-basis:100%;font-size:13px;padding-inline-start:4px}
+ html[data-nexus] .nx-crumb{font-size:14px;min-width:0}
+ html[data-nexus] :is(.shell>.mast,.lab-banner) p,html[data-nexus=index] .mast .homeIntro p{max-width:100%;font-size:14px}
+ html[data-nexus] body :is(.shell>.mast,.lab-banner)::before,html[data-nexus=index] body .shell>.mast::before{opacity:.26;mask-image:linear-gradient(to right,#000,transparent 78%);background-position:left center}
+ html[data-nexus] body :is(.shell>.mast,.lab-banner){padding:19px;border-radius:17px}
+ html[data-nexus] .dc .lab-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));position:static}
+ html[data-nexus] :is(.dc .lab-steps,.ops .lab-links) a{padding:8px 2px;text-align:center;font-size:13px;white-space:normal}
+ html[data-nexus] .dc :is(#plan,#pairPanel,#results,#events,#targets,#atlas){scroll-margin-top:12px}
+ html[data-nexus] .dc #stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ html[data-nexus] .dc .lab-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-nexus] .dc #fields{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr))}
+ html[data-nexus] .dc .lab-summary div{padding:6px 10px}
+ html[data-nexus] .dc :is(#plan,#results,#targets){padding:14px}
+ html[data-nexus] .dc #cf-panel .cf-title{padding:16px}
+ html[data-nexus] .dc #cf-panel .cf-title h2{font-size:19px}
+ html[data-nexus] .dc :is(button,select){min-height:42px}
+ html[data-nexus] .nx-up{left:9px;bottom:12px}
+ html[data-nexus] .nx-top #print{font-size:12px}
+}
+@media(max-width:510px){
+ html[data-nexus] .nx-crumb:before{display:none}
+ html[data-nexus] .nx-crumb b{font-size:14px}
+ html[data-nexus] .nx-top button{min-width:42px;padding:9px}
+ html[data-nexus] .nx-top #print{padding:6px}
+ html[data-nexus] .dc .lab-steps a{font-size:12px}
+ html[data-nexus] .dc #stats .tile{padding:11px}
+ html[data-nexus] .nx-top{gap:6px}
+ html[data-nexus] .gp .pair{grid-template-columns:1fr}
+ html[data-nexus] .gp #host{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-nexus] body .atlas-margin dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-nexus] .atlas-margin dl div{padding:11px}
+ html[data-nexus] .atlas-margin dd{font-size:23px}
+ html[data-nexus] .dc .lab-summary strong{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){html[data-nexus] *{transition:none!important;scroll-behavior:auto!important}html[data-nexus] :is(.lab-launch a,.lab-presets button,#welcome .topic):hover{transform:none!important}}
+}
+@media screen{
+html[data-nexus] .nx-help{display:flex;align-items:center;gap:6px;color:#00675d;text-decoration:none;font:700 14px/1.6 var(--nx-font);padding:9px;border-radius:9px}
+html[data-nexus] .nx-help:hover{background:#d8efea}
+html[data-nexus] .atlas-margin dl>div{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:6px;align-items:center}
+html[data-nexus] .atlas-margin dl dt,html[data-nexus] .atlas-margin dl dd{grid-column:1;text-align:start;margin:0}
+.nx-stat{grid-column:2;grid-row:1 / 3;display:grid;place-items:center;color:var(--tone,#215ebe);background:#f1f6fb;background:color-mix(in srgb,currentColor 9%,white);width:42px;height:42px;border-radius:14px}
+.nx-stat svg{display:block;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.65;fill:none;width:22px;height:22px}
+html[data-nexus] .nx-top .dot{width:9px;height:9px;border-radius:50%;background:#94a3b8}
+html[data-nexus] .nx-top .dot.online{background:#008769;box-shadow:0 0 0 4px #cdeee6}
+html[data-nexus] .nx-top .dot.offline{background:#ba3c28;box-shadow:0 0 0 4px #fcded9}
+html[data-nexus=test-guide-fa]:has(body.focus){padding-right:0}
+html[data-nexus=test-guide-fa] body.focus .nx-rail{display:none}
+html[data-nexus=dynamic-c] body.dc .lab-steps a{min-width:0}
+@media(max-width:900px){.nx-stat{display:none}html[data-nexus] .nx-help span{display:none}}
+@media(max-width:460px){html[data-nexus] .nx-top .nx-crumb b{font-size:13px}html[data-nexus] .nx-top .health{padding-right:7px}html[data-nexus] .nx-help{padding:7px}}
+}
+@media screen{
+html[data-nexus] body .nx-rail .nx-brand,html[data-nexus] body .nx-rail .nx-item{direction:rtl}
+html[data-nexus] .nx-top .health{overflow-wrap:anywhere}
+html[data-nexus] .nx-dialog button{flex-shrink:0}
+html[data-nexus] .nx-dialog .nx-query input{width:0}
+html[data-nexus] .nx-found a.nx-item>span{min-width:0}
+html[data-nexus] :is(.dc,.gp) .row>*{min-width:0;max-width:100%}
+html[data-nexus] .dc #meta{word-break:normal}
+html[data-nexus] .dc .lab-steps{scrollbar-width:thin}
+@media(min-width:1200px) and (max-width:1399px){
+ html[data-nexus] .lab-launch .lab-link{gap:9px;padding:12px;font-size:15px}
+ html[data-nexus] .lab-launch .lab-link b{display:none}
+ html[data-nexus] .lab-launch .lab-link svg{padding:9px}
+ html[data-nexus] .ops #experiment{grid-template-columns:minmax(0,1fr) 245px;gap:15px}
+ html[data-nexus] .gp .pair{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ html[data-nexus] .gp #host{grid-template-columns:repeat(5,minmax(0,1fr))}
+ html[data-nexus] .gp #host div{padding:8px;font-size:14px}
+ html[data-nexus] .gp #host b{font-size:18px}
+}
+@media(max-width:740px){
+ html[data-nexus] body .lab-launch .lab-link{padding:10px 14px;gap:13px}
+ html[data-nexus] body .lab-launch .lab-link svg{padding:9px;width:22px;height:22px}
+ html[data-nexus] .lab-launch .lab-link span{font-size:15px}
+ html[data-nexus] body .lab-presets button{padding:11px}
+ html[data-nexus] .dc #stats .tile strong{overflow-wrap:anywhere}
+ html[data-nexus] .gp .pair{grid-template-columns:minmax(0,1fr)}
+ html[data-nexus] .gp .pair>section{padding:15px}
+ html[data-nexus] body .atlas-plate{min-width:0}
+ html[data-nexus] .ops .lab-links{position:static}
+ html[data-nexus] .shell .study-fields .grid{grid-template-columns:minmax(0,1fr)}
+}
+}
