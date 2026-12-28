@@ -24,10 +24,11 @@ function config(body={}){
    const pop=body.population;
    if(!pop||typeof pop!=='object'||Array.isArray(pop)||body.eco||body.finishFlows||body.waitForSlot||body.test?.name==='suite')
      throw Error('برای بار جمعیتی، زمان‌بندی مستقل یا یک آزمون همراه را انتخاب کنید.');
-   const {phone,sensor,radio=false}=pop;
-   if(typeof radio!=='boolean'||![phone,sensor].every(v=>Number.isFinite(v)&&v>=0.001&&v<=20&&Math.abs(v*1000-Math.round(v*1000))<1e-8))
+   const {phone,sensor,radio=false,queue=false}=pop;
+   if(typeof queue!=='boolean'||typeof radio!=='boolean'||![phone,sensor].every(v=>Number.isFinite(v)&&v>=0.001&&v<=20&&Math.abs(v*1000-Math.round(v*1000))<1e-8))
      throw Error('نرخ هر دستگاه باید مثبت با حداکثر سه رقم اعشار باشد.');
    c.population={phone,sensor,radio};
+   if(queue)c.population.queue=true;
  }
  if(body.recordHeights===true)c.recordHeights=true;
  if(body.eco===true)c.eco=true;
@@ -273,7 +274,9 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    r.planned=timeline.length*cycles;
    let shift=0;
    const nominal=cycles*c.seconds*1000;
-   const cap=c.waitForSlot&&!pair?2*nominal:nominal;
+   // Preserve original arrival times. The finite schedule is the FIFO backlog.
+   const queued=c.population?.queue, actors=new Set();
+   const cap=queued&&!pair?nominal+Math.min(11*nominal,3600000):c.waitForSlot&&!pair?2*nominal:nominal;
    const issued=new Set();
    const complete=()=>launched&&pair.done&&(!r.suite||pair.info.status==='failed'||issued.size===targets.length);
    for(let seq=0;seq<r.planned;seq++){
@@ -285,7 +288,8 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      const arrived=elapsed();
      // Drain the first 90 confirmations before admitting any device step.
      const barrier=()=>staged&&!launched&&seq>=targets.length&&covered.size<targets.length&&pending.size>0;
-     while(((c.waitForSlot&&pending.size>=c.limit)||barrier())&&!r.stop&&!complete()&&elapsed()<cap){
+     const blocked=()=>((queued||c.waitForSlot)&&pending.size>=c.limit)||(queued&&actors.has(slot.actor));
+     while((blocked()||barrier())&&!r.stop&&!complete()&&elapsed()<cap){
        r.elapsed=elapsed();
        if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
        await sleep(Math.min(50,cap-r.elapsed));
@@ -295,7 +299,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      if(r.elapsed>=cap){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
      if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
      if(r.stop||complete())break;
-     if(c.waitForSlot&&elapsed()>=cap){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
+     if((queued||c.waitForSlot)&&elapsed()>=cap){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
      if(staged&&!launched){
        if(seq>=targets.length&&covered.size<targets.length){
          r.reason='پوشش موفق کامل نشد. آزمون همراه شروع نشد.';break;
@@ -312,7 +316,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
          pair.start(r);launched=true;
        }
      }
-     if(!c.waitForSlot&&(pending.size>=c.limit||elapsed()-due>500/c.tps+250)){
+     if(!queued&&!c.waitForSlot&&(pending.size>=c.limit||elapsed()-due>500/c.tps+250)){
        const skipped={seq,due,phase,outcome:pending.size>=c.limit?'busy':'late'};
        if(c.population){
          skipped.sensor=slot.actor>=c.users;
@@ -327,7 +331,11 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      Object.assign(row,{phase,due,outcome:'pending'});
      if(row.airMs)row.airStart=elapsed();
      else row.start=elapsed();
-     if(c.waitForSlot){
+     if(queued){
+       actors.add(slot.actor);
+       row.waitMs=Math.max(0,(row.airStart??row.start)-due);
+       row.lagMs=row.waitMs;
+     }else if(c.waitForSlot){
        row.waitMs=Math.max(0,row.start-arrived);
        row.lagMs=Math.max(0,row.start-due);
        shift=Math.max(shift,row.lagMs);
@@ -351,7 +359,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
       .finally(()=>{
         row.end=elapsed();if(row.start!=null)row.ms=row.end-row.start;
         const ok=['valid','read_ok'].includes(row.outcome);
-        task.finish(ok);pending.delete(p);
+        task.finish(ok);pending.delete(p);if(queued)actors.delete(slot.actor);
         if(staged&&ok&&!launched){
           if(row.segment==='coverage')covered.add(row.channel+'/'+row.contract);
           if(row.kind==='flow'&&row.step===4&&!row.handover&&row.outcome==='valid')finished.add(row.device);

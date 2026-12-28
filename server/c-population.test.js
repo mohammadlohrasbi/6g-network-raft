@@ -34,7 +34,7 @@ async function simulate(c,send,customSleep,pair){
  const queue=[];
  const sleep=n=>new Promise(wake=>queue.push({at:now+Math.max(n,0),wake}));
  let done=false;
- const execution=d.execute(r,{sites:async()=>sites,send,close:async()=>{}},()=>{},()=>now,sleep,pair).finally(()=>done=true);
+ const execution=d.execute(r,{sites:async()=>sites,send:(x,args)=>send(x,args,sleep),close:async()=>{}},()=>{},()=>now,sleep,pair).finally(()=>done=true);
  while(!done){
    await new Promise(setImmediate);
    if(done)break;
@@ -100,4 +100,34 @@ test('form, preview, device report and CSV retain their population and ordinary 
  a.match(ctx.csv,/preview,preview,U1,0.2,20,,,/);
  $('popMode').checked=false;ctx.switchPopulation();a.equal(ctx.values().population,undefined);
  a.equal($('tps').disabled,false);a.equal(ctx.values().tps,17);
+});
+test('1800 arrivals with 3 places and 2.2s service queue exactly once, preserving device order',async()=>{
+ const p={phone:.2,sensor:.1,queue:true};
+ const c=cfg({users:50,iot:20,seconds:150,limit:3,population:p});
+ const active=new Set();
+ let peak=0;
+ const r=await simulate(c,async(x,args,sleep)=>{
+   a.ok(!active.has(x.device));active.add(x.device);peak=Math.max(peak,active.size);
+   await sleep(2200);active.delete(x.device);return 'valid';
+ });
+ a.equal(peak,3);a.equal(r.status,'finished');a.equal(r.unstarted,0);
+ a.equal(r.rows.length,1800);a.ok(r.elapsed>150000);
+ a.ok(r.rows.every((x,i)=>x.seq===i&&x.outcome==='valid'&&x.waitMs===x.start-x.due));
+ a.ok(r.rows.at(-1).waitMs>0);
+});
+test('queue waits for the same device with spare places and respects the deadline',async()=>{
+ const population={phone:1,sensor:.1,queue:true,radio:true};
+ const c=cfg({users:1,iot:1,seconds:10,population});
+ const run=ms=>simulate(c,async(x,args,sleep)=>{await sleep(ms);return 'valid'});
+ const r=await run(1500);
+ a.equal(r.status,'finished');a.equal(r.rows.length,11);
+ a.ok(r.rows[1].airStart>=r.rows[0].end);
+ a.ok(r.rows.every(x=>x.waitMs===x.airStart-x.due));
+ const cut=await run(15000);a.equal(cut.status,'stopped');a.ok(cut.unstarted>0);
+ a.throws(()=>cfg({population:{...population,queue:'false'}}));
+});
+test('companion completion closes the queue without replay',async()=>{
+ const pair={info:{cycles:2,status:'finished'},start(){},done:false,finish(){}};
+ const r=await simulate(cfg({limit:1,population:{...base.population,queue:true}}),async(x,args,sleep)=>{await sleep(3000);pair.done=true;return 'valid'},null,pair);
+ a.equal(r.rows.length,1);a.equal(r.unstarted,399);
 });

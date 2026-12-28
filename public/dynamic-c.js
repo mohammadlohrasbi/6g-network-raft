@@ -16,12 +16,12 @@ function input(box,key,title,v,min,max){
  el.append(n);$(box).append(el);
 }
 const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const population=()=>$('popMode').checked?{phone:+$('phoneRate').value,sensor:+$('sensorRate').value,radio:$('popRadio').checked}:undefined;
+const population=()=>$('popMode').checked?{phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,radio:$('popRadio').checked}:undefined;
 function switchPopulation(){
  const on=$('popMode').checked;
  for(const key of ['users','iot'])$(key).max=on?200:40;
  $('popOptions').hidden=!on;
- for(const name of ['phoneRate','sensorRate','popRadio'])$(name).disabled=!on;
+ for(const name of ['phoneRate','sensorRate','popRadio','popQueue'])$(name).disabled=!on;
  $('tps').parentNode.hidden=$('tps').disabled=on;
  $('weights').closest('details').hidden=on;
  $('eco').closest('details').hidden=on;
@@ -53,7 +53,7 @@ function budget(){
    const slots=Math.round(total*seconds);
    $('popFormula').textContent=users+' گوشی × '+pop.phone+' + '+iot+' حسگر × '+pop.sensor+' = '+Number(total.toFixed(3))+' درخواست در ثانیه';
    const bad=[pop.phone,pop.sensor].some(v=>Math.abs(v*seconds-Math.round(v*seconds))>1e-7);
-   $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots+' نوبت در چرخه · سقف '+slots*(test?.cycles||1)+' نوبت'+(test?' · آزمون همراه از ابتدا فعال می‌شود.':'');
+   $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots+' نوبت در چرخه · سقف '+slots*(test?.cycles||1)+' نوبت'+(pop.queue?(test?' · صف تا پایان آزمون همراه یا سقف زمان':' · صف تا سقف '+(seconds+Math.min(11*seconds,3600))+' ثانیه برای ارسال'):' · حذف هنگام اشباع')+(test?' · آزمون همراه از ابتدا فعال می‌شود.':'');
    return;
  }
  if($('eco').checked){
@@ -137,6 +137,12 @@ function show(r){
      tiles['رومینگ معتبر']=valid.filter(x=>x.handover).length;
    }tiles['دیرکرد']=count(a,'late');
    tiles['باقی‌مانده از سقف']=Math.max(0,r.planned-a.length);
+   if(r.config.population?.queue){
+     const admitted=a.filter(x=>Number.isFinite(x.waitMs));
+     tiles['P95 انتظار از موعد (ms)']=num(p95(admitted.map(x=>({ms:x.waitMs}))));
+     tiles['P95 از موعد تا ثبت (ms)']=num(p95(valid.map(x=>({ms:x.end-x.due}))));
+     tiles['ارسال واقعی در ثانیه']=num(sent.length*1000/r.elapsed);
+   }
    if(r.config.waitForSlot){
      tiles['نوبت منتظر ظرفیت']=sent.filter(x=>x.waitMs>0).length;
      tiles['جمع انتظار (s)']=num(sent.reduce((v,x)=>v+(x.waitMs||0),0)/1000);
@@ -145,7 +151,7 @@ function show(r){
    if(r.pairedPolicySetup)tiles['سیاست آزمون همراه']=r.pairedPolicySetup.outcome;
    if(r.policySetup)tiles['ثبت اولیهٔ سیاست']=r.policySetup.outcome;
    if(a.some(x=>x.diagnostic==='policy_missing'))tiles['سیاست یافت نشد']=a.filter(x=>x.diagnostic==='policy_missing').length;
-   $('meta').textContent+=' · '+(r.config.population?'بار جمعیتی':r.config.eco?'کم‌مصرف':r.config.waitForSlot?'انتظار برای ظرفیت':'زمان‌بندی ثابت')+(r.config.finishFlows?' · اولویت مسیر':'');
+   $('meta').textContent+=' · '+(r.config.population?(r.config.population.queue?'بار جمعیتی با صف':'بار جمعیتی با حذف'):r.config.eco?'کم‌مصرف':r.config.waitForSlot?'انتظار برای ظرفیت':'زمان‌بندی ثابت')+(r.config.finishFlows?' · اولویت مسیر':'');
  }
  const panel=$('stageSummary');
  panel.hidden=preview||!r.test||!r.config.finishFlows;
