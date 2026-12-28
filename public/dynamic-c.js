@@ -16,7 +16,7 @@ function input(box,key,title,v,min,max){
  el.append(n);$(box).append(el);
 }
 const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const population=()=>$('popMode').checked?{phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked}:undefined;
+const population=()=>$('popMode').checked?{phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked,...($('adaptive').checked?{adaptive:true}:{})}:undefined;
 function switchPopulation(){
  const on=$('popMode').checked;
  for(const key of ['users','iot'])$(key).max=on?200:40;
@@ -40,8 +40,11 @@ $('popMode').onchange=switchPopulation;
 const values=()=>({population:population(),recordHeights:$('recordHeights').checked,...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),seedPolicy:$('popMode').checked?$('popSeed').checked:!$('eco').checked&&$('seedPolicy').checked,eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:population()?undefined:labels.map((_,i)=>+$('w'+i).value)});
 function queueControls(){
  const on=$('popMode').checked, suite=on&&$('pairName').value==='suite';
+ const smart=on&&$('adaptive').checked;
+ if(smart)$('popRadio').checked=$('popQueue').checked=true;
+ $('popRadio').disabled=!on||smart;
  if(suite)$('popQueue').checked=$('popDrain').checked=true;
- $('popQueue').disabled=!on||suite;
+ $('popQueue').disabled=!on||suite||smart;
  $('drainBox').hidden=!on||!$('pairName').value||!$('popQueue').checked;
  $('popDrain').disabled=suite||$('drainBox').hidden;
  $('popPolicy').textContent=suite?'در مجموعهٔ جمعیتی، صف و تکمیل نوبت‌ها برای همهٔ مراحل روشن‌اند. هر مرحله نتیجهٔ مستقل دارد.':'';
@@ -154,7 +157,8 @@ function show(r){
  $('ecoResume').hidden=!left.length||s.status==='running'||!!active;
  $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
  $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
- $('meta').textContent=[r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
+ if(r.completedWithRejections)$('state').textContent='کامل با رد رادیویی';
+ $('meta').textContent=[r.config.population?.adaptive?(preview?'طرح هندسی اولیه · رتبه‌بندی فقط هنگام اجرا':'مدل هوشمند'):r.config.population?'مدل پایه':'',r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
  if($('cMeters')&&typeof scenarioProgress==='function'){
    const m=scenarioProgress(r,catalog.targets);
    $('cMeters').hidden=preview;
@@ -173,6 +177,14 @@ function show(r){
    if(r.config.population){
      tiles['ظرفیت پر']=a.filter(x=>x.diagnostic==='global_limit').length;
      tiles['دستگاه مشغول']=a.filter(x=>x.diagnostic==='device_pending').length;
+     const rejects=a.filter(x=>x.rejectInfo);
+     tiles['رد قطعی پوشش']=count(a,'radio_rejected');
+     tiles['بازیابی موفق پس از رد']=rejects.filter(x=>x.outcome==='valid').length;
+     if(r.config.population.adaptive){
+       tiles['در انتظار رادیویی']=a.filter(x=>x.radioState==='waiting').length;
+       tiles['استعلام هشت آنتن']=a.reduce((n,x)=>n+(x.radioChecks?.length||0),0);
+       tiles['تلاش مجدد ارسال']=a.reduce((n,x)=>n+Math.max(0,(x.attempts||0)-1),0);
+     }
      tiles['رومینگ معتبر']=valid.filter(x=>x.handover).length;
    }tiles['دیرکرد']=count(a,'late');
    tiles['باقی‌مانده از سقف']=Math.max(0,r.planned-a.length);
@@ -272,9 +284,9 @@ $('svg').onclick=()=>download('svg',new XMLSerializer().serializeToString($('cha
 $('json').onclick=()=>download('json',JSON.stringify(run,null,2),'application/json');
 $('csv').onclick=()=>{
  const cols='id mode seq due phase segment kind group device sensor step previous handover x y nearest org channel contract fn op bytes start end ms outcome txid code block error waitMs lagMs diagnostic'.split(' ');
- if(run.config.population)cols.push('distanceM','rssDbm','airStart','airMs','txMilliJ');
+ if(run.config.population)cols.push('distanceM','rssDbm','airStart','airMs','txMilliJ','selected','attempts','radioWaitMs','recoveryMs','radioChecks','rejections');
  const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:x[k])).join(','))].join('\r\n'),'text/csv');
+ download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:Array.isArray(x[k])?JSON.stringify(x[k]):x[k])).join(','))].join('\r\n'),'text/csv');
 };
 async function catalogLoad(){
  catalog=await call();active=catalog.active;
@@ -322,7 +334,7 @@ $('redo').onclick=()=>action(async()=>{
  $('pairName').value='suite';switchPopulation();
  for(const k of ['users','iot','speed','seconds','seed','limit'])$(k).value=c[k];
  $('phoneRate').value=c.population.phone;$('sensorRate').value=c.population.sensor;
- $('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
+ $('adaptive').checked=!!c.population.adaptive;$('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
  $('rest').value=rest;$('popSeed').checked=!!c.seedPolicy;
  suiteUI.select(names);
  for(const [key,value] of Object.entries(spec)){
@@ -536,7 +548,7 @@ function atlasData(data){
    if(!row.device||!valid(row)||!Number.isFinite(t)||t<0)continue;
    if(!tracks.has(row.device))tracks.set(row.device,[]);
    tracks.get(row.device).push({...pos(row),t,row});
-   end=Math.max(end,t);
+   end=Math.max(end,t,...(row.rejections||[]).map(e=>e.at));
  }
  const devices=Array.from(tracks,([id,samples],i)=>{
    samples.sort((a,b)=>a.t-b.t);
@@ -601,6 +613,12 @@ function atlasFrame(state,time,selected,opts){
     for(const p of points.filter(p=>p.row.handover))svg+=`<path d="M${p.x} ${p.y-6}l6 6-6 6-6-6Z" stroke="#c5a5ff" stroke-width="2" fill="#222546"/>`;
   }
   if(opts.link&&d.site)svg+=`<line x1="${d.x}" y1="${d.y}" x2="${d.site.x}" y2="${d.site.y}" stroke="${selected?col:'#d8e5f5'}" stroke-width="1.6" stroke-dasharray="4 6" opacity="${selected ? .95 : current.length>20 ? .27 : .65}"/>`;
+ }
+ for(const d of devices)if(!selected||d.key===selected)for(const a of d.samples){
+   for(const failure of a.row.rejections||[]){
+     if(failure.at>time||![failure.x,failure.y].every(Number.isFinite))continue;
+     svg+='<path transform="translate('+(50+.06*failure.x)+' '+(50+.06*failure.y)+')" stroke="#ff6675" stroke-width="3" d="M-6 -6L6 6M-6 6L6 -6"/>';
+   }
  }
  svg+='</g><rect x="50" y="50" width="600" height="600" rx="8" stroke="#45748d" fill="none"/>';
  for(let i=0;i<=10;i+=2)svg+=`<text x="${50+i*60}" y="671" text-anchor="middle">${i}</text><text x="37" y="${55+i*60}" text-anchor="end">${i}</text>`;

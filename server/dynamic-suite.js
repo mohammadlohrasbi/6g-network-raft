@@ -79,9 +79,10 @@ async function execute(bundle,first,{create,save,activate,run,ready}){
      await run(r,pair);
      r.test.coverage=coverage(r);
      if(r.config?.population&&r.status==='finished'&&(
-       r.rows.length!==r.planned||r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))||
+       r.rows.length!==r.planned||r.rows.some(x=>!['valid','read_ok','radio_rejected'].includes(x.outcome))||
        r.test.status!=='finished'||r.test.expectedRows&&r.test.completeRows!==r.test.expectedRows))r.status='partial';
      r.test.stageStatus=r.status;
+     r.test.radioRejected=r.rows.filter(x=>x.outcome==='radio_rejected').length;
      if(r.status==='failed'||r.stop||!['finished','partial'].includes(r.test.status)){
        report.status=r.status==='failed'?'failed':'stopped';break;
      }

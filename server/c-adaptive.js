@@ -1,0 +1,72 @@
+'use strict';
+function reject(row,error){
+ if(row.failureStage!=='endorsement')return null;
+ const details=error?.details;
+ if(!Array.isArray(details)||!details.length)return null;
+ const matches=details.map(d=>/out of coverage: SINR (-?\d+) mdB on (antenna-[1-8]) is below the (-?\d+) mdB threshold/i.exec(d.message||''));
+ if(!matches.every(m=>m&&m[0]===matches[0][0]))return null;
+ const [,v,cell,t]=matches[0];
+ return {sinrDb:+v/1000,cell,thresholdDb:+t/1000};
+}
+function choose(cells,last){
+ if(!Array.isArray(cells)||cells.length!==8||new Set(cells.map(a=>a.servingCell)).size!==8||
+ cells.some(a=>!/^antenna-[1-8]$/.test(a.servingCell)||!['sinrMilliDb','rssiMilliDbm','distanceM','freeHz','usedCapacity','maxCapacity'].every(k=>Number.isFinite(a[k]))))throw Error('Invalid RankCells response');
+ const ready=a=>a.sinrMilliDb>=-6000&&a.freeHz>0&&(!a.maxCapacity||a.usedCapacity<a.maxCapacity);
+ const best=cells.filter(ready).sort((a,b)=>b.sinrMilliDb-a.sinrMilliDb||b.freeHz-a.freeHz||b.rssiMilliDbm-a.rssiMilliDbm||a.distanceM-b.distanceM)[0]||cells[0];
+ const old=cells.find(a=>a.servingCell===last);
+ return old&&ready(old)&&(old.sinrMilliDb>=-3000||best.sinrMilliDb-old.sinrMilliDb<(old.sinrMilliDb<-5000?500:2000))?old:best;
+}
+async function transmit({row,task,client,sleep,elapsed,halt,smart}){
+ const spatial=smart&&row.contract.startsWith('LocationBased');
+ const begin=elapsed();
+ if(spatial)row.radioChecks=[];
+ let deferred=false;
+ for(let i=0;;i++){
+   if(i){
+     row.radioState='waiting';
+     await sleep(i*1000);
+     if(halt())return row.rejectInfo?'radio_rejected':'late';
+     task.move(elapsed());
+   }
+   if(spatial){
+     row.radioState='ranking';
+     const cells=await client.rank(row).catch(e=>{row.diagnostic='rank_failed';throw e});
+     const best=choose(cells,task.last);
+     const top=cells[0];
+     row.radioChecks.push({at:elapsed(),x:row.x,y:row.y,top:top.servingCell,sinrDb:top.sinrMilliDb/1000,selected:best.servingCell,selectedDb:best.sinrMilliDb/1000});
+     row.radioWaitMs=elapsed()-begin;
+     if(halt())return row.rejectInfo?'radio_rejected':'late';
+     // Only the contract can choose the final serving cell. Probe again after movement.
+     if(top.sinrMilliDb< -6000&&!deferred&&!row.sensor&&!row.rejectInfo){deferred=true;continue;}
+     task.select(best,!!row.rejectInfo);
+     row.radioState='sending';
+   }
+   if(row.airMs){
+     row.airStart=elapsed();
+     row.txMilliJ=(row.totalAirMs=(row.totalAirMs||0)+row.airMs)/10;
+     await sleep(row.airMs);
+     if(halt())return row.rejectInfo?'radio_rejected':'late';
+   }
+   row.start??=elapsed();
+   row.attempts=(row.attempts||0)+1;
+   // Isolate proposal IDs. A commit timeout must never re-enter this loop.
+   const attempt={...row};
+   for(const k of ['txid','failureStage','endorsement','block','code'])delete attempt[k];
+   const copy=()=>{for(const k of ['txid','failureStage','endorsement','block','code']){delete row[k];if(k in attempt)row[k]=attempt[k]}};
+   try{
+     const result=await client.send(attempt,task.args);
+     copy();
+     if(row.rejectInfo&&result==='valid')row.recoveryMs=elapsed()-row.rejections[0].at;
+     return result;
+   }catch(e){
+     copy();
+     const info=reject(attempt,e);
+     if(!info)throw e;
+     row.rejectInfo=info;
+     (row.rejections??=[]).push({...info,txid:row.txid,at:elapsed(),x:row.x,y:row.y,org:row.org});
+     row.endorsement=[{org:'org'+row.org+'MSP',reason:'خارج از پوشش رادیویی'}];
+     if(!spatial||row.attempts>=3||halt())return 'radio_rejected';
+   }
+ }
+}
+module.exports={choose,reject,transmit};

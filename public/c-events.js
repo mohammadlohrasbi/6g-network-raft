@@ -6,7 +6,7 @@ const CEvents=(()=>{
  LogAccessAudit:'ممیزی دسترسی',LogAccessControl:'کنترل دسترسی',LogAntennaAudit:'ممیزی آنتن',LogComplianceAudit:'ممیزی انطباق',LogConnectionAudit:'ممیزی اتصال',LogFault:'خطا',LogInterference:'تداخل',LogIoTActivity:'فعالیت حسگر',LogIoTAudit:'ممیزی حسگر',LogNetworkAudit:'ممیزی شبکه',LogNetworkPerformance:'عملکرد شبکه',LogPerformance:'عملکرد',LogPerformanceAudit:'ممیزی عملکرد',LogPolicyAudit:'ممیزی سیاست',LogPolicyChange:'تغییر سیاست',LogResourceAudit:'ممیزی منابع',LogSecurityAudit:'ممیزی امنیت',LogSecurityEvent:'رخداد امنیتی',LogSession:'نشست',LogSessionAudit:'ممیزی نشست',LogTraffic:'ترافیک',LogUserActivity:'فعالیت کاربر',LogUserAudit:'ممیزی کاربر',
  ManageAntenna:'مدیریت آنتن',ManageIoTDevice:'مدیریت حسگر',ManageNetwork:'مدیریت شبکه',ManageSession:'مدیریت نشست',ManageUser:'مدیریت کاربر',MonitorInterference:'پایش تداخل',MonitorIoT:'پایش حسگر',MonitorNetwork:'پایش شبکه',MonitorResourceUsage:'پایش مصرف منابع',MonitorTraffic:'پایش ترافیک',OptimizeNetwork:'بهینه‌سازی شبکه',RegisterIoT:'ثبت حسگر',RegisterUser:'ثبت کاربر',RevokeIoT:'لغو دسترسی حسگر',RevokeUser:'لغو دسترسی کاربر',SecureCommunication:'ارتباط امن',SetPolicy:'تعریف سیاست',UpdatePolicy:'به‌روزرسانی سیاست',VerifyIdentity:'بررسی هویت'
  };
- const labels={valid:'ثبت معتبر',read_ok:'خواندن موفق',invalid:'نامعتبر',pending:'در انتظار پاسخ',unconfirmed:'بی‌تأیید',busy:'ارسال نشد · ظرفیت پر',late:'ارسال نشد · دیرکرد',planned:'فقط پیش‌نمایش'};
+ const labels={radio_rejected:'رد پوشش رادیویی',valid:'ثبت معتبر',read_ok:'خواندن موفق',invalid:'نامعتبر',pending:'در انتظار پاسخ',unconfirmed:'بی‌تأیید',busy:'ارسال نشد · ظرفیت پر',late:'ارسال نشد · دیرکرد',planned:'فقط پیش‌نمایش'};
  const kinds={priority:'پوشش اولیه',coverage:'پوشش',weighted:'انتخاب وزنی',flow:'مسیر دستگاه',retry:'تلاش تکمیلی',setup:'آماده‌سازی C',paired:'آماده‌سازی همراه'};
  function purpose(x){
    if(x.fn==='CreateBenchmarkPolicy')return 'ایجاد سیاست آزمایشی';
@@ -17,7 +17,7 @@ const CEvents=(()=>{
  function reasons(x){return (x.endorsement||[]).map(t=>[t.org,t.reason].filter(Boolean).join(' · ')).join('، ');}
  function describe(x,r){
    const status=r.mode==='preview'?'planned':x.outcome;
-   const state={valid:'نوشتن معتبر در '+x.channel+(x.block!=null?' · بلوک '+x.block:''),
+   const state={radio_rejected:'پیشنهاد پیش از ثبت رد شد. مسیر از ابتدا شروع می‌شود.',valid:'نوشتن معتبر در '+x.channel+(x.block!=null?' · بلوک '+x.block:''),
     read_ok:'پاسخ دریافت شد؛ خواندن دفترکل را تغییر نمی‌دهد.',
     invalid:'تغییر پیشنهادی در وضعیت دفترکل اعمال نشد.',
     pending:'نتیجه هنوز مشخص نیست.',unconfirmed:x.op==='read'?'دریافت پاسخ تأیید نشد.':'ثبت قطعی مشخص نیست؛ پیش از تکرار، شناسه را بررسی کنید.',
@@ -28,7 +28,7 @@ const CEvents=(()=>{
      if(status==='valid')flow=x.handover?'رومینگ ثبت شد؛ ادامه از گام ۲':x.step===4?'ممیزی موفق؛ مسیر کامل شد':'گام '+(x.step+1)+' انجام شد؛ گام بعدی '+(x.step+2);
      if(['invalid','unconfirmed'].includes(status))flow='مولد مسیر را به گام اول برمی‌گرداند.';
    }
-   const detail=({device_pending:'پاسخ درخواست قبلی همین دستگاه نرسیده بود.',global_limit:'همهٔ جایگاه‌های ارسال پر بودند.',link_deadline:'مهلت هنگام شبیه‌سازی پیوند تمام شد.',cancel_before_gateway:'پیش از ارسال به درگاه توقف انجام شد.'})[x.diagnostic]||(x.diagnostic==='policy_missing'?'سیاست اولیه پیدا نشد.':x.error||'');
+   const detail=x.rejectInfo?'کیفیت '+x.rejectInfo.sinrDb+' dB در '+x.rejectInfo.cell+' زیر آستانهٔ '+x.rejectInfo.thresholdDb+' dB بود. '+(x.recoveryMs!=null?'بازیابی در '+x.recoveryMs+' میلی‌ثانیه':x.error||''):({device_pending:'پاسخ درخواست قبلی همین دستگاه نرسیده بود.',global_limit:'همهٔ جایگاه‌های ارسال پر بودند.',link_deadline:'مهلت هنگام شبیه‌سازی پیوند تمام شد.',cancel_before_gateway:'پیش از ارسال به درگاه توقف انجام شد.'})[x.diagnostic]||(x.diagnostic==='policy_missing'?'سیاست اولیه پیدا نشد.':x.error||'');
    return {status,result:labels[status]||'نامشخص',purpose:purpose(x),effect:state,flow,detail,source:kinds[x.kind]||x.kind||''};
  }
  function rows(r){

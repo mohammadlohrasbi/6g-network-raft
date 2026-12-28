@@ -67,7 +67,7 @@ const suiteUI=(()=>{
    for(const t of s.stages){
      const tr=node(table,'tr',''),m=t.coverage||{};
      if(t===r.test||t.dynamicId===r.id)tr.style.background='#d5ede8';
-     for(const val of [titles[t.name],t.targets??'تخصصی',t.requests??'—',states[t.stageStatus||t.status]||t.status,
+     for(const val of [titles[t.name],t.targets??'تخصصی',t.requests??'—',t.radioRejected&&t.stageStatus==='finished'?'کامل با '+t.radioRejected+' رد پوشش':states[t.stageStatus||t.status]||t.status,
        m.channels==null?'—':m.channels+'/20',m.successful==null?'—':m.successful+(pop?'':'/90'),m.during??'—',
        ...(pop?[m.generated==null?'—':m.generated+'/'+m.planned,m.overlap_sent??'—',m.after_tool_sent??'—',m.overlap_ms==null?'—':fmt(m.overlap_ms/1000),m.peak_queue??'—',fmt(m.wait95_ms),fmt(m.generated_rps),fmt(m.sent_rps)]:[]),
        fmt(m.valid_tps),fmt(m.p95_ms),fmt(m.kbps)])node(tr,'td',String(val));
@@ -80,8 +80,8 @@ const suiteUI=(()=>{
    const csv=node(p,'button','دریافت CSV مقایسهٔ مراحل');csv.type='button';
    csv.onclick=()=>{
      const keys=['sent','channels','attempted','successful','during','duringChannels','valid','elapsed_ms','valid_tps','p95_ms','kbps',...(pop?['planned','generated','peak_queue','waiting_at_close','unstarted','overlap_sent','after_tool_sent','overlap_ms','wait95_ms','generated_rps','sent_rps']:[])];
-     const lines=[['suite_id','profile','dynamic_id','test_id','stage_status','test_status','planned_tool_requests',...keys]];
-     for(const t of s.stages)lines.push([s.id,t.name,t.dynamicId,t.id,t.stageStatus,t.status,t.requests,...keys.map(k=>t.coverage?.[k])]);
+     const lines=[['suite_id','profile','dynamic_id','test_id','stage_status','test_status','planned_tool_requests','radio_rejected',...keys]];
+     for(const t of s.stages)lines.push([s.id,t.name,t.dynamicId,t.id,t.stageStatus,t.status,t.requests,t.radioRejected,...keys.map(k=>t.coverage?.[k])]);
      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.map(line=>line.join(',')).join('\r\n')],{type:'text/csv'}));
      a.download='dynamic-suite-'+s.id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
    };
