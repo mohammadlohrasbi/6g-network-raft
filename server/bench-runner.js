@@ -275,6 +275,7 @@ function parseTape(text) {
   const summary = text.match(/tx:\s*(\d+),\s*duration:\s*(?:(\d+)m)?([\d.]+)(ms|µs|us|ns|s),\s*tps:\s*([\d.]+)/i);
   if (summary) {
     m.successCount = parseInt(summary[1], 10);
+    m.summaryCount=m.successCount;
     const seconds = {s:1, ms:1e-3, 'µs':1e-6, us:1e-6, ns:1e-9};
     m.durationSec = Number(summary[2] || 0) * 60 + Number(summary[3]) * seconds[summary[4].toLowerCase()];
     m.tps = parseFloat(summary[5]);
@@ -339,7 +340,7 @@ function parseTape(text) {
 function runTapeTarget(target, opts, job) {
   return new Promise((resolve) => {
     const cfgPath = path.join(
-      RUN_DIR, job.id, `tape-${target.channel}-${target.contract}.yaml`);
+      RUN_DIR, job.id, `tape-${target.channel}-${target.contract}${opts.shard?'-org'+opts.shard:''}.yaml`);
     let child, configuredArgBytes;
     try {
       const cfg = buildTapeConfig({
@@ -388,6 +389,7 @@ function runTapeTarget(target, opts, job) {
       clearTimeout(timer);
       job._children.delete(child);
       const m = parseTape(out);
+      if(opts.shard)m.blockLines=out.split('\n').filter(x=>/Block\s+\d+\s+Tx\s+\d+/.test(x)).join('\n');
       m.configuredArgBytes = configuredArgBytes;
       // A spatial contract refuses every write until its antenna layout
       // exists. That reads as a flat failure unless it is named.
@@ -598,6 +600,14 @@ function runCaliperTarget(target, opts, job) {
         workload.module = path.resolve(__dirname, 'research-workload.js');
         workload.arguments.genericModule = path.resolve(CALIPER_WORKSPACE, 'workload/generic-write.js');
         workload.arguments.traceDirectory = traceDirectory;
+        if(opts.routing){
+          const orgs=require('./org-load').order(opts.routing.shares);
+          const available=yaml.load(fs.readFileSync(netPath,'utf8')).organizations;
+          const msps=opts.routing.shares.map((n,i)=>n?config.getOrg(i+1).mspId:null);
+          for(const m of msps.filter(Boolean))if(!available.some(o=>o.mspid===m&&o.identities?.certificates?.length))
+            throw Error('Missing Caliper identity: '+m);
+          workload.arguments.routing={orgs,msps};
+        }
         if(opts.policyKey && target.channel==='policychannel' && target.contract==='UpdatePolicy' && !opts.queryOnly)
           workload.arguments.policyKey=opts.policyKey;
         workload.arguments.argBytes = opts.argBytes;
@@ -829,7 +839,7 @@ function resultsToCsv(job) {
   };
   const rows = job.results.map((r) => [
     job.id, job.tool, job.options.policy, r.repeat, r.channel, r.contract, r.fn,
-    job.options.orgNums.join('|'), job.options.rate, job.options.txNumber,
+    job.options.routing?'population':job.options.orgNums.join('|'), job.options.rate, job.options.txNumber,
     job.options.workers, job.options.orgNums.length,
     r.tps, r.durationSec, r.blockCount, r.avgBlockSize,
     r.latencyReported ? r.latencyAvg : '', r.latencyReported ? r.latencyMin : '',
@@ -884,6 +894,7 @@ function startJob(body = {}, researchTrace = false) {
   options.researchTrace = researchTrace;
   if (researchTrace) {
     if(body.policyKey && /^dc-[a-f0-9-]{36}$/.test(body.policyKey))options.policyKey=body.policyKey;
+    if(body.routing)options.routing=body.routing;
     options.argBytes = body.argBytes;
     options.queryOnly = body.queryOnly === true;
   }
@@ -958,7 +969,9 @@ async function runOneTarget(job, target, rep, runner) {
               + 'set for the whole run. Use Caliper for this target.',
           };
         } else {
-          outcome = await runner(target, opts, job);
+          outcome = tool==='tape'&&opts.routing
+            ? await require('./org-load').tape(target,opts,job,runner,parseTape)
+            : await runner(target, opts, job);
         }
       } catch (err) {
         outcome = { ok: false, error: err.message };
@@ -972,6 +985,7 @@ async function runOneTarget(job, target, rep, runner) {
         fn: target.fn,
         repeat: rep,
         ok: !!outcome.ok,
+        parts:outcome.parts,
         reported: {
           sendRate: Number.isFinite(m.sendRate) ? m.sendRate : null,
           committed: Number.isFinite(m.successCount) ? m.successCount : null,

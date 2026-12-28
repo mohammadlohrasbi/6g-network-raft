@@ -14,6 +14,10 @@ function metrics(dir, workers, committed, rejected, deadline) {
   const slotted=(last-first)/1000;
   const values={trace_send_tps:lastSubmit>first?(starts.length-1)*1000/(lastSubmit-first):null,last_submit_ms:lastSubmit,trace_count:samples.length, args_bytes:bytes, first_submit_ms:first,last_response_ms:last,
     offered_args_bps:slotted>0?bytes*8/slotted:null};
+  if(samples.every(s=>Number.isInteger(s[4]))){
+    values.orgAttempts=Array(8).fill(0);
+    for(const s of samples)values.orgAttempts[s[4]-1]++;
+  }
   // Mixed results cannot map individual byte counts or latencies to valid commits.
   if (!Number.isInteger(committed)||!Number.isInteger(rejected)||committed+rejected!==samples.length||slotted<=0)return values;
   values.client_valid_tps=committed/slotted;

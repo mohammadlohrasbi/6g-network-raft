@@ -16,7 +16,7 @@ function input(box,key,title,v,min,max){
  el.append(n);$(box).append(el);
 }
 const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const population=()=>$('popMode').checked?{phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked,...($('adaptive').checked?{adaptive:true}:{})}:undefined;
+const population=()=>$('popMode').checked?{...($('orgLoad').checked?{distribute:true}:{}),phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked,...($('adaptive').checked?{adaptive:true}:{})}:undefined;
 function switchPopulation(){
  const on=$('popMode').checked;
  for(const key of ['users','iot'])$(key).max=on?200:40;
@@ -68,7 +68,7 @@ function budget(){
    const cycles=test?.cycles||1,period=cycles*seconds,stages=test?.names?.length??1;
    const cap=period+(!test||pop.drain?Math.min(11*period,3600):0);
    $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots*cycles>12000?'بیش از ۱۲۰۰۰ نوبت در هر مرحله. تعداد چرخه‌ها را کاهش دهید.':
-     slots*cycles+' نوبت در هر مرحله · '+stages+' مرحله · '+slots*cycles*stages+' نوبت C در کل · '+(pop.queue?'صف با مهلت ارسال '+cap+' ثانیه در هر مرحله':'حذف هنگام اشباع')+(test?' · شروع هم‌زمان با ابزار':'');
+     slots*cycles+' نوبت در هر مرحله · '+stages+' مرحله · '+slots*cycles*stages+' نوبت C در کل · '+(pop.queue?'صف با مهلت ارسال '+cap+' ثانیه در هر مرحله':'حذف هنگام اشباع')+(test?' · شروع هم‌زمان با ابزار':'')+(test&&pop.distribute?' · توزیع جمعیتی برای Caliper و Tape':'');
    return;
  }
  if($('eco').checked){
@@ -158,6 +158,24 @@ function show(r){
  $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
  $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
  if(r.completedWithRejections)$('state').textContent='کامل با رد رادیویی';
+ const box=$('orgSummary'),totals=r.test?.orgTotals;
+ box.hidden=!r.config.population?.distribute;
+ box.replaceChildren();
+ if(!box.hidden){
+   const title=document.createElement('strong');
+   title.textContent=totals?'توزیع بار ابزار همراه · موج '+totals.waves:
+     'تقسیم جمعیتی فقط هنگام اجرای Caliper یا Tape فعال است. پیش‌نمایش تراکنشی ارسال نمی‌کند.';
+   box.append(title);
+   if(totals){
+     const table=document.createElement('table');
+     const add=(arr)=>{const tr=table.insertRow();for(const val of arr)tr.insertCell().textContent=val;};
+     add(['سازمان','دستگاه در موج اخیر','سهم تجمعی','تلاش Caliper','گزارش Tape']);
+     totals.planned.forEach((n,i)=>add(['Org'+(i+1),totals.latest.counts[i],n,totals.caliperAttempts[i],totals.tapeReported[i]]));
+     const note=document.createElement('small');
+     note.textContent='دستگاه با مکان اولیهٔ تخمینی در موج اخیر '+totals.latest.estimated+' · ردیف فاقد گزارش کامل '+totals.missing+' · ستون‌های ابزار فقط ردیف‌های پردازش‌شده را نشان می‌دهند. تلاش معادل ثبت معتبر نیست.';
+     box.append(table,note);
+   }
+ }
  $('meta').textContent=[r.config.population?.adaptive?(preview?'طرح هندسی اولیه · رتبه‌بندی فقط هنگام اجرا':'مدل هوشمند'):r.config.population?'مدل پایه':'',r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
  if($('cMeters')&&typeof scenarioProgress==='function'){
    const m=scenarioProgress(r,catalog.targets);
@@ -334,7 +352,7 @@ $('redo').onclick=()=>action(async()=>{
  $('pairName').value='suite';switchPopulation();
  for(const k of ['users','iot','speed','seconds','seed','limit'])$(k).value=c[k];
  $('phoneRate').value=c.population.phone;$('sensorRate').value=c.population.sensor;
- $('adaptive').checked=!!c.population.adaptive;$('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
+ $('orgLoad').checked=!!c.population.distribute;$('adaptive').checked=!!c.population.adaptive;$('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
  $('rest').value=rest;$('popSeed').checked=!!c.seedPolicy;
  suiteUI.select(names);
  for(const [key,value] of Object.entries(spec)){

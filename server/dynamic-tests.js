@@ -52,6 +52,7 @@ function prepare(spec,c,live,check,adapter,width){
  function sync(){
    if(!info.id)return;
    if(type==='research'){
+     if(child.orgTotals)info.orgTotals=child.orgTotals;
      info.completeRows=child.rows.filter(row=>row.ok&&(row.responses_ok??row.committed)===child.txNumber).length;
      info.incompleteRows=child.rows.length-info.completeRows;
      info.remainingRows=Math.max(0,info.expectedRows-child.rows.length);
@@ -68,6 +69,10 @@ function prepare(spec,c,live,check,adapter,width){
        child.policyKey=info.policyKey;
      }
      child.dynamicId=parent.id;
+     if(type==='research'&&c.population?.distribute){
+       child.org='population';
+       Object.defineProperty(child,'distribution',{value:require('./org-load').tracker(parent)});
+     }
      child.started=new Date().toISOString();
      info.id=child.id;
      try{

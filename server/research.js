@@ -59,12 +59,19 @@ function swapUsed() {
 }
 async function measureWave(run, condition, rep, level, width, offset, groups) {
   const batch=run.targets.slice(offset, offset+width);
+  const routing=run.distribution?.();
+  if(routing){
+    routing.shares=require('./org-load').allocate(routing.counts,run.txNumber,run.waves.length);
+    run.orgTotals??={planned:Array(8).fill(0),caliperAttempts:Array(8).fill(0),tapeReported:Array(8).fill(0),missing:0};
+    Object.assign(run.orgTotals,{latest:routing,waves:run.waves.length+1});
+    routing.shares.forEach((n,i)=>run.orgTotals.planned[i]+=n*batch.length);
+  }
   const before=fabricCpu.sample(groups);
   const cpuStart = cpuTotals();
   let minFreeBytes = os.freemem();
   let peakSwap=swapUsed();
   const energy=startCounter(process.env.RESEARCH_ENERGY_COUNTER_UJ);
-  const job = runner.startJob({...condition, policyKey:run.policyKey, repeat:1, concurrency:width, org:1, policy:'any',
+  const job = runner.startJob({...condition,routing, policyKey:run.policyKey, repeat:1, concurrency:width, org:1, policy:'any',
     keyPrefix:'r' + run.id + '-' + rep + '-' + level + '-' + offset, txNumber:run.txNumber,
     selection:{mode:'targets',targets:batch,includeAntennaDep:true,includeReadOnly:condition.queryOnly===true}}, true);
   run.current = {job:job.id, level, rep, batch};
@@ -83,7 +90,7 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
   const sumCommitted=job.results.reduce((n,r)=>n+(r.reported?.committed??0),0);
   const wallSeconds=(Date.parse(job.finishedAt)-Date.parse(job.startedAt))/1000;
   const allCounts=job.results.length===batch.length && job.results.every(r=>Number.isFinite(r.reported?.committed));
-  run.waves.push({rep,level,job:job.id,targets:batch,wall_s:wallSeconds,energy_counter_j:joules,
+  run.waves.push({rep,level,routing,job:job.id,targets:batch,wall_s:wallSeconds,energy_counter_j:joules,
     committed:allCounts?sumCommitted:null,
     peer_cpu_ms:allCounts?fabricCpu.cost(before,after,1,'peer',8):null,
     orderer_cpu_ms:allCounts?fabricCpu.cost(before,after,1,'orderer',3):null,
@@ -93,9 +100,23 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
     const measured = condition.tool==='caliper' && runner.RUN_DIR ? metrics(path.join(runner.RUN_DIR,job.id,target.channel+'-'+target.contract),
       condition.workers,row?.reported?.committed,row?.reported?.rejected,run.deadline_ms) : {};
 
-    const valid = job.status === 'finished' && !!row?.ok;
+    const routed={};
+    let verified=true;
+    if(routing){
+      const cal=condition.tool==='caliper';
+      const observed=cal?measured.orgAttempts:routing.shares.map((n,i)=>n?(row?.parts?.find(p=>p.org===i+1)?.reported??null):0);
+      const totals=run.orgTotals[cal?'caliperAttempts':'tapeReported'];
+      verified=routing.shares.every((n,i)=>observed?.[i]===n);
+      if(!observed||observed.includes(null))run.orgTotals.missing++;
+      observed?.forEach((n,i)=>{if(n!=null)totals[i]+=n;});
+      Object.assign(routed,{org:'population',org_planned:routing.shares.join('|'),
+        org_devices:routing.counts.join('|'),org_estimated:routing.estimated,
+        org_caliper_attempts:cal?observed?.join('|'):undefined,
+        org_tape_reported:cal?undefined:observed.join('|'),org_verified:verified,tapeParts:row?.parts});
+    }
+    const valid = job.status === 'finished' && !!row?.ok && verified;
     run.rows.push({
-      ...target,...measured,...row?.peerBlocks,
+      ...target,...measured,...row?.peerBlocks,...routed,
       tape_connections:condition.connections ?? null,
       tape_clients_per_connection:condition.clientsPerConn ?? null,
       tape_burst:condition.burst ?? null,
@@ -115,7 +136,7 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
       host_cpu_pct:ticks > 0 ? 100 * (1 - (cpuEnd.idle - cpuStart.idle) / ticks) : null,
       host_min_free_bytes:minFreeBytes, committed:condition.queryOnly?null:row?.reported?.committed ?? null, rejected:row?.reported?.rejected ?? null,
       blocks:row?.blockCount ?? null, avg_block_size:row?.avgBlockSize ?? null,
-      error:row?.error || job.error || (valid ? null : job.status),
+      error:row?.error || job.error || (!verified?'Organization counts incomplete':valid ? null : job.status),
       tool_output:run.scope==='network' ? undefined : row?.output || ''
     });
   }
@@ -209,7 +230,7 @@ function prepare(body,readCheck,preview=false){
     repeat,txNumber,conditions,
     started:stamp(),status:'running',current:null,rows:[],org:1,policy:'any',concurrency:1,
     host:preview?null:{energy_counter_source:process.env.RESEARCH_ENERGY_COUNTER_UJ || null,arch:os.arch(),cpus:os.cpus().length,memory_bytes:os.totalmem(),kernel:os.release(),node:process.version,
-      measurement_sha256:['bench-runner','research','research-workload','research-metrics','research-energy'].reduce((hash,file)=>hash.update(fs.readFileSync(require.resolve('./'+file))),createHash('sha256')).digest('hex'),
+      measurement_sha256:['bench-runner','research','research-workload','research-metrics','research-energy','org-load'].reduce((hash,file)=>hash.update(fs.readFileSync(require.resolve('./'+file))),createHash('sha256')).digest('hex'),
       runner_sha256:createHash('sha256').update(fs.readFileSync(require.resolve('./bench-runner'))).digest('hex'),
       checkout:git(['rev-parse','HEAD']),tracked_changes:git(['status','--short','--untracked-files=no'])}};
   return run;
@@ -287,15 +308,15 @@ router.get('/:id/:format?',async (req,res,next)=>{
   }
   if(req.params.format==='transactions.csv'){
     res.attachment(run.id+'-transactions.csv').type('text/csv');
-    res.write('job,channel,contract,repeat,level,worker,submit_epoch_ms,response_epoch_ms,latency_ms,argument_bytes,within_deadline,round_all_valid,operation,request_success\r\n');
+    res.write('job,channel,contract,repeat,level,worker,submit_epoch_ms,response_epoch_ms,latency_ms,argument_bytes,within_deadline,round_all_valid,operation,request_success,invoker_org\r\n');
     for(const row of run.rows.filter(r=>r.trace_count)){
       for(let i=0;i<row.workers;i++){
         if(res.destroyed)return;
         const file=path.join(runner.RUN_DIR,row.job,row.channel+'-'+row.contract,'trace-'+i+'.json');
         const samples=JSON.parse(await fs.promises.readFile(file,'utf8'));
-        for(const [start,end,bytes,success] of samples){
+        for(const [start,end,bytes,success,org] of samples){
           const values=[row.job,row.channel,row.contract,row.rep,row.level,i,start,end,end-start,bytes,
-            end-start<=run.deadline_ms,row.operation==='query'?row.responses_ok===row.trace_count && row.rejected===0:row.rejected===0 && row.committed===row.trace_count,row.operation||'write',success??(row.rejected===0 && (row.responses_ok??row.committed)===row.trace_count?true:null)];
+            end-start<=run.deadline_ms,row.operation==='query'?row.responses_ok===row.trace_count && row.rejected===0:row.rejected===0 && row.committed===row.trace_count,row.operation||'write',success??(row.rejected===0 && (row.responses_ok??row.committed)===row.trace_count?true:null),org??(run.org===1?1:null)];
           if(!res.write(values.join(',')+'\r\n')){
             if(res.destroyed)return;
             await new Promise(resolve=>{
@@ -340,7 +361,7 @@ router.get('/:id/:format?',async (req,res,next)=>{
   if(req.params.format!=='csv') return res.sendStatus(404);
   const fields=['id','profile','channel','contract','txNumber','org','policy','rep','level','tool','target_tps','workers','job','start','end','ok','throughput_tps','latency_avg_ms','committed','rejected','blocks','avg_block_size','requested_kbps','nominal_record_bytes','measured_send_tps','client_valid_tps','args_bytes','offered_args_bps','committed_args_bps','trace_count','first_submit_ms','last_response_ms','p50_ms','p95_ms','p99_ms','within_deadline','deadline_ms','max_response_gap_ms','host_cpu_pct','host_min_free_bytes','host_peak_used_bytes','host_peak_swap_bytes','trace_send_tps','target_arg_bytes','last_submit_ms','operation','response_tps','responses_ok','configured_arg_bytes','tape_configured_bps','tool_duration_s','energy_counter_j','error',
     'tape_connections','tape_clients_per_connection','tape_burst','peer_block_count','peer_block_min_tx',
-    'peer_block_max_tx','peer_block_p95_tx','peer_gap_count','peer_gap_mean_ms'];
+    'peer_block_max_tx','peer_block_p95_tx','peer_gap_count','peer_gap_mean_ms','org_devices','org_estimated','org_planned','org_caliper_attempts','org_tape_reported','org_verified'];
   const csv=[fields.join(',')];
   for(const row of run.rows){
     const record={...run,...row};

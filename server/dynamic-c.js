@@ -28,6 +28,8 @@ function config(body={}){
    if(typeof queue!=='boolean'||typeof radio!=='boolean'||![phone,sensor].every(v=>Number.isFinite(v)&&v>=0.001&&v<=20&&Math.abs(v*1000-Math.round(v*1000))<1e-8))
      throw Error('نرخ هر دستگاه باید مثبت با حداکثر سه رقم اعشار باشد.');
    c.population={phone,sensor,radio};
+   if(pop.distribute!==undefined&&typeof pop.distribute!=='boolean')throw Error('Invalid distribution option');
+   if(pop.distribute)c.population.distribute=true;
    if(pop.adaptive!==undefined&&typeof pop.adaptive!=='boolean')throw Error('Invalid adaptive option');
    if(pop.adaptive){
      if(!radio||!queue)throw Error('مدل هوشمند نیاز به صف و رادیو دارد.');

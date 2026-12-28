@@ -11,6 +11,7 @@ exports.createWorkloadModule = () => {
     async initializeWorkloadModule(index, workers, round, args, adapter, context) {
       file = path.join(args.traceDirectory, 'trace-' + index + '.json');
       const measured = Object.create(adapter);
+      let cursor=index;
       measured.sendRequests = async request => {
         if(args.policyKey && !args.queryOnly)request.contractArguments[0]=args.policyKey;
         const size = request.contractArguments.reduce((sum, arg) => sum + Buffer.byteLength(String(arg)), 0);
@@ -22,6 +23,13 @@ exports.createWorkloadModule = () => {
           request.contractArguments[field] += 'x'.repeat(args.argBytes - size);
           bytes = args.argBytes;
         }
+        let org;
+        if(args.routing){
+          org=args.routing.orgs[cursor];
+          if(!org)throw Error('Caliper worker exceeded organization quota');
+          cursor+=workers;
+          request.invokerMspId=args.routing.msps[org-1];
+        }
         const start = performance.timeOrigin + performance.now();
         let success=null;
         try {
@@ -30,7 +38,7 @@ exports.createWorkloadModule = () => {
           if(typeof status?.IsSuccessful==='function')success=status.IsSuccessful();
           return response;
         } catch(error){success=false;throw error;}
-        finally { samples.push([start, performance.timeOrigin + performance.now(), bytes, success]); }
+        finally { samples.push([start, performance.timeOrigin + performance.now(), bytes, success,...(org?[org]:[])]); }
       };
       if (args.queryOnly) {
         query = () => measured.sendRequests({contractId:args.contractId, invokerMspId:args.mspId,
