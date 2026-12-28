@@ -21,14 +21,14 @@ const CEvents=(()=>{
     read_ok:'پاسخ دریافت شد؛ خواندن دفترکل را تغییر نمی‌دهد.',
     invalid:'تغییر پیشنهادی در وضعیت دفترکل اعمال نشد.',
     pending:'نتیجه هنوز مشخص نیست.',unconfirmed:x.op==='read'?'دریافت پاسخ تأیید نشد.':'ثبت قطعی مشخص نیست؛ پیش از تکرار، شناسه را بررسی کنید.',
-    busy:'ظرفیت درخواست‌های هم‌زمان پر بود؛ تراکنشی ساخته نشد.',
+    busy:x.diagnostic==='device_pending'?'دستگاه مشغول بود و تراکنشی ساخته نشد.':'ظرفیت درخواست‌های هم‌زمان پر بود؛ تراکنشی ساخته نشد.',
     late:'مهلت ارسال گذشت؛ تراکنشی ساخته نشد.',planned:'هیچ درخواستی به شبکه ارسال نشده است.'}[status]||'نتیجه مشخص نیست.';
    let flow='';
    if(x.kind==='flow'){
      if(status==='valid')flow=x.handover?'رومینگ ثبت شد؛ ادامه از گام ۲':x.step===4?'ممیزی موفق؛ مسیر کامل شد':'گام '+(x.step+1)+' انجام شد؛ گام بعدی '+(x.step+2);
      if(['invalid','unconfirmed'].includes(status))flow='مولد مسیر را به گام اول برمی‌گرداند.';
    }
-   const detail=x.diagnostic==='policy_missing'?'سیاست اولیه پیدا نشد.':x.error||'';
+   const detail=({device_pending:'پاسخ درخواست قبلی همین دستگاه نرسیده بود.',global_limit:'همهٔ جایگاه‌های ارسال پر بودند.',link_deadline:'مهلت هنگام شبیه‌سازی پیوند تمام شد.',cancel_before_gateway:'پیش از ارسال به درگاه توقف انجام شد.'})[x.diagnostic]||(x.diagnostic==='policy_missing'?'سیاست اولیه پیدا نشد.':x.error||'');
    return {status,result:labels[status]||'نامشخص',purpose:purpose(x),effect:state,flow,detail,source:kinds[x.kind]||x.kind||''};
  }
  function rows(r){
@@ -41,6 +41,7 @@ const CEvents=(()=>{
    const idx=(typeof document==='undefined'?require('./c-trees'):CTrees).index(r).lookup;
    const quote=v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
    const keys='turn seq relative_block observed_in_block failureStage endorsement_detail due start end ms waitMs device org nearest kind phase channel contract fn op txid block code status source purpose result effect flow detail key'.split(' ');
+   if(r.config?.population)keys.push('diagnostic','distanceM','rssDbm','airStart','airMs','txMilliJ');
    return '\uFEFFrun_id,mode,'+keys.join(',')+'\r\n'+list.map(x=>{
      const y={...x,...describe(x,r),turn:x.seq==null?'':x.seq+1,relative_block:idx.get(x.seq)?.relative,observed_in_block:idx.get(x.seq)?.count,endorsement_detail:reasons(x)};
      return [r.id,r.mode,...keys.map(k=>y[k])].map(quote).join(',');

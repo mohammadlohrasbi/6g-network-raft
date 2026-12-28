@@ -14,13 +14,13 @@ const topics={
  delay:['تأخیر و انتظار',[
  ['mean','میانگین تأخیر ثبت','Mean write latency','ms'],['p50','میانهٔ ثبت','P50 write latency','ms'],['p95','صدک ۹۵ ثبت','P95 write latency','ms'],['p99','صدک ۹۹ ثبت','P99 write latency','ms'],
  ['read95','صدک ۹۵ خواندن موفق','P95 read latency','ms'],['wait95','صدک ۹۵ انتظار ظرفیت','P95 admission wait','ms'],['due95','صدک ۹۵ از موعد تا تأیید','P95 due to commit','ms']]],
- quality:['موفقیت و کیفیت خدمت',[
+ quality:['موفقیت و کیفیت خدمت',[['roams','تعداد رومینگ معتبر','Valid handovers','events'],['roam95','صدک ۹۵ ثبت رومینگ','Handover commit P95','ms'],
  ['success','موفقیت از ارسال‌ها','Success','%'],['timely','موفقیت در مهلت','On-time success','%'],['unknown','بی‌تأیید از ارسال‌ها','Unconfirmed','%'],['invalid','نامعتبر از ارسال‌ها','Invalid','%'],
  ['drop','حذف از نوبت‌های پردازش‌شده','Skipped slots','%',1],['coverage','پوشش موفق هدف‌ها','Target coverage','%',1],['flows','تکمیل مسیر دستگاه‌ها','Completed flows','%',1]]],
  data:['نرخ داده', [['offered','دادهٔ ارسالی','Offered payload','kbit/s'],['good','دادهٔ ثبت معتبر','Committed payload','kbit/s']]],
  block:['دفترکل و بلوک',[['blocks','بلوک‌های دارای ثبت معتبر C','Observed blocks','blocks'],['density','میانگین ثبت معتبر C در هر بلوک مشاهده‌شده','Valid writes per block','tx/block']]],
  resources:['منابع سرور',[['cpu','میانگین نمونه‌های پردازنده','Mean sampled host CPU','%',1],['ram','کمترین حافظهٔ در دسترس','Minimum available RAM','MiB',1],['swap','بیشینهٔ Swap مصرفی','Peak swap','MiB',1]]],
- energy:['انرژی تخمینی',[['energy','انرژی با توان ثابت','Modeled energy','J',1],['cost','انرژی تخمینی به ازای هر ثبت','Modeled energy per write','J/write',1]]]};
+ energy:['انرژی تخمینی',[['uplink','انرژی ارسال دستگاه‌ها (مدل رادیویی)','Modeled uplink energy','mJ',1],['energy','انرژی با توان ثابت','Modeled energy','J',1],['cost','انرژی تخمینی به ازای هر ثبت','Modeled energy per write','J/write',1]]]};
 const all=Object.values(topics).flatMap(v=>v[1]),finite=x=>Number.isFinite(x)&&x>=0;
 const sum=a=>a.reduce((v,x)=>v+x,0),mean=a=>a.length?sum(a)/a.length:null;
 const pct=(a,b)=>b?100*a/b:null;
@@ -38,7 +38,8 @@ function measure(r,targets){
  const skipped=rows.filter(x=>['busy','late'].includes(x.outcome)).length;
  const due=writes.filter(x=>finite(x.end)&&finite(x.due)&&x.end>=x.due).map(x=>x.end-x.due).sort((a,b)=>a-b);
  const delay=clean(sent,'waitMs'),rlat=clean(reads,'ms');
- const values={valid:rate(writes.length),send:rate(sent.length),read:rate(reads.length),per:devices?rate(writes.length/devices):null,
+ const roams=writes.filter(x=>x.handover===true);
+ const values={roams:roams.length,roam95:q(clean(roams,'ms')),uplink:r.config.population?.radio&&rows.some(x=>finite(x.airStart))?sum(rows.filter(x=>finite(x.airStart)).map(x=>x.txMilliJ)):null,valid:rate(writes.length),send:rate(sent.length),read:rate(reads.length),per:devices?rate(writes.length/devices):null,
  mean:mean(lat),p50:q(lat,50),p95:q(lat),p99:q(lat,99),read95:q(rlat),wait95:q(delay),due95:q(due),
  success:pct(success.length,sent.length),unknown:pct(sent.filter(x=>x.outcome==='unconfirmed').length,sent.length),
  invalid:pct(sent.filter(x=>x.outcome==='invalid').length,sent.length),
@@ -64,6 +65,8 @@ function describe(r,targets){
 const value=(c,x)=>x==='mix'?100*c.iot/(c.users+c.iot):c[x];
 function signature(a,x){
  const config={...a.config};
+ // At fixed per-device rates a population sweep necessarily changes the sum.
+ if(config.population&&['users','iot','mix'].includes(x))delete config.tps;
  if(x==='mix'){config.population=config.users+config.iot;delete config.users;delete config.iot}else delete config[x];
  return stable({config,test:a.test,site:a.site,layout:a.layout,suite:a.suite});
 }
@@ -165,10 +168,10 @@ function show(r,catalog,call){
   const deadline=+$('deadline').value,watts=+$('watts').value,energy=['energy','cost'].includes(k);
   $('deadline').parentElement.hidden=k!=='timely';$('watts').parentElement.hidden=!energy;
   const param=energy?' · '+fmt(watts)+' W (model)':k==='timely'?' · '+fmt(deadline)+' ms':'';
-  const note={
+  const note=k==='uplink'?'انرژی مدل‌شدهٔ ارسال آرگومان‌ها در پیوند بالارونده، بر حسب میلی‌ژول. تنها برای مدل جمعیتی با رادیوی روشن.':{
    rate:'نرخ بر کل زمان واقعی C تا آخرین پاسخ محاسبه می‌شود. ثبت معتبر فقط نوشتن موفق است. ارسال شامل خواندن هم هست.',
    delay:'صدک با رتبهٔ رو به بالا برای هر اجرا محاسبه می‌شود. انتظار ظرفیت فقط از waitMs ثبت‌شده و تأخیر از موعد فقط از ردیف‌های معتبر دارای زمان‌بندی به دست می‌آید.',
-   quality:'موفقیت شامل خواندن موفق و ثبت معتبر است. مخرجِ در مهلت، همهٔ ارسال‌هاست. حذف بر نوبت‌های پردازش‌شده بدون تلاش تکمیلی تقسیم می‌شود. پوشش نسبت به فهرست فعلی و مسیر نسبت به کل دستگاه‌هاست.',
+   quality:'رومینگ فقط با ثبت معتبر شمارش می‌شود. صدک آن فاصلهٔ ارسال به Fabric تا تأیید است. موفقیت شامل خواندن موفق و ثبت معتبر است. مخرجِ در مهلت، همهٔ ارسال‌هاست. حذف بر نوبت‌های پردازش‌شده بدون تلاش تکمیلی تقسیم می‌شود. پوشش نسبت به فهرست فعلی و مسیر نسبت به کل دستگاه‌هاست.',
    data:'مجموع بایت آرگومان‌ها × ۸ تقسیم بر ۱۰۰۰ و زمان واقعی اجرا به ثانیه. حجم بلوک، پاسخ و سربار ارتباط در آن نیست.',
    block:'کلید بلوک ترکیب کانال و شمارهٔ بلوک است. فقط نوشتن معتبر C شمرده می‌شود. تراکنش‌های دیگر بلوک و ابزار همراه در این اعداد نیستند.',
    resources:'نمونه‌های کل سرور در طول اجرا، شامل سرویس‌های دیگر. میانگین CPU ساده است و نمونه‌های بدون مقدار کنار گذاشته می‌شوند.',
@@ -206,6 +209,7 @@ function show(r,catalog,call){
   }
   if(energy&&!(watts>0))info='برای فعال شدن برآورد، توان فرضی مثبت را به وات وارد کنید.';
   if(k==='timely'&&!(deadline>0))info='مهلت مثبت بر حسب میلی‌ثانیه لازم است.';
+  if(r.config.population&&['users','iot','mix'].includes(x))info+=' · نرخ هر دستگاه ثابت است و نرخ کل تابع جمعیت است.';
   $('info').textContent=info;
   $('note').textContent=active?'بازهٔ ناقص آخر حذف می‌شود. زمان شروع، دستگاه فعال را تعیین می‌کند و زمان پاسخ، ثبت را. ممکن است ثبت مربوط به ارسال بازهٔ قبل باشد. این رابطهٔ مشاهده‌شده برای سنجش اثر علّی افزایش جمعیت کافی نیست.':note;
   const paper=energy?4:axis[2];
@@ -255,7 +259,7 @@ function show(r,catalog,call){
  $('axis').onchange=changeAxis;$('topic').onchange=changeTopic;
  $('partial').onchange=$('metric').onchange=$('channel').onchange=draw;
  $('deadline').oninput=$('watts').oninput=draw;
- $('ref').textContent='مبنا '+r.id.slice(0,8)+' · '+r.config.users+' گوشی · '+r.config.iot+' حسگر · '+r.config.tps+' درخواست در ثانیه · بذر '+r.config.seed+' · '+(r.test?.name||'مستقل');
+ $('ref').textContent='مبنا '+r.id.slice(0,8)+' · '+r.config.users+' گوشی · '+r.config.iot+' حسگر · '+r.config.tps+' درخواست در ثانیه '+(r.config.population?'· بار جمعیتی · نرخ هر گوشی '+r.config.population.phone+' و حسگر '+r.config.population.sensor+' ':'')+'· بذر '+r.config.seed+' · '+(r.test?.name||'مستقل');
  changeAxis();
 }
 let current=null;

@@ -16,7 +16,28 @@ function input(box,key,title,v,min,max){
  el.append(n);$(box).append(el);
 }
 const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const values=()=>({recordHeights:$('recordHeights').checked,...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:labels.map((_,i)=>+$('w'+i).value)});
+const population=()=>$('popMode').checked?{phone:+$('phoneRate').value,sensor:+$('sensorRate').value,radio:$('popRadio').checked}:undefined;
+function switchPopulation(){
+ const on=$('popMode').checked;
+ for(const key of ['users','iot'])$(key).max=on?200:40;
+ $('popOptions').hidden=!on;
+ for(const name of ['phoneRate','sensorRate','popRadio'])$(name).disabled=!on;
+ $('tps').parentNode.hidden=$('tps').disabled=on;
+ $('weights').closest('details').hidden=on;
+ $('eco').closest('details').hidden=on;
+ for(let i=0;i<labels.length;i++)$('w'+i).disabled=on;
+ const suite=$('pairName').querySelector('option[value="suite"]');
+ suite.disabled=on;
+ if(on){
+   $('eco').checked=false;
+   for(const key of queueKeys)$(key).checked=false;
+   if($('pairName').value==='suite')$('pairName').value='';
+ }
+ $('pairName').dispatchEvent(new Event('change',{bubbles:true}));
+ $('allow').checked=false;budget();controls();
+}
+$('popMode').onchange=switchPopulation;
+const values=()=>({population:population(),recordHeights:$('recordHeights').checked,...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:population()?undefined:labels.map((_,i)=>+$('w'+i).value)});
 function controls(){
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
@@ -26,6 +47,15 @@ function controls(){
 }
 function budget(){
  const {tps,seconds,users,iot,finishFlows,waitForSlot,test}=values(),n=tps*seconds;
+ const pop=population();
+ if(pop){
+   const phones=users*pop.phone,sensors=iot*pop.sensor,total=phones+sensors;
+   const slots=Math.round(total*seconds);
+   $('popFormula').textContent=users+' گوشی × '+pop.phone+' + '+iot+' حسگر × '+pop.sensor+' = '+Number(total.toFixed(3))+' درخواست در ثانیه';
+   const bad=[pop.phone,pop.sensor].some(v=>Math.abs(v*seconds-Math.round(v*seconds))>1e-7);
+   $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots+' نوبت در چرخه · سقف '+slots*(test?.cycles||1)+' نوبت'+(test?' · آزمون همراه از ابتدا فعال می‌شود.':'');
+   return;
+ }
  if($('eco').checked){
    $('budget').textContent='کم‌مصرف · '+n+' نوبت اسمی در چرخه · حداقل فاصله '+num(1/tps)+' ثانیه · ابتدا پوشش و سپس حرکت و بار ترکیبی';
    return;
@@ -75,6 +105,7 @@ function show(r){
    if(!preview)$('metric').value='valid';
  }
  run=r;
+ deviceReport(r);
  CEvents.show(r);
  if(typeof CStudy!=="undefined"){try{CStudy.show(r,catalog,call)}catch(error){$("cs-panel").hidden=true;console.error(error)}}
  const pace=r.pace,s=r.suite;
@@ -99,7 +130,12 @@ function show(r){
  const tiles=preview?{'نوبت برنامه':a.length,'جابه‌جایی فرضی':a.filter(x=>x.handover).length}:
  {'ارسال':sent.length,'ثبت معتبر':valid.length,'خواندن موفق':count(a,'read_ok'),'حذف نوبت':count(a,'busy')+count(a,'late'),'نامعتبر':count(a,'invalid'),'بی‌تأیید':count(a,'unconfirmed'),'ثبت در ثانیه':num(valid.length*1000/r.elapsed),'P95 ثبت (ms)':num(p95(valid)),'دادهٔ معتبر kb/s':num(valid.reduce((n,x)=>n+8*x.bytes,0)/r.elapsed)};
  if(!preview){
-   tiles['ظرفیت پر']=count(a,'busy');tiles['دیرکرد']=count(a,'late');
+   tiles['ظرفیت پر']=count(a,'busy');
+   if(r.config.population){
+     tiles['ظرفیت پر']=a.filter(x=>x.diagnostic==='global_limit').length;
+     tiles['دستگاه مشغول']=a.filter(x=>x.diagnostic==='device_pending').length;
+     tiles['رومینگ معتبر']=valid.filter(x=>x.handover).length;
+   }tiles['دیرکرد']=count(a,'late');
    tiles['باقی‌مانده از سقف']=Math.max(0,r.planned-a.length);
    if(r.config.waitForSlot){
      tiles['نوبت منتظر ظرفیت']=sent.filter(x=>x.waitMs>0).length;
@@ -109,7 +145,7 @@ function show(r){
    if(r.pairedPolicySetup)tiles['سیاست آزمون همراه']=r.pairedPolicySetup.outcome;
    if(r.policySetup)tiles['ثبت اولیهٔ سیاست']=r.policySetup.outcome;
    if(a.some(x=>x.diagnostic==='policy_missing'))tiles['سیاست یافت نشد']=a.filter(x=>x.diagnostic==='policy_missing').length;
-   $('meta').textContent+=' · '+(r.config.eco?'کم‌مصرف':r.config.waitForSlot?'انتظار برای ظرفیت':'زمان‌بندی ثابت')+(r.config.finishFlows?' · اولویت مسیر':'');
+   $('meta').textContent+=' · '+(r.config.population?'بار جمعیتی':r.config.eco?'کم‌مصرف':r.config.waitForSlot?'انتظار برای ظرفیت':'زمان‌بندی ثابت')+(r.config.finishFlows?' · اولویت مسیر':'');
  }
  const panel=$('stageSummary');
  panel.hidden=preview||!r.test||!r.config.finishFlows;
@@ -150,6 +186,37 @@ function show(r){
  for(const id of ['csv','json','svg'])$(id).disabled=false;
  draw();
 }
+function deviceReport(r){
+ const cfg=r.config,pop=cfg.population;
+ $('popReport').hidden=!pop;
+ if(!pop)return;
+ const preview=r.mode==='preview';
+ const header=['device','req_s','slots','sent','valid','pending_device','global_busy','late','invalid','unknown','valid_tps','p95_ms','handover_valid','last_site','x_m','y_m','rss_dBm','tx_mJ'];
+ const titles=['دستگاه','نرخ هدف','نوبت مصرفی','ارسال','ثبت معتبر','دستگاه مشغول','ظرفیت پر','دیرکرد','نامعتبر','بی‌تأیید','TPS معتبر','P95 ثبت (ms)','رومینگ معتبر','آخرین آنتن نزدیک','X (m)','Y (m)','RSS (dBm)','ارسال (mJ)'];
+ const groups=new Map();
+ for(const row of r.rows){
+   const label=row.device?.split('-').pop();
+   if(!groups.has(label))groups.set(label,[]);
+   groups.get(label).push(row);
+ }
+ const series=[];
+ for(const [type,n,rate] of [['U',cfg.users,pop.phone],['S',cfg.iot,pop.sensor]]){
+   for(let i=1;i<=n;i++){
+     const key=type+i,a=groups.get(key)||[],valid=a.filter(x=>x.outcome==='valid'),last=a.filter(x=>x.nearest).at(-1);
+     const values=[a.filter(x=>x.start!=null).length,valid.length,a.filter(x=>x.diagnostic==='device_pending').length,
+       a.filter(x=>x.diagnostic==='global_limit').length,count(a,'late'),count(a,'invalid'),count(a,'unconfirmed'),
+       r.elapsed>0?valid.length*1000/r.elapsed:null,p95(valid),valid.filter(x=>x.handover).length];
+     series.push([key,rate,a.length,...(preview?values.map(()=>null):values),last?.nearest,last?.x,last?.y,last?.rssDbm,
+       pop.radio&&!preview?a.reduce((z,x)=>z+(x.airStart!=null?x.txMilliJ:0),0):null]);
+   }
+ }
+ const tr=(a,tag)=>{const line=document.createElement('tr');for(const v of a){const cell=document.createElement(tag);cell.textContent=typeof v==='number'?Number(v.toFixed(4)):v??'—';line.append(cell);}return line;};
+ $('popHead').replaceChildren(tr(titles,'th'));
+ $('popBody').replaceChildren(...series.map(a=>tr(a,'td')));
+ $('popNote').textContent=(preview?'برنامهٔ فرضی با پاسخ فوری و موفق؛ هیچ ارسال واقعی انجام نشده است.':'نرخ ثبت هر دستگاه بر کل زمان واقعی جریان C محاسبه شده است. ')+
+ ' U گوشی و S حسگر است. نرخ هر گوشی '+pop.phone+' و هر حسگر '+pop.sensor+' درخواست در ثانیه. '+(pop.radio?'توان دریافتی و انرژی تخمینی‌اند.':'مدل رادیویی خاموش است.');
+ $('popCsv').onclick=()=>download('csv','\uFEFF'+[['run_id','mode','status',...header],...series.map(a=>[r.id,r.mode,r.status,...a])].map(a=>a.join(',')).join('\r\n'),'text/csv');
+}
 function download(ext,data,type){
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([data],{type}));
  link.download='C-'+run.mode+'-'+run.id+'-'+$('metric').value+'.'+ext;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
@@ -159,6 +226,7 @@ $('svg').onclick=()=>download('svg',new XMLSerializer().serializeToString($('cha
 $('json').onclick=()=>download('json',JSON.stringify(run,null,2),'application/json');
 $('csv').onclick=()=>{
  const cols='id mode seq due phase segment kind group device sensor step previous handover x y nearest org channel contract fn op bytes start end ms outcome txid code block error waitMs lagMs diagnostic'.split(' ');
+ if(run.config.population)cols.push('distanceM','rssDbm','airStart','airMs','txMilliJ');
  const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:x[k])).join(','))].join('\r\n'),'text/csv');
 };
@@ -184,8 +252,8 @@ async function action(fn){
 $('history').onchange=()=>action(async()=>{if($('history').value)show(await call('/'+$('history').value));});
 function ecoFields(){
  const on=$('eco').checked;
- $('queueOptions').hidden=on;
- for(const k of queueKeys)$(k).disabled=on;
+ $('queueOptions').hidden=on||!!population();
+ for(const k of queueKeys)$(k).disabled=on||!!population();
  $('tps').min=on?'0.1':'1';$('tps').step=on?'any':'1';$('seconds').max=on?1200:600;
  if(!on){$('tps').value=Math.max(1,Math.ceil(+$('tps').value));$('seconds').value=Math.min(600,+$('seconds').value);}
  $('restBox').hidden=$('rest').disabled=!on||$('pairName').value!=='suite';
@@ -220,6 +288,8 @@ action(async()=>{
  await catalogLoad();pairedUI.init(catalog);
  fields.forEach(row=>input('fields',...row));$('ecoPreset').disabled=false;
  catalog.groups.forEach(([,w],i)=>input('weights','w'+i,labels[i],w,0,100));
+ $('popMode').disabled=false;
+ if($('popMode').checked)switchPopulation();
  budget();
  if(active)await poll();
  else if(catalog.files.some(f=>f.id===new URLSearchParams(location.search).get('stage'))){
@@ -406,7 +476,8 @@ function atlasData(data){
    samples.sort((a,b)=>a.t-b.t);
    const sensor=!!samples[0].row.sensor;
    const match=/-d(\d+)$/.exec(id);
-   const n=match?Number(match[1])+1-(sensor?Number(data.config?.users||0):0):i+1;
+   const popId=/-[US](\d+)$/.exec(id);
+   const n=popId?Number(popId[1]):match?Number(match[1])+1-(sensor?Number(data.config?.users||0):0):i+1;
    return {key:'d'+i,samples,sensor,title:(sensor?'حسگر ':'گوشی ')+n,label:(sensor?'S':'U')+n};
  });
  const cells=sites.map((p,i)=>{

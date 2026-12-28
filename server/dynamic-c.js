@@ -20,6 +20,15 @@ function config(body={}){
  if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Invalid configuration');
  if(body.weights!==undefined&&(!Array.isArray(body.weights)||body.weights.length!==groups.length))throw Error('Nine weights required');
  const c={};
+ if(body.population!==undefined){
+   const pop=body.population;
+   if(!pop||typeof pop!=='object'||Array.isArray(pop)||body.eco||body.finishFlows||body.waitForSlot||body.test?.name==='suite')
+     throw Error('برای بار جمعیتی، زمان‌بندی مستقل یا یک آزمون همراه را انتخاب کنید.');
+   const {phone,sensor,radio=false}=pop;
+   if(typeof radio!=='boolean'||![phone,sensor].every(v=>Number.isFinite(v)&&v>=0.001&&v<=20&&Math.abs(v*1000-Math.round(v*1000))<1e-8))
+     throw Error('نرخ هر دستگاه باید مثبت با حداکثر سه رقم اعشار باشد.');
+   c.population={phone,sensor,radio};
+ }
  if(body.recordHeights===true)c.recordHeights=true;
  if(body.eco===true)c.eco=true;
  for(const key of ['waitForSlot','finishFlows','seedPolicy']){
@@ -28,15 +37,23 @@ function config(body={}){
      c[key]=true;
    }
  }
- for(const [name,value,min,max] of [['users',3,1,40],['iot',2,1,40],['seed',42,1,2147483647],['speed',15,0,60],['tps',2,1,20],['seconds',150,10,c.eco?1200:600],['limit',3,1,8]]){
+ for(const [name,value,min,max] of [['users',3,1,c.population?200:40],['iot',2,1,c.population?200:40],['seed',42,1,2147483647],['speed',15,0,60],['tps',2,1,20],['seconds',150,10,c.eco?1200:600],['limit',3,1,8]]){
+   if(name==='tps'&&c.population)continue;
    const n=body[name]??value;
    if(c.eco&&name==='tps'&&[0.1,0.25,0.5].includes(n)){c.tps=n;continue;}
    if(!Number.isInteger(n)||n<min||n>max)throw Error('Invalid '+name);
    c[name]=n;
  }
+ if(c.population){
+   const {phone,sensor}=c.population;
+   if([phone,sensor].some(v=>Math.round(v*1000)*c.seconds%1000))
+     throw Error('نرخ هر دستگاه × مدت چرخه باید عدد صحیح باشد. مثلاً برای نرخ ۰٫۱ مدت ۱۰۰ ثانیه را امتحان کنید.');
+   c.tps=(Math.round(phone*1000)*c.users+Math.round(sensor*1000)*c.iot)/1000;
+   if(c.tps>20)throw Error('نرخ مجموع دستگاه‌ها بیش از ۲۰ درخواست در ثانیه است.');
+ }
  if(c.eco&&(!Number.isInteger(c.tps*c.seconds)||c.tps*c.seconds<targets.length&&body.test==null))
    throw Error('تعداد نوبت باید صحیح باشد و اجرای مستقل حداقل ۹۰ نوبت نیاز دارد.');
- if(c.tps*c.seconds>3000)throw Error('حداکثر ۳۰۰۰ درخواست در هر اجرا');
+ if(Math.round(c.tps*c.seconds)>3000)throw Error('حداکثر ۳۰۰۰ درخواست در هر اجرا');
  c.weights=groups.map(([key,w],i)=>{
    const v=body.weights?.[i]??w;
    if(!Number.isInteger(v)||v<0||v>100)throw Error(key);
@@ -47,7 +64,19 @@ function config(body={}){
 }
 // Four equal phases in time, exact total N. Half-open intervals avoid double arrivals.
 function schedule(c){
- const n=c.seconds*c.tps, times=[];
+ const n=Math.round(c.seconds*c.tps), times=[];
+ if(c.population){
+   // Each device has its own periodic clock. Offset starts to avoid a burst at t=0.
+   for(const sensor of [false,true]){
+     const count=sensor?c.iot:c.users,rate=sensor?c.population.sensor:c.population.phone;
+     const slots=Math.round(c.seconds*rate);
+     for(let i=0;i<count;i++)for(let k=0;k<slots;k++){
+       const offset=(i+(sensor?0.75:0.25))/count;
+       times.push({phase:'population',actor:(sensor?c.users:0)+i,due:Math.floor((k+offset)*1000/rate)});
+     }
+   }
+   return times.sort((a,b)=>a.due-b.due||a.actor-b.actor);
+ }
  if(c.eco)return Array.from({length:n},(_,i)=>({phase:i<targets.length?'coverage':'mixed',due:Math.round(1000*i/c.tps)}));
  let done=0;
  for(const [phase,end] of [0.125,0.375,0.875,1].entries()){
@@ -73,19 +102,26 @@ function planner(c,sites,runId){
    const j=Math.floor(rng()*(i+1));[cycle[i],cycle[j]]=[cycle[j],cycle[i]];
  }
  const devices=Array.from({length:c.users+c.iot},(_,i)=>{
-   const angle=rng()*Math.PI*2;
-   return {key:prefix+'-d'+i,iot:i>=c.users,x:rng()*10000,y:rng()*10000,
+   const sensor=i>=c.users,index=sensor?i-c.users:i;
+   const rand=c.population?makeRng(c.seed+2*index+Number(sensor)):rng;
+   const angle=rand()*Math.PI*2;
+   return {key:prefix+'-'+(c.population?(sensor?'S':'U')+(index+1):'d'+i),iot:sensor,x:rand()*10000,y:rand()*10000,
      dx:Math.cos(angle),dy:Math.sin(angle),stage:0,busy:false};
  });
  const bounce=n=>10000-Math.abs(((n%20000+20000)%20000)-10000);
  let cover=0,actor=0,slot=0,first=0;
- return (seq,time,retry)=>{
+ return (seq,time,retry,owner)=>{
    let kind=['coverage','weighted','flow'][slot++%3],d,t,group='';
    const focus=c.finishFlows&&devices.some(x=>!x.completed);
    if(focus)kind='flow';
    if((c.eco||c.finishFlows)&&seq<cycle.length){t=cycle[seq];kind='priority';}
    if(retry){t=byName.get(retry);kind='retry';}
-   if(kind==='flow'){
+   if(c.population){
+     d=devices[owner];
+     if(!d)throw Error('Missing device clock');
+     kind='flow';
+     if(d.busy)return {row:{seq,kind,device:d.key,sensor:d.iot,outcome:'busy',diagnostic:'device_pending'}};
+   }else if(kind==='flow'){
      for(let i=0;i<devices.length;i++){
        const next=focus?devices[(first+i)%devices.length]:devices[actor++%devices.length];
        if(focus&&next.completed)continue;
@@ -124,7 +160,18 @@ function planner(c,sites,runId){
      if(p==='antennaID')args[i]=site.id;
      if(kind==='flow'&&['userID','entityID','deviceID'].includes(p))args[i]=d.key;
    });
-   const row={seq,kind,group,device:d.key,sensor:d.iot,x,y,nearest:site.id,org:site.org,
+   const link={};
+   if(c.population?.radio){
+     // Explicit illustrative uplink budget, not measured radio telemetry.
+     link.distanceM=Math.round(dist(site));
+     link.rssDbm=Math.round(20-40-30*Math.log10(Math.max(1,link.distanceM)));
+     const signal=t.params.indexOf('signal');
+     if(signal>=0)args[signal]=String(link.rssDbm);
+     const bps=1e6*Math.log2(1+10**((link.rssDbm+100)/10));
+     link.airMs=Math.ceil(8000*args.reduce((s,a)=>s+Buffer.byteLength(a),0)/bps);
+     link.txMilliJ=link.airMs/10;
+   }
+   const row={...link,seq,kind,group,device:d.key,sensor:d.iot,x,y,nearest:site.id,org:site.org,
      channel:t.channel,contract:t.contract,fn:t.writable?t.fn:t.readAllFn,op:t.writable?'write':'read',
      bytes:args.reduce((s,arg)=>s+Buffer.byteLength(arg),0)};
    if(kind==='flow'){row.step=d.stage;row.previous=d.previous??null;row.handover=changed&&d.stage>0;}
@@ -175,14 +222,14 @@ function gatewayClient(){
 }
 function newRun(c,mode){
  return {id:randomUUID(),mode,config:c,layoutSeed:BENCH_SEED,created:new Date().toISOString(),
-  status:'preparing',planned:c.tps*c.seconds,rows:[],samples:[],elapsed:0,stop:false};
+  status:'preparing',planned:Math.round(c.tps*c.seconds),rows:[],samples:[],elapsed:0,stop:false};
 }
 function preview(c){
  const r=newRun(c,'preview');
  const sites=Array.from({length:8},(_,i)=>({id:'antenna-'+(i+1),org:i+1,x:1250+2500*(i%4),y:i<4?2500:7500}));
  const plan=planner(c,sites,r.id);
- schedule(c).forEach(({phase,due},i)=>{
-   const task=plan(i,due);
+ schedule(c).forEach(({phase,due,actor},i)=>{
+   const task=plan(i,due,null,actor);
    r.rows.push({...task.row,phase,due,outcome:'planned'});task.finish(true);
  });
  r.sites=sites;r.status='preview';return r;
@@ -266,11 +313,20 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
        }
      }
      if(!c.waitForSlot&&(pending.size>=c.limit||elapsed()-due>500/c.tps+250)){
-       r.rows.push({seq,due,phase,outcome:pending.size>=c.limit?'busy':'late'});continue;
+       const skipped={seq,due,phase,outcome:pending.size>=c.limit?'busy':'late'};
+       if(c.population){
+         skipped.sensor=slot.actor>=c.users;
+         skipped.device='dc-'+r.id+'-'+(skipped.sensor?'S'+(slot.actor-c.users+1):'U'+(slot.actor+1));
+         skipped.diagnostic=skipped.outcome==='busy'?'global_limit':'late';
+       }
+       r.rows.push(skipped);continue;
      }
-     const task=plan(seq,elapsed()),row=task.row;
+     const task=plan(seq,elapsed(),null,slot.actor),row=task.row;
+     if(row.diagnostic==='device_pending'){r.rows.push({...row,phase,due});continue;}
      if(staged)row.segment=launched?'paired':seq<targets.length?'coverage':'flows';
-     Object.assign(row,{phase,due,start:elapsed(),outcome:'pending'});
+     Object.assign(row,{phase,due,outcome:'pending'});
+     if(row.airMs)row.airStart=elapsed();
+     else row.start=elapsed();
      if(c.waitForSlot){
        row.waitMs=Math.max(0,row.start-arrived);
        row.lagMs=Math.max(0,row.start-due);
@@ -278,12 +334,22 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      }
      r.rows.push(row);
      if(r.suite)issued.add(row.channel+'/'+row.contract);
-     const p=Promise.resolve().then(()=>client.send(row,task.args)).then(status=>{row.outcome=status;})
+     const p=Promise.resolve().then(async()=>{
+       if(row.airMs){
+         await sleep(row.airMs);
+         if(r.stop||elapsed()>=cap){
+           row.diagnostic=r.stop?'cancel_before_gateway':'link_deadline';
+           return 'late';
+         }
+         row.start=elapsed();
+       }
+       return client.send(row,task.args);
+     }).then(status=>{row.outcome=status;})
       .catch(e=>{row.outcome='unconfirmed';
         if(Array.isArray(e.details)&&e.details.some(x=>/policy .* does not exist/i.test(x?.message)))row.diagnostic='policy_missing';
         row.error=String(e.message||e).slice(0,240);})
       .finally(()=>{
-        row.end=elapsed();row.ms=row.end-row.start;
+        row.end=elapsed();if(row.start!=null)row.ms=row.end-row.start;
         const ok=['valid','read_ok'].includes(row.outcome);
         task.finish(ok);pending.delete(p);
         if(staged&&ok&&!launched){
@@ -292,7 +358,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
           Object.assign(r.preparation,{covered:covered.size,completed:finished.size,
             phase:covered.size===targets.length?'flows':'coverage'});
         }
-        bad=ok?0:bad+1;
+        if(row.start!=null)bad=ok?0:bad+1;
         if(bad>=6){r.stop=true;r.reason='شش درخواست پیاپی بدون موفقیت';}
       });
      pending.add(p);

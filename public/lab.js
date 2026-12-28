@@ -46,6 +46,8 @@
  const fa=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1});
  const value=k=>Number(id(k)?.value);
  function summary(){
+   if(id('popMode')?.checked){id('labPlan').hidden=true;return;}
+   id('labPlan').hidden=false;
    const n=value('users')+value('iot'),slots=value('seconds')*value('tps'),cycles=value('pair_cycles')||1;
    const rows=[['دستگاه',n],['نوبت در چرخه',slots],['اوج اسمی در ثانیه',value('tps')*(id('eco').checked?1:2)],['سقف هم‌زمان',value('limit')]];
    id('labPlan').replaceChildren(...rows.map(([label,v])=>{const e=mk('div','',label);e.prepend(mk('strong','',fa.format(v)));return e;}));
@@ -58,6 +60,7 @@
    for(const btn of document.querySelectorAll('[data-lab]')){
      btn.disabled=false;
      btn.onclick=()=>{
+       if(id('popMode')?.checked)id('popMode').click();
        const mode=btn.dataset.lab,fixed=mode==='fixed',load=mode==='load';
        for(const [k,v] of Object.entries({users:40,iot:30,speed:15,seed:42,seconds:fixed?150:600,tps:fixed?2:1,limit:fixed?3:8}))id(k).value=v;
        id('eco').checked=id('seedPolicy').checked=id('allow').checked=id('faultCheck').checked=false;

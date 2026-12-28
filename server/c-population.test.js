@@ -1,0 +1,103 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict');
+const d=require('./dynamic-c'),fig=require('../public/c-figures');
+const base={users:5,iot:10,seconds:100,population:{phone:.2,sensor:.1},speed:0,limit:8};
+const cfg=(extra={})=>d.config({...base,...extra});
+const preview=extra=>d.preview(cfg(extra));
+const sites=preview().sites;
+test('device clocks, independent identities, deterministic per-device location and derived load',()=>{
+ for(const users of [5,10,20]){
+   const r=preview({users,tps:19});
+   a.equal(r.config.tps,users*.2+1);
+   a.equal(r.rows.length,users*20+100);
+   a.equal(r.rows.length,r.planned);
+   a.ok(r.rows.every((x,i)=>x.outcome==='planned'&&x.kind==='flow'&&x.due<100000&&(!i||r.rows[i-1].due<=x.due)));
+   for(const id of new Set(r.rows.map(x=>x.device))){
+     const list=r.rows.filter(x=>x.device===id);
+     a.equal(list.length,list[0].sensor?10:20);
+     a.deepEqual(list.slice(0,6).map(x=>x.step),[0,1,2,3,4,0]);
+     a.equal(list[1].due-list[0].due,list[0].sensor?10000:5000);
+   }
+ }
+ const sensor=r=>r.rows.find(x=>x.device.endsWith('-S1'));
+ a.equal(sensor(preview()).x,sensor(preview({users:10})).x);
+ a.equal(preview({users:100,iot:200,population:{phone:.04,sensor:.01}}).planned,600);
+});
+test('population rejects incompatible scheduling, malformed and excessive rates',()=>{
+ for(const x of [{users:201},{eco:true},{test:{name:'suite'}},{waitForSlot:true},{finishFlows:true},{population:null},
+ {population:{phone:.123,sensor:.1}},{population:{phone:0,sensor:.1}},{population:{phone:2,sensor:2}},
+ {seconds:600,population:{phone:1,sensor:1}}])a.throws(()=>cfg(x));
+});
+async function simulate(c,send,customSleep,pair){
+ let now=0;
+ const r=d.newRun(c,'mock');
+ const queue=[];
+ const sleep=n=>new Promise(wake=>queue.push({at:now+Math.max(n,0),wake}));
+ let done=false;
+ const execution=d.execute(r,{sites:async()=>sites,send,close:async()=>{}},()=>{},()=>now,sleep,pair).finally(()=>done=true);
+ while(!done){
+   await new Promise(setImmediate);
+   if(done)break;
+   const event=queue.sort((a,b)=>a.at-b.at).shift();
+   a.ok(event,'blocked with no future wake-up');
+   now=event.at;customSleep?.(now,r);event.wake();
+ }
+ await execution;
+ return r;
+}
+test('independent device chains use actual IDs and send modeled signal only on opt in',async()=>{
+ const r=await simulate(cfg({population:{...base.population,radio:true}}),async(x,args)=>{
+   a.equal(args[0],x.device);
+   a.ok(x.start>=x.airStart+x.airMs);
+   if(x.contract==='LocationBasedSignalStrength')a.equal(args[1],String(x.rssDbm));
+   return 'valid';
+ });
+ a.equal(r.status,'finished');a.equal(r.completedDevices,15);
+ a.ok(fig.measure(r,[]).values.uplink>0);
+ a.equal(fig.measure(preview(),[]).values.uplink,null);
+});
+test('a pending device never borrows a different clock and resumes only after response',async()=>{
+ let release;
+ const r=await simulate(cfg(),x=>x.seq===0?new Promise(f=>release=f):'valid',n=>{if(n>12000&&release)release('valid')});
+ const first=r.rows[0].device;
+ const skipped=r.rows.filter(x=>x.diagnostic==='device_pending');
+ a.ok(skipped.length);a.ok(skipped.every(x=>x.device===first&&x.start==null));
+ a.equal(r.rows.filter(x=>x.device===first&&x.start!=null)[1].step,1);
+ a.equal(r.status,'partial');
+});
+test('cancel during radio delay sends no Fabric proposal',async()=>{
+ let calls=0;
+ const r=await simulate(cfg({population:{...base.population,radio:true}}),()=>{calls++;return 'valid'},(n,r)=>{if(r.rows.length)r.stop=true});
+ a.equal(calls,0);a.equal(r.status,'stopped');
+ a.equal(r.rows[0].diagnostic,'cancel_before_gateway');
+});
+test('one companion starts alongside C, drains, and ends a cycle early',async()=>{
+ let starts=0,finished=false;
+ const pair={info:{cycles:2,status:'finished'},start(){starts++},done:false,finish(){finished=true}};
+ const r=await simulate(cfg(),async x=>{if(x.seq===12)pair.done=true;return 'valid'},null,pair);
+ a.equal(starts,1);a.ok(finished);a.equal(r.planned,400);a.ok(r.rows.length<400);
+});
+test('history accepts only matching per-device rates, isolates shared-load runs and radio models',()=>{
+ const sig=(extra)=>fig.signature({config:cfg(extra)},'users');
+ a.equal(sig(),sig({users:10}));a.notEqual(sig(),sig({population:{phone:.1,sensor:.1}}));
+ a.notEqual(sig(),sig({population:{...base.population,radio:true}}));
+ a.notEqual(sig(),fig.signature({config:d.config()},'users'));
+});
+test('form, preview, device report and CSV retain their population and ordinary states',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const js=fs.readFileSync(path.join(__dirname,'../public/dynamic-c.js'),'utf8');
+ const elements={};
+ function make(){return {value:0,checked:false,parentNode:{},closest(){return this},querySelector(){return this},dispatchEvent(){},append(cell){(this.cells??=[]).push(cell)},replaceChildren(...rows){this.rows=rows}}}
+ const $=key=>elements[key]??=make();
+ const ctx={document:{getElementById:$,createElement:make},pairedUI:{values:()=>null},Event:class{},download:(e,text)=>ctx.csv=text};
+ vm.runInNewContext(js.slice(0,js.indexOf('function draw()'))+js.slice(js.indexOf('function deviceReport('),js.indexOf('function download('))+';this.values=values;',ctx);
+ for(const [k,v] of Object.entries({users:5,iot:10,phoneRate:.2,sensorRate:.1,seconds:100,seed:42,speed:0,limit:8,tps:17}))$(k).value=v;
+ $('popMode').checked=true;ctx.switchPopulation();
+ const r=d.preview(d.config(ctx.values()));
+ a.equal(r.planned,200);a.ok($('tps').disabled);
+ ctx.deviceReport(r);a.equal($('popBody').rows.length,15);
+ $('popCsv').onclick();a.equal(ctx.csv.split('\r\n').length,16);
+ a.match(ctx.csv,/preview,preview,U1,0.2,20,,,/);
+ $('popMode').checked=false;ctx.switchPopulation();a.equal(ctx.values().population,undefined);
+ a.equal($('tps').disabled,false);a.equal(ctx.values().tps,17);
+});
