@@ -27,6 +27,7 @@ function prepare(spec,c,live,check,adapter,width){
     requests:child.targets.length*child.conditions.length*child.repeat*child.txNumber,
     reports_per_second:child.reports_per_second,record_bytes:child.nominal_record_bytes}
     :{role:child.role,count:child.count,tps:child.tps}),deadline_ms:child.deadline_ms};
+ if(c.population?.drain)info.timeLimit=info.maxSeconds+Math.min(11*info.maxSeconds,3600);
  if(name==='load'){
    const waves=Math.ceil(info.targets/(width||1));
    info.nominalSeconds=Math.ceil(waves*info.repeat*info.txNumber*info.conditions.reduce((sum,x)=>sum+1/x.tps,0));

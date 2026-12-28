@@ -22,13 +22,15 @@ function config(body={}){
  const c={};
  if(body.population!==undefined){
    const pop=body.population;
-   if(!pop||typeof pop!=='object'||Array.isArray(pop)||body.eco||body.finishFlows||body.waitForSlot||body.test?.name==='suite')
-     throw Error('برای بار جمعیتی، زمان‌بندی مستقل یا یک آزمون همراه را انتخاب کنید.');
+   if(!pop||typeof pop!=='object'||Array.isArray(pop)||body.eco||body.finishFlows||body.waitForSlot||(body.test?.name==='suite'&&!pop.queue))
+     throw Error('برای مجموعهٔ جمعیتی صف را روشن و گزینه‌های استاندارد و کم‌مصرف را خاموش کنید.');
    const {phone,sensor,radio=false,queue=false}=pop;
    if(typeof queue!=='boolean'||typeof radio!=='boolean'||![phone,sensor].every(v=>Number.isFinite(v)&&v>=0.001&&v<=20&&Math.abs(v*1000-Math.round(v*1000))<1e-8))
      throw Error('نرخ هر دستگاه باید مثبت با حداکثر سه رقم اعشار باشد.');
    c.population={phone,sensor,radio};
    if(queue)c.population.queue=true;
+   if(pop.drain!==undefined&&typeof pop.drain!=='boolean')throw Error('گزینهٔ تخلیه معتبر نیست.');
+   if(queue&&(body.test?.name==='suite'||pop.drain))c.population.drain=true;
  }
  if(body.recordHeights===true)c.recordHeights=true;
  if(body.eco===true)c.eco=true;
@@ -276,15 +278,26 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    const nominal=cycles*c.seconds*1000;
    // Preserve original arrival times. The finite schedule is the FIFO backlog.
    const queued=c.population?.queue, actors=new Set();
-   const cap=queued&&!pair?nominal+Math.min(11*nominal,3600000):c.waitForSlot&&!pair?2*nominal:nominal;
+   const drain=queued&&c.population.drain;
+   if(queued)r.arrivals=Array.from({length:r.planned},(_,i)=>timeline[i%timeline.length].due+Math.floor(i/timeline.length)*c.seconds*1000);
+   const cap=queued&&(!pair||drain)?nominal+Math.min(11*nominal,3600000):c.waitForSlot&&!pair?2*nominal:nominal;
    const issued=new Set();
-   const complete=()=>launched&&pair.done&&(!r.suite||pair.info.status==='failed'||issued.size===targets.length);
+   const complete=()=>launched&&pair.done&&(
+     ['failed','cancelled'].includes(pair.info.status)||(!drain&&(!r.suite||issued.size===targets.length)));
+   const pause=async deadline=>{
+     while(!r.stop&&!complete()&&elapsed()<deadline){
+       r.elapsed=elapsed();
+       if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
+       if(!r.stop)await sleep(Math.min(500,Math.max(0,deadline-elapsed())));
+     }
+   };
    for(let seq=0;seq<r.planned;seq++){
      const slot=timeline[seq%timeline.length],phase=slot.phase;
      const due=slot.due+Math.floor(seq/timeline.length)*c.seconds*1000;
      if(r.stop||complete())break;
      const scheduled=due+shift;
-     await sleep(Math.max(0,Math.min(cap,scheduled)-elapsed()));
+     if(queued&&scheduled>elapsed())await pause(Math.min(cap,scheduled));
+     else await sleep(Math.max(0,Math.min(cap,scheduled)-elapsed()));
      const arrived=elapsed();
      // Drain the first 90 confirmations before admitting any device step.
      const barrier=()=>staged&&!launched&&seq>=targets.length&&covered.size<targets.length&&pending.size>0;
@@ -371,11 +384,24 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
       });
      pending.add(p);
    }
-   if(!r.stop&&(!pair||launched&&!pair.done))await sleep(Math.max(0,Math.min(cap,nominal+shift)-elapsed()));
+   if(queued){
+     if(!r.stop&&!complete())await pause(nominal);
+     r.admissionEnd=elapsed();
+     if(drain&&launched&&!pair.done&&!r.stop){
+       r.waitingForCompanion=true;
+       while(!pair.done&&!r.stop&&elapsed()<cap){
+         r.elapsed=elapsed();
+         if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
+         if(!r.stop)await sleep(Math.min(500,Math.max(0,cap-elapsed())));
+       }
+       r.waitingForCompanion=false;
+     }
+   }else if(!r.stop&&(!pair||launched&&!pair.done))await sleep(Math.max(0,Math.min(cap,nominal+shift)-elapsed()));
    if(launched&&!pair.done&&!r.stop){r.stop=true;r.reason='سقف چرخه‌ها تمام شد. پایان آزمون همراه در انتظار تخلیه است.';}
  }catch(e){r.error=String(e.message||e).slice(0,350);}
  finally{
    r.status='draining';
+   if(r.arrivals)r.admissionEnd??=Math.round(clock()-start);
    if(launched&&!pair.done)pair.cancel();
    await Promise.allSettled(pending);
    if(start!==undefined)r.elapsed=Math.round(clock()-start);
@@ -389,6 +415,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    r.status=r.error?'failed':r.stop?'stopped':(pair&&(pair.info.status!=='finished'||!r.rows.length))||r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))?'partial':'finished';
    r.unstarted=Math.max(0,r.planned-r.rows.length);
    r.completedDevices=new Set(r.rows.filter(x=>x.kind==='flow'&&x.step===4&&!x.handover&&x.outcome==='valid').map(x=>x.device)).size;
+   if(c.population?.drain&&r.status==='finished'&&(r.unstarted||pair?.info.expectedRows&&pair.info.completeRows!==pair.info.expectedRows))r.status='partial';
    if(c.finishFlows&&r.status==='finished'&&r.completedDevices<c.users+c.iot)r.status='partial';
    r.ended=new Date().toISOString();
  }

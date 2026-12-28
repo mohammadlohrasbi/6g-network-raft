@@ -1,5 +1,6 @@
 'use strict';
 const CFigures=(()=>{
+const queueStats=typeof module!=='undefined'?require('./c-backlog'):backlog;
 const axes={
  users:['تعداد کاربران (گوشی)','Configured phones',7],iot:['تعداد حسگرها','Configured IoT sensors',7],
  activeU:['گوشی فعال در بازه‌های ۱۰ ثانیه‌ای','Active phones / 10 s',7],activeI:['حسگر فعال در بازه‌های ۱۰ ثانیه‌ای','Active sensors / 10 s',7],
@@ -10,8 +11,10 @@ const axes={
 const topics={
  rate:['TPS و نرخ پاسخ',[
  ['valid','نرخ ثبت معتبر','Valid writes','TPS'],['send','نرخ واقعی ارسال','Submitted','req/s'],['read','نرخ پاسخ خواندن','Read responses','reads/s'],
+ ['generated','نرخ تولید نوبت جمعیتی','Generated arrivals','slots/s',1],
  ['per','ثبت معتبر به ازای هر دستگاه تعریف‌شده','Per configured device','TPS/device',1]]],
  delay:['تأخیر و انتظار',[
+ ['peakQueue','بیشینهٔ طول صف','Peak waiting queue','slots',1],
  ['mean','میانگین تأخیر ثبت','Mean write latency','ms'],['p50','میانهٔ ثبت','P50 write latency','ms'],['p95','صدک ۹۵ ثبت','P95 write latency','ms'],['p99','صدک ۹۹ ثبت','P99 write latency','ms'],
  ['read95','صدک ۹۵ خواندن موفق','P95 read latency','ms'],['wait95','صدک ۹۵ انتظار ظرفیت','P95 admission wait','ms'],['due95','صدک ۹۵ از موعد تا تأیید','P95 due to commit','ms']]],
  quality:['موفقیت و کیفیت خدمت',[['roams','تعداد رومینگ معتبر','Valid handovers','events'],['roam95','صدک ۹۵ ثبت رومینگ','Handover commit P95','ms'],
@@ -39,7 +42,8 @@ function measure(r,targets){
  const due=writes.filter(x=>finite(x.end)&&finite(x.due)&&x.end>=x.due).map(x=>x.end-x.due).sort((a,b)=>a-b);
  const delay=clean(sent,'waitMs'),rlat=clean(reads,'ms');
  const roams=writes.filter(x=>x.handover===true);
- const values={roams:roams.length,roam95:q(clean(roams,'ms')),uplink:r.config.population?.radio&&rows.some(x=>finite(x.airStart))?sum(rows.filter(x=>finite(x.airStart)).map(x=>x.txMilliJ)):null,valid:rate(writes.length),send:rate(sent.length),read:rate(reads.length),per:devices?rate(writes.length/devices):null,
+ const queue=queueStats(r);
+ const values={peakQueue:queue?.peak??null,generated:queue?rate(queue.generated):null,roams:roams.length,roam95:q(clean(roams,'ms')),uplink:r.config.population?.radio&&rows.some(x=>finite(x.airStart))?sum(rows.filter(x=>finite(x.airStart)).map(x=>x.txMilliJ)):null,valid:rate(writes.length),send:rate(sent.length),read:rate(reads.length),per:devices?rate(writes.length/devices):null,
  mean:mean(lat),p50:q(lat,50),p95:q(lat),p99:q(lat,99),read95:q(rlat),wait95:q(delay),due95:q(due),
  success:pct(success.length,sent.length),unknown:pct(sent.filter(x=>x.outcome==='unconfirmed').length,sent.length),
  invalid:pct(sent.filter(x=>x.outcome==='invalid').length,sent.length),
@@ -67,7 +71,7 @@ function signature(a,x){
  const config={...a.config};
  // At fixed per-device rates a population sweep necessarily changes the sum.
  if(config.population&&['users','iot','mix'].includes(x))delete config.tps;
- if(x==='mix'){config.population=config.users+config.iot;delete config.users;delete config.iot}else delete config[x];
+ if(x==='mix'){if(config.population)config.deviceRates=config.population;config.population=config.users+config.iot;delete config.users;delete config.iot}else delete config[x];
  return stable({config,test:a.test,site:a.site,layout:a.layout,suite:a.suite});
 }
 function aggregate(list,ref,x,k,deadline,watts,partial=false){
@@ -168,7 +172,7 @@ function show(r,catalog,call){
   const deadline=+$('deadline').value,watts=+$('watts').value,energy=['energy','cost'].includes(k);
   $('deadline').parentElement.hidden=k!=='timely';$('watts').parentElement.hidden=!energy;
   const param=energy?' · '+fmt(watts)+' W (model)':k==='timely'?' · '+fmt(deadline)+' ms':'';
-  const note=k==='uplink'?'انرژی مدل‌شدهٔ ارسال آرگومان‌ها در پیوند بالارونده، بر حسب میلی‌ژول. تنها برای مدل جمعیتی با رادیوی روشن.':{
+  const note=k==='peakQueue'?'بیشترین تعداد نوبت‌های رسیده و منتظر پذیرش. جایگاه‌های در حال اجرا جدا هستند.':k==='generated'?'تعداد نوبت‌های رسیده تقسیم بر زمان واقعی مرحله با احتساب تخلیه.':k==='uplink'?'انرژی مدل‌شدهٔ ارسال آرگومان‌ها در پیوند بالارونده، بر حسب میلی‌ژول. تنها برای مدل جمعیتی با رادیوی روشن.':{
    rate:'نرخ بر کل زمان واقعی C تا آخرین پاسخ محاسبه می‌شود. ثبت معتبر فقط نوشتن موفق است. ارسال شامل خواندن هم هست.',
    delay:'صدک با رتبهٔ رو به بالا برای هر اجرا محاسبه می‌شود. انتظار ظرفیت فقط از waitMs ثبت‌شده و تأخیر از موعد فقط از ردیف‌های معتبر دارای زمان‌بندی به دست می‌آید.',
    quality:'رومینگ فقط با ثبت معتبر شمارش می‌شود. صدک آن فاصلهٔ ارسال به Fabric تا تأیید است. موفقیت شامل خواندن موفق و ثبت معتبر است. مخرجِ در مهلت، همهٔ ارسال‌هاست. حذف بر نوبت‌های پردازش‌شده بدون تلاش تکمیلی تقسیم می‌شود. پوشش نسبت به فهرست فعلی و مسیر نسبت به کل دستگاه‌هاست.',

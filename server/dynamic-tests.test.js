@@ -107,3 +107,33 @@ test('short native study leaves C running for real target coverage without repla
    ()=>{},()=>time,async n=>{time+=Math.max(n,0);await new Promise(setImmediate);},p);
  assert.equal(launches,1);assert.equal(new Set(r.rows.map(x=>x.channel+'/'+x.contract)).size,90);
 });
+test('population suite previews all 16 and completes with device routes, without 90-target gate',async()=>{
+ const body={users:5,iot:10,seconds:10,limit:3,population:{phone:.2,sensor:.1,queue:true},test:{...all,cycles:6}};
+ let result;
+ endpoints['/dynamic-c/:action']({params:{action:'preview'},body},{json(x){result=x},status(n){throw Error(String(n))}});
+ assert.equal(result.suite.stages.length,16);
+ assert.equal(result.config.population.drain,true);
+ assert.equal(result.suite.stages.at(-1).name,'raft');
+ const cfg=result.config,create=()=>d.newRun(cfg,'mock');
+ const bundle=suite.prepare(body.test,cfg,false),first=create();
+ first.checkId='check';
+ const ids=new Set();
+ await suite.execute(bundle,first,{create,ready:()=>first.checkId,activate(){},save(){},async run(r,p){
+   ids.add(r.id);let time=0,done=false;
+   const controller={info:p.info,get done(){return done},start(){p.info.status='running'},finish(){},cancel(){throw Error('early cancel')}};
+   await d.execute(r,{sites:async()=>result.sites,send:async()=> 'valid',close:async()=>{}},()=>{},()=>time,async n=>{
+     time+=n;
+     if(time>=12000&&!done){
+       done=true;p.info.status='finished';p.info.completeRows=p.info.expectedRows;p.info.ended=new Date(r.startEpoch+12000).toISOString();
+     }
+     await new Promise(setImmediate);
+   },controller);
+ }});
+ assert.equal(ids.size,16);assert.equal(bundle.report.status,'finished');
+ for(const t of bundle.report.stages){
+   const m=t.coverage;
+   assert.equal(m.sent,120);assert.equal(m.generated,120);assert.equal(m.unstarted,0);
+   assert.equal(m.overlap_sent+m.after_tool_sent,120);assert.ok(m.after_tool_sent>0);
+   assert.ok(m.successful<90);
+ }
+});

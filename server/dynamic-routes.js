@@ -44,7 +44,7 @@ function mount(router,ready){
    const id=req.params.id;
    if(!uuid.test(id))return res.sendStatus(404);
    if(current?.id===id||current?.suite?.id===id)return res.json(current);
-   if(last?.id===id)return res.json(last);
+   if(last?.id===id&&!last.suite)return res.json(last);
    if(!fs.existsSync(file(id)))return res.sendStatus(404);
    const r=JSON.parse(fs.readFileSync(file(id),'utf8'));
    if(r.suite){
@@ -92,7 +92,7 @@ function mount(router,ready){
      if(batch){
        bundle=prior?suite.resume(prior,req.body.count,check,req.body.confirmFault):prepare(check);
        r.suite=bundle.report;r.suite.id??=r.id;pair=bundle.stages[0];
-       if(c.eco&&!prior){
+       if((c.eco||c.population)&&!prior){
          const rest=req.body.rest??60;
          if(!Number.isInteger(rest)||rest<10||rest>600)throw Error('استراحت ۱۰ تا ۶۰۰ ثانیه');
          r.suite.plan={rest,config:c,check,spec:{...req.body.test,confirmFault:false}};

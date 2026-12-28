@@ -131,3 +131,42 @@ test('companion completion closes the queue without replay',async()=>{
  const r=await simulate(cfg({limit:1,population:{...base.population,queue:true}}),async(x,args,sleep)=>{await sleep(3000);pair.done=true;return 'valid'},null,pair);
  a.equal(r.rows.length,1);a.equal(r.unstarted,399);
 });
+test('finite FIFO telemetry counts occupied places separately, including stop with backlog',()=>{
+ const queue=require('../public/c-backlog');
+ const config=cfg({population:{...base.population,queue:true,drain:true}});
+ const r={config,elapsed:500,arrivals:[10,20,30,40,50],admissionEnd:40,rows:[{start:10},{airStart:30,start:45}]};
+ const q=queue(r);
+ a.equal(q.generated,4);a.equal(q.waiting,2);a.equal(q.peak,2);a.equal(q.oldest,10);
+ a.equal(fig.measure(r,[]).values.peakQueue,2);
+ a.equal(fig.measure(r,[]).values.generated,8);
+ a.equal(queue({...r,mode:'preview'}),null);
+});
+test('draining a population run keeps both schedules independent, with bounded timeout',async()=>{
+ const c=cfg({seconds:10,population:{...base.population,queue:true,drain:true}});
+ for(const finishAt of [3000,16000,999999]){
+   const pair={info:{cycles:1,status:'running'},start(){},done:false,cancel(){this.info.status='cancelled'},finish(){}};
+   const r=await simulate(c,async()=> 'valid',n=>{if(n>=finishAt){pair.done=true;pair.info.status='finished'}},pair);
+   a.equal(r.rows.length,20);a.equal(r.unstarted,0);
+   a.equal(r.status,finishAt>120000?'stopped':'finished');
+   a.equal(r.elapsed,Math.min(120000,Math.max(10000,finishAt)));
+ }
+});
+test('suite form locks FIFO and draining, lists 16, resets consent, previews and narrows retry choices',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const read=k=>fs.readFileSync(path.join(__dirname,'../public/'+k+'.js'),'utf8');
+ const nodes={};
+ function make(){return {checked:false,disabled:false,value:'',style:{},children:[],add(o){this.append(o)},parentNode:{},closest(){return this},append(...xs){this.children.push(...xs)},replaceChildren(...xs){this.children=xs},dispatchEvent(e){this['on'+e.type]?.()},set id(v){nodes[v]=this}}}
+ const $=key=>nodes[key]??=make();
+ const ctx={document:{getElementById:$,createElement:make},Option:class{},Event:class{constructor(type){this.type=type}}};
+ const js=read('dynamic-c');
+ vm.runInNewContext(read('dynamic-suite')+'\n'+read('dynamic-tests')+'\n'+js.slice(0,js.indexOf('function draw()'))+';this.values=values;this.s=suiteUI;pairedUI.init({});',ctx);
+ for(const [k,v] of Object.entries({users:50,iot:20,phoneRate:.2,sensorRate:.1,seconds:150,seed:42,speed:15,limit:8,tps:17}))$(k).value=v;
+ $('pairName').value='suite';$('popMode').checked=true;ctx.switchPopulation();$('suiteAll').onclick();ctx.budget();
+ const v=ctx.values();
+ a.equal(v.test.names.length,16);a.equal(v.test.cycles,1);a.equal(v.test.confirmFault,false);
+ a.equal(d.config(v).population.drain,true);
+ a.ok($('popQueue').disabled&&$('popDrain').disabled);
+ a.match($('budget').textContent,/28800/);
+ $('faultCheck').checked=$('allow').checked=true;ctx.s.select(['payload']);
+ a.equal(ctx.values().test.names.join(),'payload');a.equal($('allow').checked,false);a.equal($('faultCheck').checked,false);
+});

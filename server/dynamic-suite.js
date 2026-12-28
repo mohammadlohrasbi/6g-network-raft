@@ -8,7 +8,7 @@ function prepare(spec,c,live,check){
  // Reject the entire request before any native plan collects checkout metadata.
  if(live&&names.includes('raft')&&spec.confirmFault!==true)
    throw Error('قطع واقعی یک Orderer به تأیید جداگانه نیاز دارد.');
- if(c.tps*c.seconds*spec.cycles<(c.eco?90:268)||!Number.isInteger(spec.cycles))
+ if((!c.population&&c.tps*c.seconds*spec.cycles<(c.eco?90:268))||!Number.isInteger(spec.cycles))
    throw Error(c.eco?'برای هر مرحله دست‌کم ۹۰ نوبت C لازم است.':'برای هر مرحله دست‌کم ۲۶۸ نوبت C در نظر بگیرید.');
  if(![1,2].includes(spec.width))throw Error('عرض دسته باید ۱ یا ۲ باشد.');
  const stages=order.filter(name=>names.includes(name)).map(name=>{
@@ -26,7 +26,8 @@ function coverage(r){
  const sent=r.rows.filter(x=>x.start!=null),ok=sent.filter(x=>['valid','read_ok'].includes(x.outcome));
  const targets=rows=>new Set(rows.map(x=>x.channel+'/'+x.contract)).size;
  const end=Date.parse(r.test.ended)-r.startEpoch;
- const overlap=sent.filter(x=>x.start<end&&(!r.preparation||x.segment==='paired'));
+ const begin=Math.max(0,(Date.parse(r.test.started)-r.startEpoch)||0);
+ const overlap=sent.filter(x=>x.start>=begin&&x.start<end&&(!r.preparation||x.segment==='paired'));
  const valid=ok.filter(x=>x.outcome==='valid');
  const sorted=valid.map(x=>x.ms).sort((a,b)=>a-b);
  const matrix=Object.create(null);
@@ -36,7 +37,14 @@ function coverage(r){
    a[0]++;if(['valid','read_ok'].includes(x.outcome))a[1]++;
    if(x.outcome==='unconfirmed')a[2]++;
  }
- return {matrix,sent:sent.length,channels:new Set(ok.map(x=>x.channel)).size,attempted:targets(sent),
+ const q=r.config?.population?require('../public/c-backlog')(r):null;
+ const queue=q?{planned:r.planned,generated:q.generated,peak_queue:q.peak,waiting_at_close:q.waiting,
+   unstarted:r.planned-r.rows.length,generated_rps:r.elapsed?q.generated*1000/r.elapsed:null,
+   sent_rps:r.elapsed?sent.length*1000/r.elapsed:null,
+   overlap_sent:overlap.length,after_tool_sent:Number.isFinite(end)?sent.filter(x=>x.start>=end).length:null,
+   overlap_ms:Number.isFinite(end)?Math.max(0,Math.min(r.elapsed,end)-begin):null,
+   wait95_ms:sent.map(x=>x.waitMs).sort((a,b)=>a-b)[Math.ceil(.95*sent.length)-1]??null}:{};
+ return {...queue,matrix,sent:sent.length,channels:new Set(ok.map(x=>x.channel)).size,attempted:targets(sent),
    successful:targets(ok),during:targets(overlap),duringChannels:new Set(overlap.map(x=>x.channel)).size,
    valid:valid.length,elapsed_ms:r.elapsed,valid_tps:r.elapsed?valid.length*1000/r.elapsed:null,
    kbps:r.elapsed?valid.reduce((sum,x)=>sum+x.bytes*8,0)/r.elapsed:null,
@@ -70,13 +78,16 @@ async function execute(bundle,first,{create,save,activate,run,ready}){
      activate(r,pair);save(r);
      await run(r,pair);
      r.test.coverage=coverage(r);
+     if(r.config?.population&&r.status==='finished'&&(
+       r.rows.length!==r.planned||r.rows.some(x=>!['valid','read_ok'].includes(x.outcome))||
+       r.test.status!=='finished'||r.test.expectedRows&&r.test.completeRows!==r.test.expectedRows))r.status='partial';
      r.test.stageStatus=r.status;
      if(r.status==='failed'||r.stop||!['finished','partial'].includes(r.test.status)){
        report.status=r.status==='failed'?'failed':'stopped';break;
      }
      save(r);
    }
-   if(report.status==='running')report.status=report.stages.every(t=>t.stageStatus==='finished'&&t.coverage.successful===90)?'finished':'partial';
+   if(report.status==='running')report.status=report.stages.every(t=>t.stageStatus==='finished'&&(first.config?.population||t.coverage?.successful===90))?'finished':'partial';
  }catch(e){
    report.status='failed';report.error=e.message;
    if(!r.ended){r.status='failed';r.error=e.message;}

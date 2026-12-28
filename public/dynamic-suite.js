@@ -20,9 +20,13 @@ const suiteUI=(()=>{
      get('allow').checked=false;get('start').disabled=true;
      get('suiteCount').textContent=names().length+' آزمون انتخاب شد';
    }
-   get('suiteAll').onclick=()=>{for(const x of choices)x.checked=true;update();};
-   get('suiteClear').onclick=()=>{for(const x of choices)x.checked=false;update();};
+   get('suiteAll').onclick=()=>{for(const x of choices)x.checked=true;update();get('suiteList').dispatchEvent(new Event('input',{bubbles:true}));};
+   get('suiteClear').onclick=()=>{for(const x of choices)x.checked=false;update();get('suiteList').dispatchEvent(new Event('input',{bubbles:true}));};
    update();
+ }
+ function select(names){
+   for(const input of choices)input.checked=names.includes(input.value);
+   choices[0].onchange();
  }
  function names(){return choices.filter(x=>x.checked).map(x=>x.value);}
  function settings(add){
@@ -44,18 +48,28 @@ const suiteUI=(()=>{
  const states={finished:'کامل',planned:'در برنامه',running:'در حال اجرا',stopped:'متوقف',failed:'خطا',cancelled:'لغو',partial:'ناقص',interrupted:'قطع سرویس'};
  function report(r,p){
    const s=r.suite,preview=r.mode==='preview';
+   const pop=r.config.population;
    const total=s.stages.reduce((n,t)=>n+(t.requests||0),0);
    node(p,'h2','کل شبکهٔ پویا · '+s.stages.length+' آزمون');
    node(p,'p',[states[s.status],s.index!=null?'مرحلهٔ '+(s.index+1):'',total+' درخواست ابزارها، بدون شش مطالعه و ترافیک C',s.error].filter(Boolean).join(' · '));
+   if(pop){
+     const incomplete=s.stages.filter(t=>t.dynamicId&&t.stageStatus&&t.stageStatus!=='finished');
+     const count=s.stages.filter(t=>t.stageStatus==='finished').length;
+     node(p,'p','کامل '+count+' · نیازمند بررسی '+incomplete.length+' · شروع‌نشده '+s.stages.filter(t=>!t.dynamicId).length+' · تکمیل بر اساس پاسخ تمام نوبت‌های C و نتیجهٔ ابزار است. پوشش ۹۰ هدف شرط نیست.');
+     const first=s.stages[0];
+     node(p,'p','هر مرحله '+first.maxSeconds+' ثانیه تولید · مهلت ارسال و ابزار '+first.timeLimit+' ثانیه · زمان پاسخ‌های باز، بازگردانی و استراحت جداست.');
+     if(s.stages.some(t=>t.nominalSeconds>t.timeLimit))node(p,'strong','زمان اسمی منحنی بار از مهلت مرحله بیشتر است. پیش از شروع تعداد چرخه‌ها را افزایش دهید یا بار ابزار را تغییر دهید.');
+   }
    const wrap=node(p,'div','');wrap.style.overflow='auto';
    const table=node(wrap,'table',''),head=node(table,'tr','');
-   for(const k of ['آزمون','هدف ابزار','درخواست ابزار','وضعیت مرحله','کانال موفق C','هدف موفق C','هدف ارسالی حین آزمون','TPS معتبر C','P95 (ms)','kb/s','گزارش'])node(head,'th',k);
+   for(const k of ['آزمون','هدف ابزار','درخواست ابزار','وضعیت مرحله','کانال موفق C','هدف موفق C','هدف ارسالی حین آزمون',...(pop?['تولید / برنامه','ارسال حین ابزار','ارسال پس از ابزار','هم‌پوشانی (s)','اوج صف','انتظار P95 (ms)','تولید/s','ارسال/s']:[]),'TPS معتبر C','P95 (ms)','kb/s','گزارش'])node(head,'th',k);
    const fmt=x=>Number.isFinite(x)?+x.toFixed(2):'—';
    for(const t of s.stages){
      const tr=node(table,'tr',''),m=t.coverage||{};
      if(t===r.test||t.dynamicId===r.id)tr.style.background='#d5ede8';
      for(const val of [titles[t.name],t.targets??'تخصصی',t.requests??'—',states[t.stageStatus||t.status]||t.status,
-       m.channels==null?'—':m.channels+'/20',m.successful==null?'—':m.successful+'/90',m.during??'—',
+       m.channels==null?'—':m.channels+'/20',m.successful==null?'—':m.successful+(pop?'':'/90'),m.during??'—',
+       ...(pop?[m.generated==null?'—':m.generated+'/'+m.planned,m.overlap_sent??'—',m.after_tool_sent??'—',m.overlap_ms==null?'—':fmt(m.overlap_ms/1000),m.peak_queue??'—',fmt(m.wait95_ms),fmt(m.generated_rps),fmt(m.sent_rps)]:[]),
        fmt(m.valid_tps),fmt(m.p95_ms),fmt(m.kbps)])node(tr,'td',String(val));
      const links=node(tr,'td','');
      if(t.id)node(links,'a','آزمون').href='research.html?paired='+encodeURIComponent(t.id)+(t.type==='research'?'#results':'#cellular');
@@ -65,12 +79,12 @@ const suiteUI=(()=>{
    node(p,'p','سنجه‌های C کل مرحله را شامل می‌شوند. ستون حین آزمون فقط هدف‌هایی را می‌شمارد که در بازهٔ اجرای ابزار یا مطالعه ارسال شده‌اند.');
    const csv=node(p,'button','دریافت CSV مقایسهٔ مراحل');csv.type='button';
    csv.onclick=()=>{
-     const keys=['sent','channels','attempted','successful','during','duringChannels','valid','elapsed_ms','valid_tps','p95_ms','kbps'];
+     const keys=['sent','channels','attempted','successful','during','duringChannels','valid','elapsed_ms','valid_tps','p95_ms','kbps',...(pop?['planned','generated','peak_queue','waiting_at_close','unstarted','overlap_sent','after_tool_sent','overlap_ms','wait95_ms','generated_rps','sent_rps']:[])];
      const lines=[['suite_id','profile','dynamic_id','test_id','stage_status','test_status','planned_tool_requests',...keys]];
      for(const t of s.stages)lines.push([s.id,t.name,t.dynamicId,t.id,t.stageStatus,t.status,t.requests,...keys.map(k=>t.coverage?.[k])]);
      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.map(line=>line.join(',')).join('\r\n')],{type:'text/csv'}));
      a.download='dynamic-suite-'+s.id+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
    };
  }
- return {init,settings,names,report};
+ return {init,settings,names,report,select};
 })();

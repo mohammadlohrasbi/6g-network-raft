@@ -16,28 +16,36 @@ function input(box,key,title,v,min,max){
  el.append(n);$(box).append(el);
 }
 const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const population=()=>$('popMode').checked?{phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,radio:$('popRadio').checked}:undefined;
+const population=()=>$('popMode').checked?{phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked}:undefined;
 function switchPopulation(){
  const on=$('popMode').checked;
  for(const key of ['users','iot'])$(key).max=on?200:40;
  $('popOptions').hidden=!on;
+ $('popSeed').checked=false;
  for(const name of ['phoneRate','sensorRate','popRadio','popQueue'])$(name).disabled=!on;
  $('tps').parentNode.hidden=$('tps').disabled=on;
  $('weights').closest('details').hidden=on;
  $('eco').closest('details').hidden=on;
  for(let i=0;i<labels.length;i++)$('w'+i).disabled=on;
- const suite=$('pairName').querySelector('option[value="suite"]');
- suite.disabled=on;
+
  if(on){
    $('eco').checked=false;
    for(const key of queueKeys)$(key).checked=false;
-   if($('pairName').value==='suite')$('pairName').value='';
+
  }
  $('pairName').dispatchEvent(new Event('change',{bubbles:true}));
  $('allow').checked=false;budget();controls();
 }
 $('popMode').onchange=switchPopulation;
-const values=()=>({population:population(),recordHeights:$('recordHeights').checked,...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:population()?undefined:labels.map((_,i)=>+$('w'+i).value)});
+const values=()=>({population:population(),recordHeights:$('recordHeights').checked,...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),seedPolicy:$('popMode').checked?$('popSeed').checked:!$('eco').checked&&$('seedPolicy').checked,eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:population()?undefined:labels.map((_,i)=>+$('w'+i).value)});
+function queueControls(){
+ const on=$('popMode').checked, suite=on&&$('pairName').value==='suite';
+ if(suite)$('popQueue').checked=$('popDrain').checked=true;
+ $('popQueue').disabled=!on||suite;
+ $('drainBox').hidden=!on||!$('pairName').value||!$('popQueue').checked;
+ $('popDrain').disabled=suite||$('drainBox').hidden;
+ $('popPolicy').textContent=suite?'در مجموعهٔ جمعیتی، صف و تکمیل نوبت‌ها برای همهٔ مراحل روشن‌اند. هر مرحله نتیجهٔ مستقل دارد.':'';
+}
 function controls(){
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
@@ -46,6 +54,7 @@ function controls(){
  $('stop').disabled=!active||locked;
 }
 function budget(){
+ queueControls();
  const {tps,seconds,users,iot,finishFlows,waitForSlot,test}=values(),n=tps*seconds;
  const pop=population();
  if(pop){
@@ -53,7 +62,10 @@ function budget(){
    const slots=Math.round(total*seconds);
    $('popFormula').textContent=users+' گوشی × '+pop.phone+' + '+iot+' حسگر × '+pop.sensor+' = '+Number(total.toFixed(3))+' درخواست در ثانیه';
    const bad=[pop.phone,pop.sensor].some(v=>Math.abs(v*seconds-Math.round(v*seconds))>1e-7);
-   $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots+' نوبت در چرخه · سقف '+slots*(test?.cycles||1)+' نوبت'+(pop.queue?(test?' · صف تا پایان آزمون همراه یا سقف زمان':' · صف تا سقف '+(seconds+Math.min(11*seconds,3600))+' ثانیه برای ارسال'):' · حذف هنگام اشباع')+(test?' · آزمون همراه از ابتدا فعال می‌شود.':'');
+   const cycles=test?.cycles||1,period=cycles*seconds,stages=test?.names?.length??1;
+   const cap=period+(!test||pop.drain?Math.min(11*period,3600):0);
+   $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots*cycles>12000?'بیش از ۱۲۰۰۰ نوبت در هر مرحله. تعداد چرخه‌ها را کاهش دهید.':
+     slots*cycles+' نوبت در هر مرحله · '+stages+' مرحله · '+slots*cycles*stages+' نوبت C در کل · '+(pop.queue?'صف با مهلت ارسال '+cap+' ثانیه در هر مرحله':'حذف هنگام اشباع')+(test?' · شروع هم‌زمان با ابزار':'');
    return;
  }
  if($('eco').checked){
@@ -70,9 +82,14 @@ const num=n=>Number.isFinite(n)?+n.toFixed(2):'—';
 function draw(){
  if(!run)return;
  const preview=run.mode==='preview',duration=preview?run.config.seconds:run.elapsed/1000;
- const key=$('metric').value,step=Math.max(1,Math.ceil(run.config.seconds/30));
+ const key=$('metric').value,step=Math.max(1,Math.ceil(Math.max(run.config.seconds,duration)/40));
  const end=Math.max(1,Math.ceil(duration/step)),bins=Array.from({length:end},()=>[]);
- for(const r of run.rows){
+ if(key==='queue'||key==='generated'){
+   const q=backlog(run);
+   if(q)for(const [ms,n] of key==='queue'?q.events:q.arrivals.map(ms=>[ms,1])){
+     bins[Math.min(end-1,Math.floor(ms/1000/step))].push(n);
+   }
+ }else for(const r of run.rows){
    const time=key==='planned'?r.due:key==='sent'?r.start:r.outcome==='valid'?r.end:null;
    if(time==null)continue;
    bins[Math.min(end-1,Math.floor(time/1000/step))].push(r);
@@ -80,11 +97,17 @@ function draw(){
  const values=bins.map((a,i)=>{
    const t=Math.min(step,duration-i*step);
    if(t<=0||t<step&&['running','draining','preparing'].includes(run.status))return null;
+   if(key==='queue'){
+     const left=i*step*1000;
+     if(left>(run.admissionEnd??run.elapsed))return null;
+     const level=run.arrivals.filter(v=>v<=left).length-run.rows.filter(x=>(x.airStart??x.start)<=left).length;
+     return Math.max(0,level,...a);
+   }
    return key==='p95'?p95(a):(key==='kbps'?a.reduce((n,r)=>n+r.bytes*8/1000,0):a.length)/t;
  });
  const max=Math.max(1,...values.filter(Number.isFinite));
  let svg='<rect width="660" height="312" fill="white"/><g font-family="sans-serif" direction="ltr" font-size="13" fill="#183651">';
- svg+='<text x="59" y="23">'+(preview?'PREVIEW ONLY':'FABRIC')+'  /  '+key+'  /  '+(key==='p95'?'ms':key==='kbps'?'kbit/s':'requests/s')+'  /  '+step+' s bins</text>';
+ svg+='<text x="59" y="23">'+(preview?'PREVIEW ONLY':'FABRIC')+'  /  '+key+'  /  '+(key==='queue'?'peak slots':key==='p95'?'ms':key==='kbps'?'kbit/s':'requests/s')+'  /  '+step+' s bins</text>';
  for(let i=0;i<=4;i++)svg+='<path stroke="#d4e2e8" d="M58 '+(260-54*i)+'h570"/><text text-anchor="end" x="52" y="'+(265-54*i)+'">'+num(max*i/4)+'</text>';
  const w=570/end;
  values.forEach((v,i)=>{
@@ -102,15 +125,31 @@ function show(r){
    for(const [k,v] of Object.entries({planned:'نوبت‌های برنامه',sent:'ارسال واقعی',valid:'ثبت معتبر',p95:'تأخیر P95 نوشتن',kbps:'نرخ دادهٔ معتبر'})){
      if(!preview||k==='planned')$('metric').add(new Option(v,k));
    }
+   if(!preview&&r.arrivals){
+     $('metric').add(new Option('اوج طول صف در هر بازه','queue'));
+     $('metric').add(new Option('نرخ تولید نوبت','generated'));
+   }
    if(!preview)$('metric').value='valid';
  }
  run=r;
+ const wait=backlog(r);
+ $('queueLive').hidden=!wait;
+ if(wait){
+   const label=r.admissionEnd!=null?'باقی در پایان پذیرش':'منتظر';
+   $('queueLine').textContent=[r.waitingForCompanion?'انتظار برای پایان ابزار':r.test?.status==='finished'&&r.status==='running'?'ادامهٔ جریان C پس از ابزار':'',
+     label+' '+wait.waiting,'اوج '+wait.peak,'انتظار قدیمی‌ترین نوبت '+num(wait.oldest/1000)+' ثانیه',
+     'تولید '+wait.generated,'ارسال '+sent.length,'ثبت معتبر '+valid.length].filter(Boolean).join(' · ');
+ }
  deviceReport(r);
  CEvents.show(r);
  if(typeof CStudy!=="undefined"){try{CStudy.show(r,catalog,call)}catch(error){$("cs-panel").hidden=true;console.error(error)}}
  const pace=r.pace,s=r.suite;
  $('ecoStatus').textContent=r.config.eco?['حالت کم‌مصرف',s?.restLeft?'استراحت '+s.restLeft+' ثانیه':pace?.factor===0?'مکث منابع':pace?.factor===2?'نرخ نصف شده':'',
  pace?'پوشش موفق '+pace.covered+'/90 · مکث‌ها '+pace.pauses+' · تلاش تکمیلی '+pace.retries:''].filter(Boolean).join(' · '):'';
+ const redo=s?.plan?.config.population?s.stages.filter(t=>t.dynamicId&&t.stageStatus!=='finished'):[];
+ $('redoBox').hidden=!redo.length||s.status==='running'||!!active;
+ $('redoNote').textContent=redo.map(t=>t.name).join('، ')+' · هر مرحله از ابتدا با شناسهٔ تازه اجرا خواهد شد و ممکن است دوباره داده بنویسد. ابتدا رویدادهای قبلی را بررسی کنید. این دکمه فقط فرم را پر می‌کند.';
+ $('ecoStatus').textContent=s?.restLeft?'استراحت بین مراحل · '+s.restLeft+' ثانیه':$('ecoStatus').textContent;
  const left=s?.plan?s.stages.filter(t=>!t.dynamicId):[];
  $('ecoResume').hidden=!left.length||s.status==='running'||!!active;
  $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
@@ -137,6 +176,7 @@ function show(r){
      tiles['رومینگ معتبر']=valid.filter(x=>x.handover).length;
    }tiles['دیرکرد']=count(a,'late');
    tiles['باقی‌مانده از سقف']=Math.max(0,r.planned-a.length);
+   if(wait)tiles['تولید در ثانیه']=num(wait.generated*1000/r.elapsed);
    if(r.config.population?.queue){
      const admitted=a.filter(x=>Number.isFinite(x.waitMs));
      tiles['P95 انتظار از موعد (ms)']=num(p95(admitted.map(x=>({ms:x.waitMs}))));
@@ -245,7 +285,7 @@ async function poll(){
  clearTimeout(timer);
  try{
    const r=await call('/'+active);show(r);
-   if(!['preparing','running','draining','resting'].includes(r.status)){active=null;await catalogLoad();if(!active)show(r);}
+   if(r.suite?.status!=='running'&&!['preparing','running','draining','resting'].includes(r.status)){active=null;await catalogLoad();if(!active)show(r);}
  }catch(e){$('note').textContent=e.message;}
  controls();if(active)timer=setTimeout(poll,2500);
 }
@@ -262,7 +302,7 @@ function ecoFields(){
  for(const k of queueKeys)$(k).disabled=on||!!population();
  $('tps').min=on?'0.1':'1';$('tps').step=on?'any':'1';$('seconds').max=on?1200:600;
  if(!on){$('tps').value=Math.max(1,Math.ceil(+$('tps').value));$('seconds').value=Math.min(600,+$('seconds').value);}
- $('restBox').hidden=$('rest').disabled=!on||$('pairName').value!=='suite';
+ $('restBox').hidden=$('rest').disabled=(!on&&!population())||$('pairName').value!=='suite';
  $('allow').checked=$('faultCheck').checked=false;budget();controls();
 }
 $('eco').onchange=ecoFields;
@@ -273,6 +313,26 @@ $('ecoPreset').onclick=()=>{
  if($('pairName').value==='suite')$('pair_cycles').value=40;
  budget();
 };
+$('redo').onclick=()=>action(async()=>{
+ if(active||!run.suite?.plan?.config.population)return;
+ const s=run.suite,{config:c,spec,rest}=s.plan;
+ const names=s.stages.filter(t=>t.dynamicId&&t.stageStatus!=='finished').map(t=>t.name);
+ if(!names.length)return;
+ $('popMode').checked=true;
+ $('pairName').value='suite';switchPopulation();
+ for(const k of ['users','iot','speed','seconds','seed','limit'])$(k).value=c[k];
+ $('phoneRate').value=c.population.phone;$('sensorRate').value=c.population.sensor;
+ $('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
+ $('rest').value=rest;$('popSeed').checked=!!c.seedPolicy;
+ suiteUI.select(names);
+ for(const [key,value] of Object.entries(spec)){
+   const field=$('pair_'+key);
+   if(field&&value!=null)field.value=Array.isArray(value)?value.join(','):value;
+ }
+ $('allow').checked=$('faultCheck').checked=false;budget();
+ $('note').textContent='فرم مراحل ناقص آماده شد. پیش‌نمایش را بررسی کنید. تراکنشی ارسال نشد.';
+ $('pairName').scrollIntoView({block:'center'});
+});
 $('resume').onclick=()=>action(async()=>{
  const s=run.suite,left=s.stages.filter(t=>!t.dynamicId);
  if(active||!left.length||!confirm('وضعیت تراکنش‌های قبلی و گره‌ها را بررسی کرده‌ام و ثبت ماندگار '+left.length+' مرحلهٔ باقی‌مانده با تنظیمات ذخیره‌شده را تأیید می‌کنم.'))return;
@@ -306,7 +366,7 @@ action(async()=>{
 });
 function ecoReport(r){
  const s=r.suite;
- if(!s?.plan)return;
+ if(!s?.plan||r.config.population)return;
  const panel=$('pairResult'),tests=s.stages;
  const add=(p,tag,t)=>{const a=document.createElement(tag);a.textContent=t;p.append(a);return a;};
  const btn=(name,fn)=>{const b=add(panel,'button',name);b.type='button';b.onclick=fn;};

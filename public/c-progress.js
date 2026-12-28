@@ -13,7 +13,7 @@ function scenarioProgress(r,targets){
   const phases=[];
   const phase=(label,n,d)=>{if(d>0)phases.push([label+' '+n+' از '+d,Math.min(1,n/d)])};
   const t=r.test;
-  if(r.config.finishFlows||r.config.eco||r.suite){
+  if(r.config.finishFlows||r.config.eco||(r.suite&&!r.config.population)){
     const hits=new Set(ok.map(x=>x.channel+'/'+x.contract));
     phase('پوشش',targets.filter(k=>hits.has(k)).length,targets.length);
   }
@@ -21,7 +21,7 @@ function scenarioProgress(r,targets){
     const done=new Set(ok.filter(x=>x.kind==='flow'&&x.step===4&&!x.handover&&x.outcome==='valid').map(x=>x.device));
     phase('مسیر',done.size,r.config.users+r.config.iot);
   }
-  if(!t&&!r.config.eco)phase('پاسخ موفق',ok.length,limit);
+  if((!t||r.config.population?.drain)&&!r.config.eco)phase('پاسخ موفق',ok.length,limit);
   if(t){
     if(t.expectedRows>0)phase('ردیف کامل ابزار',t.completeRows??0,t.expectedRows);
     else phase('پایان موفق ابزار',Number(t.status==='finished'),1);

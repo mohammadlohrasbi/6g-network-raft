@@ -25,6 +25,7 @@ const pairedUI=(()=>{
    el('fault').hidden=name!=='raft'&&!(name==='suite'&&suiteUI.names().includes('raft'));el('faultCheck').checked=false;
    el('pairHint').textContent=!name?'بار پویای مستقل مانند قبل اجرا می‌شود.':
    'با انتخاب تکمیل مسیرها در حالت استاندارد، ابزار پس از پوشش موفق و تکمیل مسیر همهٔ دستگاه‌ها شروع می‌شود. زمان هر سه مرحله از سقف مشترک کسر می‌شود. پس از پایان ابزار منتظر پاسخ‌های در جریان می‌مانیم.';
+   if(el('popMode').checked&&name)el('pairHint').textContent='ابزار و دستگاه‌ها با هم شروع می‌کنند. نرخ ابزار مستقل است.';
    if(!name)return;
    function add(k,title,v,min,max){
      const label=document.createElement('label');label.textContent=title;
@@ -39,10 +40,10 @@ const pairedUI=(()=>{
    }
    if(name==='suite'){
      el('pairHint').textContent='در هر مرحله یک آزمون با بار متحرک کل شبکه اجرا می‌شود. تنظیمات زیر برای آزمون‌های مرتبط مشترک‌اند. قبل از شروع، تعداد درخواست‌ها را در پیش‌نمایش ببینید.';
-     add('cycles','سقف چرخه در هر مرحله',Math.max(1,Math.min(60,Math.floor(12000/(+el('seconds').value*+el('tps').value)))),1,60);
+     add('cycles','سقف چرخه در هر مرحله',el('popMode').checked?1:Math.max(1,Math.min(60,Math.floor(12000/(+el('seconds').value*+el('tps').value)))),1,60);
      suiteUI.settings(add);return;
    }
-   add('cycles','حداکثر چرخهٔ C',3,1,60);
+   add('cycles','تعداد چرخهٔ C',el('popMode').checked?1:3,1,60);
    if(name in groups[2][1]){
      if(name==='raft')add('role','نقش گره',[['follower','پیرو'],['leader','رهبر']]);
      else add('count','تعداد در هر مرحله',10,10,100);
@@ -92,13 +93,13 @@ const pairedUI=(()=>{
    if(!t)return;
    function line(tag,s){const x=document.createElement(tag);x.textContent=s;p.append(x);return x;}
    line('h2','آزمون همراه · '+titles[t.name]);
-   line('p','سقف '+t.cycles+' چرخه · '+t.maxSeconds+' ثانیه · '+(t.requests?
+   line('p','سقف '+t.cycles+' چرخه · '+t.maxSeconds+' ثانیهٔ اسمی · '+(t.timeLimit?'مهلت '+t.timeLimit+' ثانیه · ':'')+(t.requests?
      t.targets+' هدف × '+t.conditions.length+' شرط × '+t.repeat+' تکرار × '+t.txNumber+' درخواست = '+t.requests:
      t.role||t.count+' نمونه در مرحله'));
    if(t.expectedRows)line('p','ردیف‌های مورد انتظار '+t.expectedRows+(t.completeRows==null?'':' · کامل '+t.completeRows+' · ناقص '+t.incompleteRows+' · بدون نتیجه تا این لحظه '+t.remainingRows));
    if(t.nominalSeconds){
-     const note=line('p','زمان اسمی ارسال بار همراه '+t.nominalSeconds+' ثانیه، بدون راه‌اندازی و انتظار پاسخ. '+(t.nominalSeconds>t.maxSeconds?'سقف زمان کوتاه است. تعداد چرخه‌ها را افزایش دهید یا اهداف را کم کنید.':'برای اجرای کامل زمان اضافه در نظر بگیرید.'));
-     if(t.nominalSeconds>t.maxSeconds)note.style.color='#ad3400';
+     const note=line('p','زمان اسمی ارسال بار همراه '+t.nominalSeconds+' ثانیه، بدون راه‌اندازی و انتظار پاسخ. '+(t.nominalSeconds>(t.timeLimit??t.maxSeconds)?'سقف زمان کوتاه است. تعداد چرخه‌ها را افزایش دهید یا اهداف را کم کنید.':'برای اجرای کامل زمان اضافه در نظر بگیرید.'));
+     if(t.nominalSeconds>(t.timeLimit??t.maxSeconds))note.style.color='#ad3400';
    }
    if(t.scope==='contract')line('p',t.channel+' / '+t.contract).dir='ltr';
    if(t.conditions)line('small',t.conditions.map(c=>[c.tool,c.tps+' TPS',c.workers&&'W'+c.workers,c.argBytes&&c.argBytes+' B',c.width&&'×'+c.width,c.burst&&'B'+c.burst+' C'+c.connections+' U'+c.clientsPerConn].filter(Boolean).join(' ')).join('  |  ')).dir='ltr';
