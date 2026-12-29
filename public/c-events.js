@@ -131,6 +131,12 @@ const CEvents=(()=>{
      const record=lookup.get(x.seq);
      if(record&&CTrees.relative())time.append(make('small','بلوک نسبی '+record.relative));
      const lines=[['مرحلهٔ خطا',x.failureStage==='endorsement'?'اخذ تأیید همتا':null],['جزئیات تأیید',reasons(x)],['درخواست‌های C در بلوک',record?.count],['مرحلهٔ بار',x.phase],['نوبت قبلی مسیر',x.previous==null?null:x.previous+1],['زمان برنامه (ms)',x.due],['شروع (ms)',x.start],['پایان (ms)',x.end],['مسیر فراخوانی',[x.channel,x.contract,x.fn].filter(Boolean).join(' / ')],['دستگاه',x.device],['کلید آماده‌سازی',x.key],['شناسه تراکنش یا پیشنهاد',x.txid],['شماره بلوک',x.block],['کد اعتبار',x.code],['زمان پاسخ (ms)',x.ms],['انتظار ظرفیت (ms)',x.waitMs],['علت',d.detail]];
+     if(x.relay){
+       const z=x.relay;
+       const meaning={search:'بررسی',pending:'در انتظار',valid:'ثبت معتبر',declined:'رد اقتصادی یا رادیویی',no_nearby:'حسگر متصل و آزاد در محدوده نبود',no_eligible:'نامزد مناسب نبود',invalid:'ثبت نامعتبر',lookup_failed:'خطای استعلام',unconfirmed:'ثبت نامعلوم',endorsement_error:'خطای تأیید همتا',stopped:'توقف'};
+       lines.push(['واسطه‌گری',meaning[z.status]||z.status],['شناسهٔ معامله',z.dealID],['تعداد نامزد',z.candidates.length],['حسگر',z.sensor],['فاصله (متر)',z.meters],['درگاه واسط',z.cell],['تراکنش RelayFor',z.txid],['بلوک معامله در datachannel',z.block],['صرفه‌جویی گوشی (µJ)',z.savedMicroJ],['انرژی واسط (µJ)',z.sensorMicroJ],['خالص (µJ)',z.netMicroJ],['ریزاعتبار',z.paidMicro],['خطای معامله',z.error],['رسید ناقص',z.missingReceipt?'بله':null]);
+       for(const c of z.candidates)lines.push([c.device.split('-').pop(),c.meters+' m · '+c.sinrDb+' dB · '+(c.detail||c.reason||(z.sensor===c.device?'انتخاب شد':'بررسی شد'))]);
+     }
      for(const [k,v] of lines)if(v!=null&&v!==''){const p=make('p',k+' · ');const b=make('bdi',v);b.dir='auto';p.append(b);item.append(p);}
      if(run.mode!=='preview'&&['finished','partial','failed','stopped','interrupted'].includes(run.status)&&['valid','invalid'].includes(x.outcome)&&x.txid&&x.block!=null){proof(item,x);evidence(item,x);}
      frag.append(item);

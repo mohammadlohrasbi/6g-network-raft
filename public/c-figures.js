@@ -9,7 +9,7 @@ const axes={
  limit:['سقف درخواست باز','In-flight limit',8],speed:['سرعت گوشی','Phone speed (m/s)',3],
  device:['گوشی و حسگر در یک اجرا','Device class',7],org:['سازمان ارسال‌کننده','Submitting org',2],
  channel:['کانال','Channel',1],contract:['هدف در یک کانال','Contract',1],
- model:['مدل اتصال · پایه ۰ و هوشمند ۱','Access policy (0 base, 1 adaptive)',7]};
+ model:['مدل اتصال · پایه ۰، هوشمند ۱، واسط ۲','Access policy (0 base, 1 adaptive, 2 relay)',7]};
 const topics={
 
  rate:['TPS و نرخ پاسخ',[
@@ -27,6 +27,13 @@ const topics={
  block:['دفترکل و بلوک',[['blocks','بلوک‌های دارای ثبت معتبر C','Observed blocks','blocks'],['density','میانگین ثبت معتبر C در هر بلوک مشاهده‌شده','Valid writes per block','tx/block']]],
  resources:['منابع سرور',[['cpu','میانگین نمونه‌های پردازنده','Mean sampled host CPU','%',1],['ram','کمترین حافظهٔ در دسترس','Minimum available RAM','MiB',1],['swap','بیشینهٔ Swap مصرفی','Peak swap','MiB',1]]],
  energy:['انرژی تخمینی',[['uplink','انرژی ارسال دستگاه‌ها (مدل رادیویی)','Modeled uplink energy','mJ',1],['energy','انرژی با توان ثابت','Modeled energy','J',1],['cost','انرژی تخمینی به ازای هر ثبت','Modeled energy per write','J/write',1]]],
+ relay:['همکاری حسگرها',[
+ ['relayDeals','معاملات معتبر واسط','Valid relay deals','deals'],
+ ['relaySuccess','معاملهٔ معتبر از جست‌وجوها','Relay deal yield','%'],
+ ['relayPhone','صرفه‌جویی گوشی در معاملات','Phone savings','µJ'],
+ ['relayCost','انرژی حسگرهای واسط','Relay energy','µJ'],
+ ['relayNet','صرفه‌جویی خالص معاملات','Net energy saved','µJ'],
+ ['relayPaid','پاداش واسط‌ها','Relay compensation','microtokens']]],
  link:['پوشش و بازیابی',[
  ['rejectRate','رد نهایی پوشش از ارسال‌ها','Coverage refusal','%'],['recoverRate','بازیابی از نوبت‌های ردشده','Recovered','%'],['recoverMs','میانگین زمان بازیابی','Recovery time','ms'],['bwSuccess','موفقیت تخصیص پهنای باند','Bandwidth success','%'],['roamSuccess','موفقیت رومینگ','Handover success','%'],['airCost','انرژی ارسال به ازای ثبت معتبر','Uplink per commit','mJ/write',1]]]};
 const all=Object.values(topics).flatMap(v=>v[1]),finite=x=>Number.isFinite(x)&&x>=0;
@@ -49,7 +56,10 @@ function measure(r,targets){
  const roams=writes.filter(x=>x.handover===true);
  const queue=queueStats(r);
  const rejected=sent.filter(x=>x.rejectInfo),bw=sent.filter(x=>x.contract?.endsWith('Bandwidth')),handover=sent.filter(x=>x.handover);
- const values={rejectRate:r.radioVersion?pct(sent.filter(x=>x.outcome==='radio_rejected').length,sent.length):null,
+ const trials=rows.filter(x=>x.relay),deals=trials.filter(x=>x.relay.status==='valid');
+ const totalRelay=k=>deals.length&&deals.every(x=>finite(x.relay[k]))?sum(deals.map(x=>x.relay[k])):null;
+ const values={relayDeals:r.config.population?.relay?deals.length:null,relaySuccess:pct(deals.length,trials.length),
+ relayPhone:totalRelay('savedMicroJ'),relayCost:totalRelay('sensorMicroJ'),relayNet:totalRelay('netMicroJ'),relayPaid:totalRelay('paidMicro'),rejectRate:r.radioVersion?pct(sent.filter(x=>x.outcome==='radio_rejected').length,sent.length):null,
  recoverRate:pct(rejected.filter(ok).length,rejected.length),recoverMs:mean(clean(rejected,'recoveryMs')),
  bwSuccess:pct(bw.filter(ok).length,bw.length),roamSuccess:pct(handover.filter(ok).length,handover.length),
  airCost:r.config.population?.radio&&writes.length?sum(rows.filter(x=>finite(x.airStart)).map(x=>x.txMilliJ))/writes.length:null,
@@ -76,10 +86,10 @@ function describe(r,targets){
  return {id:r.id,status:r.status,mode:r.mode,config:r.config,created:r.created,test,site:r.sites,layout:r.layoutSeed,suite:!!r.suite,
  complete:r.status==='finished'&&(!t||t.status==='finished'&&(!t.expectedRows||t.completeRows===t.expectedRows)),m:measure(r,targets)};
 }
-const value=(c,x)=>x==='model'?(c.population?Number(!!c.population.adaptive):null):x==='mix'?100*c.iot/(c.users+c.iot):c[x];
+const value=(c,x)=>x==='model'?(c.population?c.population.relay?2:Number(!!c.population.adaptive):null):x==='mix'?100*c.iot/(c.users+c.iot):c[x];
 function signature(a,x){
  const config={...a.config};
- if(x==='model'&&config.population){config.population={...config.population};delete config.population.adaptive;}
+ if(x==='model'&&config.population){config.population={...config.population};delete config.population.adaptive;delete config.population.relay;}
  // At fixed per-device rates a population sweep necessarily changes the sum.
  if(config.population&&['users','iot','mix'].includes(x))delete config.tps;
  if(x==='mix'){if(config.population)config.deviceRates=config.population;config.population=config.users+config.iot;delete config.users;delete config.iot}else delete config[x];

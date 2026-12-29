@@ -16,7 +16,7 @@ function input(box,key,title,v,min,max){
  el.append(n);$(box).append(el);
 }
 const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const population=()=>$('popMode').checked?{...($('orgLoad').checked?{distribute:true}:{}),phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked,...($('adaptive').checked?{adaptive:true}:{})}:undefined;
+const population=()=>$('popMode').checked?{...($('relay').checked?{relay:true}:{}),...($('orgLoad').checked?{distribute:true}:{}),phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked,...($('adaptive').checked?{adaptive:true}:{})}:undefined;
 function switchPopulation(){
  const on=$('popMode').checked;
  for(const key of ['users','iot'])$(key).max=on?200:40;
@@ -40,6 +40,9 @@ $('popMode').onchange=switchPopulation;
 const values=()=>({population:population(),recordHeights:$('recordHeights').checked,...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),seedPolicy:$('popMode').checked?$('popSeed').checked:!$('eco').checked&&$('seedPolicy').checked,eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:population()?undefined:labels.map((_,i)=>+$('w'+i).value)});
 function queueControls(){
  const on=$('popMode').checked, suite=on&&$('pairName').value==='suite';
+ const cooperate=on&&$('relay').checked;
+ if(cooperate)$('adaptive').checked=true;
+ $('adaptive').disabled=cooperate;
  const smart=on&&$('adaptive').checked;
  if(smart)$('popRadio').checked=$('popQueue').checked=true;
  $('popRadio').disabled=!on||smart;
@@ -68,7 +71,7 @@ function budget(){
    const cycles=test?.cycles||1,period=cycles*seconds,stages=test?.names?.length??1;
    const cap=period+(!test||pop.drain?Math.min(11*period,3600):0);
    $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots*cycles>12000?'بیش از ۱۲۰۰۰ نوبت در هر مرحله. تعداد چرخه‌ها را کاهش دهید.':
-     slots*cycles+' نوبت در هر مرحله · '+stages+' مرحله · '+slots*cycles*stages+' نوبت C در کل · '+(pop.queue?'صف با مهلت ارسال '+cap+' ثانیه در هر مرحله':'حذف هنگام اشباع')+(test?' · شروع هم‌زمان با ابزار':'')+(test&&pop.distribute?' · توزیع جمعیتی برای Caliper و Tape':'');
+     slots*cycles+' نوبت در هر مرحله · '+stages+' مرحله · '+slots*cycles*stages+' نوبت C در کل · '+(pop.queue?'صف با مهلت ارسال '+cap+' ثانیه در هر مرحله':'حذف هنگام اشباع')+(test?' · شروع هم‌زمان با ابزار':'')+(pop.relay?' · تراکنش واسطه جدا از بودجهٔ نوبت‌هاست':'')+(test&&pop.distribute?' · توزیع جمعیتی برای Caliper و Tape':'');
    return;
  }
  if($('eco').checked){
@@ -176,7 +179,7 @@ function show(r){
      box.append(table,note);
    }
  }
- $('meta').textContent=[r.config.population?.adaptive?(preview?'طرح هندسی اولیه · رتبه‌بندی فقط هنگام اجرا':'مدل هوشمند'):r.config.population?'مدل پایه':'',r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
+ $('meta').textContent=[r.config.population?.adaptive?(preview?'طرح هندسی اولیه · رتبه‌بندی فقط هنگام اجرا':r.config.population.relay?'مدل ۳ · همکاری انرژی‌آگاه':'مدل هوشمند'):r.config.population?'مدل پایه':'',r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
  if($('cMeters')&&typeof scenarioProgress==='function'){
    const m=scenarioProgress(r,catalog.targets);
    $('cMeters').hidden=preview;
@@ -202,6 +205,17 @@ function show(r){
        tiles['در انتظار رادیویی']=a.filter(x=>x.radioState==='waiting').length;
        tiles['استعلام هشت آنتن']=a.reduce((n,x)=>n+(x.radioChecks?.length||0),0);
        tiles['تلاش مجدد ارسال']=a.reduce((n,x)=>n+Math.max(0,(x.attempts||0)-1),0);
+     }
+     if(r.config.population.relay){
+       const trials=a.filter(x=>x.relay),deals=trials.filter(x=>x.relay.status==='valid');
+       tiles['جست‌وجوی واسط']=trials.length;
+       tiles['معاملهٔ معتبر واسط']=deals.length;
+       tiles['درخواست موفق با اولین ارسال از واسط']=deals.filter(x=>x.relay.used&&x.attempts===1&&x.outcome==='valid').length;
+       tiles['بدون حسگر نزدیک']=trials.filter(x=>x.relay.status==='no_nearby').length;
+       tiles['رد قرارداد واسطه']=trials.filter(x=>x.relay.status==='declined').length;
+       tiles['خطای بررسی یا ثبت واسطه']=r.relayIssues??'—';
+       for(const [key,label] of [['savedMicroJ','صرفه‌جویی گوشی (µJ)'],['sensorMicroJ','هزینهٔ انرژی واسط (µJ)'],['netMicroJ','صرفه‌جویی خالص مدل (µJ)'],['paidMicro','پاداش (ریزاعتبار)']])
+         tiles[label]=deals.length&&deals.every(x=>Number.isFinite(x.relay[key]))?deals.reduce((n,x)=>n+x.relay[key],0):'—';
      }
      tiles['رومینگ معتبر']=valid.filter(x=>x.handover).length;
    }tiles['دیرکرد']=count(a,'late');
@@ -303,8 +317,9 @@ $('json').onclick=()=>download('json',JSON.stringify(run,null,2),'application/js
 $('csv').onclick=()=>{
  const cols='id mode seq due phase segment kind group device sensor step previous handover x y nearest org channel contract fn op bytes start end ms outcome txid code block error waitMs lagMs diagnostic'.split(' ');
  if(run.config.population)cols.push('distanceM','rssDbm','airStart','airMs','txMilliJ','selected','attempts','radioWaitMs','recoveryMs','radioChecks','rejections');
+ if(run.config.population?.relay)cols.push('directOrg','relayStatus','relaySensor','relayTx','relayBlock','savedMicroJ','sensorMicroJ','netMicroJ','paidMicro','relayLog');
  const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:Array.isArray(x[k])?JSON.stringify(x[k]):x[k])).join(','))].join('\r\n'),'text/csv');
+ download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>({...x,directOrg:x.directOrg,relayStatus:x.relay?.status,relaySensor:x.relay?.sensor,relayTx:x.relay?.txid,relayBlock:x.relay?.block,savedMicroJ:x.relay?.savedMicroJ,sensorMicroJ:x.relay?.sensorMicroJ,netMicroJ:x.relay?.netMicroJ,paidMicro:x.relay?.paidMicro,relayLog:JSON.stringify(x.relay)})).map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:Array.isArray(x[k])?JSON.stringify(x[k]):x[k])).join(','))].join('\r\n'),'text/csv');
 };
 async function catalogLoad(){
  catalog=await call();active=catalog.active;
@@ -352,7 +367,7 @@ $('redo').onclick=()=>action(async()=>{
  $('pairName').value='suite';switchPopulation();
  for(const k of ['users','iot','speed','seconds','seed','limit'])$(k).value=c[k];
  $('phoneRate').value=c.population.phone;$('sensorRate').value=c.population.sensor;
- $('orgLoad').checked=!!c.population.distribute;$('adaptive').checked=!!c.population.adaptive;$('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
+ $('relay').checked=!!c.population.relay;$('orgLoad').checked=!!c.population.distribute;$('adaptive').checked=!!c.population.adaptive;$('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
  $('rest').value=rest;$('popSeed').checked=!!c.seedPolicy;
  suiteUI.select(names);
  for(const [key,value] of Object.entries(spec)){
@@ -480,7 +495,7 @@ function mountAtlas(){
  <div class="atGrid"><div><div class="atCanvas">
  <svg id="map" role="img" aria-label="نقشهٔ موقعیت آنتن‌ها، گوشی‌ها و حسگرها" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 700"></svg>
  <div class="atTime atRow" dir="ltr"><button id="atPlay" type="button">▶ پخش</button><input type="range" id="atTime" step="1" min="0" max="1" value="1" aria-label="زمان مشاهده"><output id="atClock"></output><button type="button" id="atEnd" title="آخرین نمونه">آخرین</button></div></div>
- <div class="atLegend"><span><b style="color:#8abfff">◉</b> آنتن</span><span><b style="color:#65f4d2">●</b> گوشی</span><span><b style="color:#ffc471">◆</b> حسگر</span><span><b style="color:#e5f3ff">┄</b> نزدیک‌ترین آنتن</span><span><b style="color:#bb9bff">◇</b> درخواست جابه‌جایی</span></div></div>
+ <div class="atLegend"><span><b style="color:#ff8ccc">━</b> معاملهٔ معتبر واسط</span><span><b style="color:#8abfff">◉</b> آنتن</span><span><b style="color:#65f4d2">●</b> گوشی</span><span><b style="color:#ffc471">◆</b> حسگر</span><span><b style="color:#e5f3ff">┄</b> نزدیک‌ترین آنتن</span><span><b style="color:#bb9bff">◇</b> درخواست جابه‌جایی</span></div></div>
  <div class="atRail"><div class="atKPIs"><div><b id="atU"></b>گوشی</div><div><b id="atA"></b>آنتن</div><div><b id="atI"></b>حسگر</div></div>
  <div class="atBox"><label for="atPick">انتخاب دستگاه یا آنتن</label><select id="atPick"></select><dl id="atInfo"></dl><p id="atHint"></p></div>
  <div class="atBox"><h3>لایه‌های نقشه</h3><div class="atLayers">
@@ -633,6 +648,10 @@ function atlasFrame(state,time,selected,opts){
   if(opts.link&&d.site)svg+=`<line x1="${d.x}" y1="${d.y}" x2="${d.site.x}" y2="${d.site.y}" stroke="${selected?col:'#d8e5f5'}" stroke-width="1.6" stroke-dasharray="4 6" opacity="${selected ? .95 : current.length>20 ? .27 : .65}"/>`;
  }
  for(const d of devices)if(!selected||d.key===selected)for(const a of d.samples){
+   const z=a.row.relay;
+   if(z?.status==='valid'&&z.end<=time&&[z.x,z.y,z.sx,z.sy].every(Number.isFinite)){
+     svg+='<line x1="'+(50+.06*z.x)+'" y1="'+(50+.06*z.y)+'" x2="'+(50+.06*z.sx)+'" y2="'+(50+.06*z.sy)+'" stroke="#ff8ccc" stroke-width="3" opacity=".8"/>';
+   }
    for(const failure of a.row.rejections||[]){
      if(failure.at>time||![failure.x,failure.y].every(Number.isFinite))continue;
      svg+='<path transform="translate('+(50+.06*failure.x)+' '+(50+.06*failure.y)+')" stroke="#ff6675" stroke-width="3" d="M-6 -6L6 6M-6 6L6 -6"/>';

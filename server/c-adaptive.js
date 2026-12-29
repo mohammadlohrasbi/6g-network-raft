@@ -16,7 +16,7 @@ function choose(cells,last){
  const old=cells.find(a=>a.servingCell===last);
  return old&&ready(old)&&(old.sinrMilliDb>=-3000||best.sinrMilliDb-old.sinrMilliDb<(old.sinrMilliDb<-5000?500:2000))?old:best;
 }
-async function transmit({row,task,client,sleep,elapsed,halt,smart}){
+async function transmit({row,task,client,sleep,elapsed,halt,smart,relay}){
  const spatial=smart&&row.contract.startsWith('LocationBased');
  const begin=elapsed();
  if(spatial)row.radioChecks=[];
@@ -37,8 +37,18 @@ async function transmit({row,task,client,sleep,elapsed,halt,smart}){
      row.radioWaitMs=elapsed()-begin;
      if(halt())return row.rejectInfo?'radio_rejected':'late';
      // Only the contract can choose the final serving cell. Probe again after movement.
-     if(top.sinrMilliDb< -6000&&!deferred&&!row.sensor&&!row.rejectInfo){deferred=true;continue;}
+     if(relay&&!row.sensor&&!row.relay){
+       await relay.assist(row,top,halt,elapsed);
+       if(halt())return 'late';
+     }
+     if(row.relay?.status!=='valid'&&top.sinrMilliDb< -6000&&!deferred&&!row.sensor&&!row.rejectInfo){deferred=true;continue;}
      task.select(best,!!row.rejectInfo);
+     // Keep the original entity, location, function and arguments for ledger validation.
+     if(row.relay?.status==='valid'&&!row.attempts){
+       row.directOrg=row.org;
+       row.org=row.relay.org;
+
+     }
      row.radioState='sending';
    }
    if(row.airMs){
@@ -47,6 +57,7 @@ async function transmit({row,task,client,sleep,elapsed,halt,smart}){
      await sleep(row.airMs);
      if(halt())return row.rejectInfo?'radio_rejected':'late';
    }
+   if(row.relay?.status==='valid'&&!row.attempts)row.relay.used=true;
    row.start??=elapsed();
    row.attempts=(row.attempts||0)+1;
    // Isolate proposal IDs. A commit timeout must never re-enter this loop.

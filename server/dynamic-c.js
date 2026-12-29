@@ -35,6 +35,11 @@ function config(body={}){
      if(!radio||!queue)throw Error('مدل هوشمند نیاز به صف و رادیو دارد.');
      c.population.adaptive=true;
    }
+   if(pop.relay!==undefined&&typeof pop.relay!=='boolean')throw Error('Invalid relay option');
+   if(pop.relay){
+     if(!pop.adaptive)throw Error('واسطه‌گری به مدیریت هوشمند، صف و رادیو نیاز دارد.');
+     c.population.relay=true;
+   }
    if(queue)c.population.queue=true;
    if(pop.drain!==undefined&&typeof pop.drain!=='boolean')throw Error('گزینهٔ تخلیه معتبر نیست.');
    if(queue&&(body.test?.name==='suite'||pop.drain))c.population.drain=true;
@@ -222,6 +227,11 @@ function gatewayClient(){
    const cc=await contract(1,'datachannel','LocationBasedSignalStrength');
    return layout(JSON.parse(Buffer.from(await cc.evaluateTransaction('NetworkStatus')).toString()));
   },
+  async lookup(r,fn,key){
+   if(!['EnergyOf','RelayOf'].includes(fn))throw Error('Unsupported relay query');
+   const cc=await contract(r.org,r.channel,r.contract);
+   return JSON.parse(Buffer.from(await cc.evaluateTransaction(fn,key)).toString());
+  },
   async rank(r){
    const cc=await contract(r.org,r.channel,r.contract);
    return JSON.parse(Buffer.from(await cc.evaluateTransaction('RankCells',r.device,String(r.x),String(r.y))).toString());
@@ -293,6 +303,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    if(c.recordHeights&&!r.stop)await require('./c-ledger').snapshot(r,'before');
    if(r.stop)return r;
    const plan=planner(c,r.sites,r.id);
+   const relay=c.population?.relay?require('./c-relay').coordinator(client,r.id):null;
    if(pair&&!staged){
      sample(r);
      if(r.stop)return r;
@@ -390,7 +401,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
          if(!r.stop&&elapsed()<cap)return false;
          row.diagnostic=r.stop?'cancel_before_gateway':'link_deadline';return true;
        };
-       return require('./c-adaptive').transmit({row,task,client,sleep,elapsed,halt,smart:c.population?.adaptive});
+       return require('./c-adaptive').transmit({row,task,client,sleep,elapsed,halt,relay,smart:c.population?.adaptive});
      }).then(status=>{row.outcome=status;})
       .catch(e=>{row.outcome='unconfirmed';
         if(Array.isArray(e.details)&&e.details.some(x=>/policy .* does not exist/i.test(x?.message)))row.diagnostic='policy_missing';
@@ -398,7 +409,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
       .finally(()=>{
         delete row.radioState;row.end=elapsed();if(row.start!=null)row.ms=row.end-row.start;
         const ok=['valid','read_ok'].includes(row.outcome);
-        task.finish(ok);pending.delete(p);if(queued)actors.delete(slot.actor);
+        relay?.observe(row);task.finish(ok);pending.delete(p);if(queued)actors.delete(slot.actor);
         if(staged&&ok&&!launched){
           if(row.segment==='coverage')covered.add(row.channel+'/'+row.contract);
           if(row.kind==='flow'&&row.step===4&&!row.handover&&row.outcome==='valid')finished.add(row.device);
@@ -447,6 +458,10 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      r.rows.every(x=>['valid','read_ok','radio_rejected'].includes(x.outcome))&&
      (!pair||pair.info.status==='finished'&&(!pair.info.expectedRows||pair.info.completeRows===pair.info.expectedRows))){
      r.status='finished';r.completedWithRejections=true;
+   }
+   if(c.population?.relay){
+     r.relayIssues=r.rows.filter(x=>['unconfirmed','invalid','lookup_failed','endorsement_error','pending'].includes(x.relay?.status)).length;
+     if(r.relayIssues&&r.status==='finished')r.status='partial';
    }
    r.ended=new Date().toISOString();
  }

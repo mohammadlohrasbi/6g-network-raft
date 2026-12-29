@@ -1,0 +1,86 @@
+'use strict';
+// Keep market balances and relay IDs in one chaincode namespace across phone steps.
+const market={channel:'datachannel',contract:'LocationBasedAssignment'};
+const ready=c=>c.sinrMilliDb>=-6000&&c.freeHz>0&&(!c.maxCapacity||c.usedCapacity<c.maxCapacity);
+function coordinator(client,id){
+ const pool=new Map(),locks=new Set(),isolated=new Set();
+ function observe(r){
+   if(!r.sensor)return;
+   if(r.outcome!=='valid')pool.delete(r.device);
+   else if(r.contract==='LocationBasedIoTConnection')pool.set(r.device,{device:r.device,x:r.x,y:r.y,org:r.org});
+ }
+ async function assist(row,top,halt,elapsed){
+   if(row.sensor||row.relay||top.sinrMilliDb>=-3000&&ready(top))return;
+   const a=row.relay={status:'search',at:elapsed(),directDb:top.sinrMilliDb/1000,x:row.x,y:row.y,
+     dealID:'c-'+id+'-'+row.seq,candidates:[],...market};
+   const near=[...pool.values()].filter(s=>!locks.has(s.device)&&!isolated.has(s.device))
+     .map(s=>({...s,meters:Math.round(Math.hypot(s.x-row.x,s.y-row.y))}))
+     .filter(s=>s.meters<=1500).sort((l,r)=>l.meters-r.meters||l.device.localeCompare(r.device)).slice(0,3);
+   if(!near.length){a.status='no_nearby';return;}
+   const score=[];
+   try{
+     const direct=row.contract===market.contract?top:(await client.rank({...row,...market}))[0];
+     for(const s of near){
+       if(halt()){a.status='stopped';return;}
+       const cells=await client.rank({...s,...market});
+       const c=cells[0];
+       const entry={...s,sinrDb:c.sinrMilliDb/1000,cell:c.servingCell,energy:c.energyMicroJ};
+       a.candidates.push(entry);
+       if(!ready(c)||c.sinrMilliDb<=direct.sinrMilliDb||!Number.isFinite(c.energyMicroJ)||c.energyMicroJ<0||
+          !/^antenna-[1-8]$/.test(c.servingCell)){entry.reason='link';continue;}
+       const battery=await client.lookup({...market,org:s.org},'EnergyOf',s.device);
+       entry.remaining=battery.remainingMicroJ;
+       if(!Number.isSafeInteger(entry.remaining)||entry.remaining<=0){entry.reason='battery';continue;}
+       score.push(entry);
+     }
+   }catch{a.status='lookup_failed';return;}
+   // Screen by link energy, then distance. RelayFor checks the exact two-hop budget and price.
+   score.sort((l,r)=>l.energy-r.energy||l.meters-r.meters||r.sinrDb-l.sinrDb);
+   for(const s of score){
+     if(halt()){a.status='stopped';return;}
+     if(pool.get(s.device)?.x!==s.x||locks.has(s.device)||isolated.has(s.device)){s.reason='unavailable';continue;}
+     locks.add(s.device);
+     try{
+       const org=Number(s.cell.slice(-1));
+       const tx={...market,org,op:'write',fn:'RelayFor'};
+       const args=[a.dealID,row.device,row.x,row.y,s.device,s.x,s.y].map(String);
+       let before;
+       try{before=(await client.lookup(tx,'EnergyOf',s.device)).remainingMicroJ;}
+       catch{a.status='lookup_failed';return;}
+       if(!Number.isSafeInteger(before)||before<=0){s.reason='battery';continue;}
+       if(halt()){a.status='stopped';return;}
+       s.submittedAt=elapsed();
+       try{
+         a.status='pending';
+         a.status=await client.send(tx,args);
+       }catch(e){
+         const known=/relaying costs more|relaying gains nothing|cannot pay the relay|but the hop costs|no usable rate|neither path carries/i;
+         if(tx.failureStage==='endorsement'&&e.details?.length&&e.details.every(x=>known.test(x.message))){
+           s.reason='declined';s.proposal=tx.txid;s.detail=String(e.details[0].message).slice(-200);continue;
+         }
+         a.status=tx.failureStage==='endorsement'?'endorsement_error':'unconfirmed';
+         a.error=String(e.message).slice(0,160);
+         if(a.status==='unconfirmed')isolated.add(s.device);
+       }
+       Object.assign(a,{org,sensor:s.device,cell:s.cell,sx:s.x,sy:s.y,meters:s.meters,
+         txid:tx.txid,block:tx.block,code:tx.code,end:elapsed()});
+       if(a.status!=='valid')return;
+       try{
+         const d=await client.lookup(tx,'RelayOf',a.dealID);
+         if(d.dealID!==a.dealID||d.edgeEntity!==row.device||d.relayEntity!==s.device||
+            ![d.directEnergyMicroJ,d.relayedEnergyMicroJ,d.savedMicroJ,d.paidMicro].every(n=>Number.isSafeInteger(n)&&n>=0)||
+            d.directEnergyMicroJ-d.relayedEnergyMicroJ!==d.savedMicroJ)throw Error('deal mismatch');
+         a.savedMicroJ=d.savedMicroJ;a.directMicroJ=d.directEnergyMicroJ;a.paidMicro=d.paidMicro;
+         const after=(await client.lookup(tx,'EnergyOf',s.device)).remainingMicroJ;
+         if(Number.isSafeInteger(after)&&after>=0&&after<before&&before-after<d.savedMicroJ){
+           a.sensorMicroJ=before-after;a.netMicroJ=d.savedMicroJ-a.sensorMicroJ;
+         }
+       }catch{a.missingReceipt=true;}
+       return;
+     }finally{locks.delete(s.device);}
+   }
+   a.status=score.some(s=>s.reason==='declined')?'declined':'no_eligible';
+ }
+ return {observe,assist};
+}
+module.exports={coordinator};
