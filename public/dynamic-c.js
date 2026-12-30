@@ -16,7 +16,7 @@ function input(box,key,title,v,min,max){
  el.append(n);$(box).append(el);
 }
 const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const population=()=>$('popMode').checked?{...($('relay').checked?{relay:true}:{}),...($('orgLoad').checked?{distribute:true}:{}),phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked,...($('adaptive').checked?{adaptive:true}:{})}:undefined;
+const population=()=>$('popMode').checked?{...($('relay').checked?{relay:true,bestSignal:$('bestSignal').checked}:{}),...($('orgLoad').checked?{distribute:true}:{}),phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked,...($('adaptive').checked?{adaptive:true}:{})}:undefined;
 function switchPopulation(){
  const on=$('popMode').checked;
  for(const key of ['users','iot'])$(key).max=on?200:40;
@@ -41,6 +41,7 @@ const values=()=>({population:population(),recordHeights:$('recordHeights').chec
 function queueControls(){
  const on=$('popMode').checked, suite=on&&$('pairName').value==='suite';
  const cooperate=on&&$('relay').checked;
+ $('bestSignal').disabled=!cooperate;
  if(cooperate)$('adaptive').checked=true;
  $('adaptive').disabled=cooperate;
  const smart=on&&$('adaptive').checked;
@@ -179,7 +180,7 @@ function show(r){
      box.append(table,note);
    }
  }
- $('meta').textContent=[r.config.population?.adaptive?(preview?'طرح هندسی اولیه · رتبه‌بندی فقط هنگام اجرا':r.config.population.relay?'مدل ۳ · همکاری انرژی‌آگاه':'مدل هوشمند'):r.config.population?'مدل پایه':'',r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
+ $('meta').textContent=[r.config.population?.adaptive?(preview?'طرح هندسی اولیه · رتبه‌بندی فقط هنگام اجرا':r.config.population.bestSignal?'مدل ۳ · بهترین سیگنال':r.config.population.relay?'مدل ۳ · همکاری انرژی‌آگاه':'مدل هوشمند'):r.config.population?'مدل پایه':'',r.id,r.created,r.config.tps+' TPS',r.config.seconds+' s',r.error,r.saveError,r.reason].filter(Boolean).join(' · ');
  if($('cMeters')&&typeof scenarioProgress==='function'){
    const m=scenarioProgress(r,catalog.targets);
    $('cMeters').hidden=preview;
@@ -317,9 +318,9 @@ $('json').onclick=()=>download('json',JSON.stringify(run,null,2),'application/js
 $('csv').onclick=()=>{
  const cols='id mode seq due phase segment kind group device sensor step previous handover x y nearest org channel contract fn op bytes start end ms outcome txid code block error waitMs lagMs diagnostic'.split(' ');
  if(run.config.population)cols.push('distanceM','rssDbm','airStart','airMs','txMilliJ','selected','attempts','radioWaitMs','recoveryMs','radioChecks','rejections');
- if(run.config.population?.relay)cols.push('directOrg','relayStatus','relaySensor','relayTx','relayBlock','savedMicroJ','sensorMicroJ','netMicroJ','paidMicro','relayLog');
+ if(run.config.population?.relay)cols.push('directDb','routeDb','directOrg','relayStatus','relaySensor','relayTx','relayBlock','savedMicroJ','sensorMicroJ','netMicroJ','paidMicro','relayLog');
  const quote=v=>'"'+String(v??'').replace(/^[\s]*[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>({...x,directOrg:x.directOrg,relayStatus:x.relay?.status,relaySensor:x.relay?.sensor,relayTx:x.relay?.txid,relayBlock:x.relay?.block,savedMicroJ:x.relay?.savedMicroJ,sensorMicroJ:x.relay?.sensorMicroJ,netMicroJ:x.relay?.netMicroJ,paidMicro:x.relay?.paidMicro,relayLog:JSON.stringify(x.relay)})).map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:Array.isArray(x[k])?JSON.stringify(x[k]):x[k])).join(','))].join('\r\n'),'text/csv');
+ download('csv','\uFEFF'+[cols.join(','),...run.rows.map(x=>({...x,directDb:x.relay?.directDb,routeDb:x.relay?.routeDb,directOrg:x.directOrg,relayStatus:x.relay?.status,relaySensor:x.relay?.sensor,relayTx:x.relay?.txid,relayBlock:x.relay?.block,savedMicroJ:x.relay?.savedMicroJ,sensorMicroJ:x.relay?.sensorMicroJ,netMicroJ:x.relay?.netMicroJ,paidMicro:x.relay?.paidMicro,relayLog:JSON.stringify(x.relay)})).map(x=>cols.map(k=>quote(k==='id'?run.id:k==='mode'?run.mode:Array.isArray(x[k])?JSON.stringify(x[k]):x[k])).join(','))].join('\r\n'),'text/csv');
 };
 async function catalogLoad(){
  catalog=await call();active=catalog.active;
@@ -367,7 +368,7 @@ $('redo').onclick=()=>action(async()=>{
  $('pairName').value='suite';switchPopulation();
  for(const k of ['users','iot','speed','seconds','seed','limit'])$(k).value=c[k];
  $('phoneRate').value=c.population.phone;$('sensorRate').value=c.population.sensor;
- $('relay').checked=!!c.population.relay;$('orgLoad').checked=!!c.population.distribute;$('adaptive').checked=!!c.population.adaptive;$('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
+ $('bestSignal').checked=!!c.population.bestSignal;$('relay').checked=!!c.population.relay;$('orgLoad').checked=!!c.population.distribute;$('adaptive').checked=!!c.population.adaptive;$('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
  $('rest').value=rest;$('popSeed').checked=!!c.seedPolicy;
  suiteUI.select(names);
  for(const [key,value] of Object.entries(spec)){

@@ -78,3 +78,24 @@ test('full queued run with mocked Fabric: sensor connects before assisting and a
  a.equal(r.status,'finished');a.ok(deals>0);a.equal(app,20);a.equal(r.rows.length,20);
  a.equal(deals,r.rows.filter(x=>x.relay?.status==='valid').length);
 });
+test('best signal compares all nearby sensors even with a strong direct cell',async()=>{
+ const {client,row,calls}=setup(),relay=coordinator(client,'q',true);
+ for(let i=1;i<=5;i++)relay.observe({...sensor,device:'s'+i,x:i===5?1200:i*10,y:0});
+ client.rank=async s=>[{...link([0,2000,3000,4000,6000,18000][+s.device[1]],2),energyMicroJ:s.device==='s4'?30:2}];
+ await relay.assist(row,link(3000),()=>false,()=>0);
+ a.equal(row.relay.sensor,'s4');a.equal(row.relay.routeDb,6);a.equal(calls.length,1);
+ a.equal(row.relay.candidates.length,5);
+ a.ok(row.relay.candidates[4].routeDb<6);
+});
+test('equal quality favors direct, bypasses stickiness, checks nonspatial phone requests',async()=>{
+ const {client,row,calls}=setup(),relay=coordinator(client,'q',true);
+ relay.observe(sensor);row.contract='AuthenticateUser';
+ client.rank=async r=>{a.equal(r.contract,'LocationBasedAssignment');return r.device==='u1'?Array.from({length:8},(_,i)=>link(i===3?5000:2000,i+1)):[link(5000,2)]};
+ const task={last:'antenna-1',select(c){row.org=+c.servingCell.slice(-1)},args:[]};
+ await transmit({row,relay,client,task,smart:true,elapsed:()=>0,halt:()=>false});
+ a.equal(row.org,4);a.equal(row.relay.directDb,5);a.equal(calls.length,1);a.equal(row.relay.status,'no_eligible');
+});
+test('signal mode requires relay and survives suite config',()=>{
+ a.throws(()=>d.config({population:{...population,relay:false,bestSignal:true}}));
+ a.ok(d.config({test:{name:'suite'},population:{...population,bestSignal:true}}).population.bestSignal);
+});

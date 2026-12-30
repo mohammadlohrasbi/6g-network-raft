@@ -135,7 +135,10 @@ const CEvents=(()=>{
        const z=x.relay;
        const meaning={search:'بررسی',pending:'در انتظار',valid:'ثبت معتبر',declined:'رد اقتصادی یا رادیویی',no_nearby:'حسگر متصل و آزاد در محدوده نبود',no_eligible:'نامزد مناسب نبود',invalid:'ثبت نامعتبر',lookup_failed:'خطای استعلام',unconfirmed:'ثبت نامعلوم',endorsement_error:'خطای تأیید همتا',stopped:'توقف'};
        lines.push(['واسطه‌گری',meaning[z.status]||z.status],['شناسهٔ معامله',z.dealID],['تعداد نامزد',z.candidates.length],['حسگر',z.sensor],['فاصله (متر)',z.meters],['درگاه واسط',z.cell],['تراکنش RelayFor',z.txid],['بلوک معامله در datachannel',z.block],['صرفه‌جویی گوشی (µJ)',z.savedMicroJ],['انرژی واسط (µJ)',z.sensorMicroJ],['خالص (µJ)',z.netMicroJ],['ریزاعتبار',z.paidMicro],['خطای معامله',z.error],['رسید ناقص',z.missingReceipt?'بله':null]);
-       for(const c of z.candidates)lines.push([c.device.split('-').pop(),c.meters+' m · '+c.sinrDb+' dB · '+(c.detail||c.reason||(z.sensor===c.device?'انتخاب شد':'بررسی شد'))]);
+       if(z.policy==='bestSignal'){
+         lines.push(['آنتن مستقیم',z.directCell],['کیفیت مستقیم (dB)',z.directDb],['مسیر واسط پیشنهادی (dB)',z.routeDb],['اولین ارسال',z.used?'با حسگر':x.attempts?'مستقیم':'ارسال نشد']);
+       }
+       for(const c of z.candidates)lines.push([c.device.split('-').pop(),c.meters+' m · '+(c.hopDb==null?c.sinrDb+' dB':'گوشی تا حسگر '+c.hopDb+' dB'+(c.routeDb==null?'':' · حسگر تا آنتن '+c.sinrDb+' dB · مسیر '+c.routeDb+' dB'))+' · '+(c.detail||c.reason||(z.sensor===c.device?'انتخاب شد':'بررسی شد'))]);
      }
      for(const [k,v] of lines)if(v!=null&&v!==''){const p=make('p',k+' · ');const b=make('bdi',v);b.dir='auto';p.append(b);item.append(p);}
      if(run.mode!=='preview'&&['finished','partial','failed','stopped','interrupted'].includes(run.status)&&['valid','invalid'].includes(x.outcome)&&x.txid&&x.block!=null){proof(item,x);evidence(item,x);}

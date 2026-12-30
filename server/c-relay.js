@@ -2,7 +2,12 @@
 // Keep market balances and relay IDs in one chaincode namespace across phone steps.
 const market={channel:'datachannel',contract:'LocationBasedAssignment'};
 const ready=c=>c.sinrMilliDb>=-6000&&c.freeHz>0&&(!c.maxCapacity||c.usedCapacity<c.maxCapacity);
-function coordinator(client,id){
+// Estimate the first hop using RelayFor's default profile. No co-channel D2D interferers.
+function firstHopDb(m){
+ const loss=20*Math.log10(3500)+30*Math.log10(Math.max(1,m))-27.6;
+ return Math.round((23-loss-(-174+10*Math.log10(100000)+7))*1000)/1000;
+}
+function coordinator(client,id,bestSignal=false){
  const pool=new Map(),locks=new Set(),isolated=new Set();
  function observe(r){
    if(!r.sensor)return;
@@ -10,23 +15,34 @@ function coordinator(client,id){
    else if(r.contract==='LocationBasedIoTConnection')pool.set(r.device,{device:r.device,x:r.x,y:r.y,org:r.org});
  }
  async function assist(row,top,halt,elapsed){
-   if(row.sensor||row.relay||top.sinrMilliDb>=-3000&&ready(top))return;
+   if(row.sensor||row.relay||(!bestSignal&&top.sinrMilliDb>=-3000&&ready(top)))return;
    const a=row.relay={status:'search',at:elapsed(),directDb:top.sinrMilliDb/1000,x:row.x,y:row.y,
      dealID:'c-'+id+'-'+row.seq,candidates:[],...market};
+   if(bestSignal)Object.assign(a,{policy:'bestSignal',directCell:top.servingCell,directReady:ready(top)});
    const near=[...pool.values()].filter(s=>!locks.has(s.device)&&!isolated.has(s.device))
-     .map(s=>({...s,meters:Math.round(Math.hypot(s.x-row.x,s.y-row.y))}))
-     .filter(s=>s.meters<=1500).sort((l,r)=>l.meters-r.meters||l.device.localeCompare(r.device)).slice(0,3);
+     .map(s=>({...s,meters:Math.round(Math.hypot(s.x-row.x,s.y-row.y)),range:Math.hypot(s.x-row.x,s.y-row.y)}))
+     .filter(s=>(bestSignal?s.range:s.meters)<=1500).sort((l,r)=>l.meters-r.meters||l.device.localeCompare(r.device)).slice(0,bestSignal?pool.size:3);
    if(!near.length){a.status='no_nearby';return;}
    const score=[];
    try{
-     const direct=row.contract===market.contract?top:(await client.rank({...row,...market}))[0];
+     const direct=bestSignal||row.contract===market.contract?top:(await client.rank({...row,...market}))[0];
      for(const s of near){
        if(halt()){a.status='stopped';return;}
+       const hop=bestSignal?firstHopDb(s.range):null;
+       // An upper bound that cannot beat direct needs no extra Fabric query.
+       if(bestSignal&&(hop< -6||(ready(top)&&hop<=a.directDb))){
+         a.candidates.push({...s,hopDb:hop,reason:'first_hop'});continue;
+       }
        const cells=await client.rank({...s,...market});
        const c=cells[0];
        const entry={...s,sinrDb:c.sinrMilliDb/1000,cell:c.servingCell,energy:c.energyMicroJ};
        a.candidates.push(entry);
-       if(!ready(c)||c.sinrMilliDb<=direct.sinrMilliDb||!Number.isFinite(c.energyMicroJ)||c.energyMicroJ<0||
+       if(bestSignal){
+         entry.hopDb=hop;
+         entry.routeDb=Math.min(hop,entry.sinrDb);
+         if(ready(top)&&entry.routeDb<=a.directDb){entry.reason='direct_better_or_equal';continue;}
+       }
+       if(!ready(c)||(!bestSignal&&c.sinrMilliDb<=direct.sinrMilliDb)||!Number.isFinite(c.energyMicroJ)||c.energyMicroJ<0||
           !/^antenna-[1-8]$/.test(c.servingCell)){entry.reason='link';continue;}
        const battery=await client.lookup({...market,org:s.org},'EnergyOf',s.device);
        entry.remaining=battery.remainingMicroJ;
@@ -35,10 +51,11 @@ function coordinator(client,id){
      }
    }catch{a.status='lookup_failed';return;}
    // Screen by link energy, then distance. RelayFor checks the exact two-hop budget and price.
-   score.sort((l,r)=>l.energy-r.energy||l.meters-r.meters||r.sinrDb-l.sinrDb);
+   if(bestSignal)score.sort((l,r)=>r.routeDb-l.routeDb||l.energy-r.energy||l.range-r.range||l.device.localeCompare(r.device));
+   else score.sort((l,r)=>l.energy-r.energy||l.meters-r.meters||r.sinrDb-l.sinrDb);
    for(const s of score){
      if(halt()){a.status='stopped';return;}
-     if(pool.get(s.device)?.x!==s.x||locks.has(s.device)||isolated.has(s.device)){s.reason='unavailable';continue;}
+     if(pool.get(s.device)?.x!==s.x||pool.get(s.device)?.y!==s.y||locks.has(s.device)||isolated.has(s.device)){s.reason='unavailable';continue;}
      locks.add(s.device);
      try{
        const org=Number(s.cell.slice(-1));
@@ -62,6 +79,7 @@ function coordinator(client,id){
          a.error=String(e.message).slice(0,160);
          if(a.status==='unconfirmed')isolated.add(s.device);
        }
+       if(bestSignal)a.routeDb=s.routeDb;
        Object.assign(a,{org,sensor:s.device,cell:s.cell,sx:s.x,sy:s.y,meters:s.meters,
          txid:tx.txid,block:tx.block,code:tx.code,end:elapsed()});
        if(a.status!=='valid')return;
@@ -81,6 +99,6 @@ function coordinator(client,id){
    }
    a.status=score.some(s=>s.reason==='declined')?'declined':'no_eligible';
  }
- return {observe,assist};
+ return {observe,assist,bestSignal};
 }
 module.exports={coordinator};

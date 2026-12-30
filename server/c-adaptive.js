@@ -17,9 +17,11 @@ function choose(cells,last){
  return old&&ready(old)&&(old.sinrMilliDb>=-3000||best.sinrMilliDb-old.sinrMilliDb<(old.sinrMilliDb<-5000?500:2000))?old:best;
 }
 async function transmit({row,task,client,sleep,elapsed,halt,smart,relay}){
+ const quality=smart&&relay?.bestSignal&&!row.sensor;
  const spatial=smart&&row.contract.startsWith('LocationBased');
+ const rankPhone=quality||spatial;
  const begin=elapsed();
- if(spatial)row.radioChecks=[];
+ if(rankPhone)row.radioChecks=[];
  let deferred=false;
  for(let i=0;;i++){
    if(i){
@@ -28,21 +30,25 @@ async function transmit({row,task,client,sleep,elapsed,halt,smart,relay}){
      if(halt())return row.rejectInfo?'radio_rejected':'late';
      task.move(elapsed());
    }
-   if(spatial){
+   if(rankPhone){
      row.radioState='ranking';
-     const cells=await client.rank(row).catch(e=>{row.diagnostic='rank_failed';throw e});
-     const best=choose(cells,task.last);
-     const top=cells[0];
+     const query=spatial?row:{...row,contract:'LocationBasedAssignment',channel:'datachannel'};
+     const cells=await client.rank(query).catch(e=>{row.diagnostic='rank_failed';throw e});
+     const best=choose(cells,quality?null:task.last);
+     const top=quality?best:cells[0];
      row.radioChecks.push({at:elapsed(),x:row.x,y:row.y,top:top.servingCell,sinrDb:top.sinrMilliDb/1000,selected:best.servingCell,selectedDb:best.sinrMilliDb/1000});
      row.radioWaitMs=elapsed()-begin;
      if(halt())return row.rejectInfo?'radio_rejected':'late';
      // Only the contract can choose the final serving cell. Probe again after movement.
+     if(quality&&row.relay&&!row.attempts&&['no_nearby','no_eligible','declined'].includes(row.relay.status)){
+       (row.previousSearches??=[]).push(row.relay);delete row.relay;
+     }
      if(relay&&!row.sensor&&!row.relay){
        await relay.assist(row,top,halt,elapsed);
        if(halt())return 'late';
      }
      if(row.relay?.status!=='valid'&&top.sinrMilliDb< -6000&&!deferred&&!row.sensor&&!row.rejectInfo){deferred=true;continue;}
-     task.select(best,!!row.rejectInfo);
+     task.select(best,!spatial||!!row.rejectInfo);
      // Keep the original entity, location, function and arguments for ledger validation.
      if(row.relay?.status==='valid'&&!row.attempts){
        row.directOrg=row.org;

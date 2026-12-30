@@ -9,7 +9,7 @@ const axes={
  limit:['سقف درخواست باز','In-flight limit',8],speed:['سرعت گوشی','Phone speed (m/s)',3],
  device:['گوشی و حسگر در یک اجرا','Device class',7],org:['سازمان ارسال‌کننده','Submitting org',2],
  channel:['کانال','Channel',1],contract:['هدف در یک کانال','Contract',1],
- model:['مدل اتصال · پایه ۰، هوشمند ۱، واسط ۲','Access policy (0 base, 1 adaptive, 2 relay)',7]};
+ model:['مدل اتصال · پایه ۰، هوشمند ۱، انرژی ۲، سیگنال ۳','Access policy (0 base, 1 adaptive, 2 energy relay, 3 best signal)',7]};
 const topics={
 
  rate:['TPS و نرخ پاسخ',[
@@ -86,10 +86,10 @@ function describe(r,targets){
  return {id:r.id,status:r.status,mode:r.mode,config:r.config,created:r.created,test,site:r.sites,layout:r.layoutSeed,suite:!!r.suite,
  complete:r.status==='finished'&&(!t||t.status==='finished'&&(!t.expectedRows||t.completeRows===t.expectedRows)),m:measure(r,targets)};
 }
-const value=(c,x)=>x==='model'?(c.population?c.population.relay?2:Number(!!c.population.adaptive):null):x==='mix'?100*c.iot/(c.users+c.iot):c[x];
+const value=(c,x)=>x==='model'?(c.population?c.population.bestSignal?3:c.population.relay?2:Number(!!c.population.adaptive):null):x==='mix'?100*c.iot/(c.users+c.iot):c[x];
 function signature(a,x){
  const config={...a.config};
- if(x==='model'&&config.population){config.population={...config.population};delete config.population.adaptive;delete config.population.relay;}
+ if(x==='model'&&config.population){config.population={...config.population};delete config.population.adaptive;delete config.population.relay;delete config.population.bestSignal;}
  // At fixed per-device rates a population sweep necessarily changes the sum.
  if(config.population&&['users','iot','mix'].includes(x))delete config.tps;
  if(x==='mix'){if(config.population)config.deviceRates=config.population;config.population=config.users+config.iot;delete config.users;delete config.iot}else delete config[x];

@@ -57,7 +57,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 #popReport table{white-space:nowrap;min-width:100%}#popReport .scroll{overflow:auto;max-height:380px}
 #popReport th{position:sticky;top:0;background:#113951;color:white}
 #plan [hidden], #queueLive[hidden],#redoBox[hidden],#popReport[hidden]{display:none!important}
-</style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=relay15"></script><link rel="stylesheet" href="nexus.css?v=1"><script defer src="nexus.js?v=1" data-page="dynamic-c"></script><body class="dc">
+</style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=signal16"></script><link rel="stylesheet" href="nexus.css?v=1"><script defer src="nexus.js?v=1" data-page="dynamic-c"></script><body class="dc">
 <nav><b dir="ltr">FABRIC 6G &nbsp; / &nbsp; C</b><a href="gossip.html">آزمایش Gossip</a> <a href="research.html">آزمایشگاه</a><a href="network-ops.html">مرکز عملیات</a><a href="test-guide-fa.html#dynamic-c">راهنمای سناریو</a><a href="ledger-admin.html">مدیریت دفترکل</a></nav>
 <header class="lab-banner"><b>SCENARIO C  /  FABRIC</b><h1>آزمایش شبکهٔ پویا</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
 <div class="lab-steps" aria-label="بخش‌های سناریو"><a href="#plan">۰۱　طراحی</a><a href="#pairPanel">۰۲　آزمون همراه</a><a href="#results">۰۳　نتایج</a><a href="#events">۰۴　رویدادها</a><a href="#atlas">۰۵　نقشه</a><a href="#targets">۰۶　پوشش</a></div>
@@ -80,9 +80,10 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <label><input type="checkbox" id="orgLoad"> <strong>تقسیم بار Caliper و Tape بر اساس جمعیت آنتن‌ها</strong></label>
 <p>برای آزمون همراه، هر گوشی و حسگر یک سهم دارد. نرخ کل هر هدف ثابت می‌ماند. اگر خاموش باشد ابزار از سازمان ۱ ارسال می‌کند. <a href="c-lab-guide.html?v=15#orgLoadGuide" target="_blank" rel="noopener">مثال و شیوهٔ تفسیر</a></p>
 <div style="border:1px solid #79b4ac;border-radius:14px;padding:1rem;margin-block:1rem">
-<label><input id="relay" type="checkbox"> <strong>مدل ۳ · همکاری انرژی‌آگاه حسگرها (D2D)</strong></label>
-<p>برای گوشی با لینک ضعیف، حداکثر سه حسگر متصل در شعاع ۱۵۰۰ متر بررسی می‌شوند. اجرای واقعی می‌تواند تراکنش اضافهٔ RelayFor، پرداخت اعتبار آزمایشی و تغییر باتری مدل را روی دفترکل ثبت کند.</p>
-<a href="c-lab-guide.html?v=15#relayGuide" target="_blank" rel="noopener">شرایط انتخاب، مثال انرژی و تفسیر نمودارها</a></div>
+<label><input id="relay" type="checkbox"> <strong>مدل ۳ · همکاری حسگرها (D2D)</strong></label>
+<label><input type="checkbox" id="bestSignal" checked> بهترین کیفیت سیگنال در هر درخواست گوشی</label>
+<p>با فعال شدن مدل ۳، مسیر مستقیم با مسیرهای حسگرهای متصل و آزاد تا ۱۵۰۰ متر مقایسه می‌شود. کیفیت مسیر حسگر را لینک ضعیف‌تر تعیین می‌کند. در تساوی آنتن اولویت دارد. برای بازتولید روش قبلی، تیک کیفیت را بردارید.</p><p> اجرای واقعی می‌تواند تراکنش اضافهٔ RelayFor، پرداخت اعتبار آزمایشی و تغییر باتری مدل را روی دفترکل ثبت کند.</p>
+<a href="c-lab-guide.html?v=16#relayGuide" target="_blank" rel="noopener">شرایط انتخاب، مثال انرژی و تفسیر نمودارها</a></div>
 <label><input id="adaptive" type="checkbox"> <strong>مدیریت هوشمند اتصال و بازیابی</strong></label>
 <p>خاموش یعنی مدل پایه. با انتخاب این گزینه صف و رادیو فعال می‌شوند. پیش از عملیات مکانی، کیفیت هشت آنتن از قرارداد خوانده می‌شود. تصمیم نهایی با قرارداد است.</p>
 <a href="c-lab-guide.html?v=15#population8" target="_blank" rel="noopener">مثال گوشی ۱۳ و راهنمای مقایسهٔ دو مدل ↗</a></div>
@@ -251,7 +252,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش هدف‌ها</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="c-backlog.js?v=relay15"></script><script src="dynamic-suite.js?v=relay15"></script><script src="dynamic-tests.js?v=relay15"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=relay15"></script><script src="c-figures.js?v=relay15"></script><script src="c-study.js?v=2"></script><script src="c-progress.js?v=relay15"></script><script src="dynamic-c.js?v=relay15"></script><script>
+<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=signal16"></script><script src="dynamic-tests.js?v=signal16"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=signal16"></script><script src="c-figures.js?v=signal16"></script><script src="c-study.js?v=2"></script><script src="c-progress.js?v=signal16"></script><script src="dynamic-c.js?v=signal16"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){

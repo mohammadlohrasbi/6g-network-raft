@@ -3,7 +3,7 @@
 set -euo pipefail
 cd /root/6g-network-raft
 rev=${1:?release SHA}
-base=1bdf897882fdcffaed50131252fe7c2d30823c38
+base=39e168940749e9261e620760853f97b8b052ffd2
 [[ $rev =~ ^[a-f0-9]{40}$ ]]
 git merge-base --is-ancestor "$base" "$rev"
 exec 9>/run/lock/6g-dynamic-install.lock
@@ -142,7 +142,7 @@ probe dynamic-c.js js
 cmp "$work/new/public/dynamic-c.js" "$work/js"
 code=$(curl --noproxy '*' --connect-timeout 3 --max-time 15 -sS -o /dev/null -w '%{http_code}' "$url/api/network-ops/dynamic-c")
 case "$code" in 403|200) ;; *) false;; esac
-node -e "const d=require('./server/dynamic-c'),r=d.preview(d.config({users:5,iot:10,seconds:100,population:{phone:0.2,sensor:0.1,distribute:true,relay:true,adaptive:true,radio:true,queue:true}}));if(!r.config.population.relay||!r.config.population.distribute||!r.config.population.adaptive||!r.config.population.queue||r.rows.length!==200||r.config.tps!==2||r.rows.some(t=>t.outcome!=='planned'))process.exit(1);console.log('PASS_PREVIEW_ONLY',r.rows.length)"
-node -e "const d=require('./server/dynamic-c'),q=require('./public/c-backlog'),c=d.config({test:{name:'suite'},population:{phone:0.2,sensor:0.1,distribute:true,relay:true,adaptive:true,radio:true,queue:true}});if(!c.population.drain||typeof q!=='function')process.exit(1);console.log('PASS_POP_SUITE_QUEUE')"
+node -e "const d=require('./server/dynamic-c'),r=d.preview(d.config({users:5,iot:10,seconds:100,population:{phone:0.2,sensor:0.1,distribute:true,relay:true,bestSignal:true,adaptive:true,radio:true,queue:true}}));if(!r.config.population.bestSignal||!r.config.population.relay||!r.config.population.distribute||!r.config.population.adaptive||!r.config.population.queue||r.rows.length!==200||r.config.tps!==2||r.rows.some(t=>t.outcome!=='planned'))process.exit(1);console.log('PASS_PREVIEW_ONLY',r.rows.length)"
+node -e "const d=require('./server/dynamic-c'),q=require('./public/c-backlog'),c=d.config({test:{name:'suite'},population:{phone:0.2,sensor:0.1,distribute:true,relay:true,bestSignal:true,adaptive:true,radio:true,queue:true}});if(!c.population.drain||typeof q!=='function')process.exit(1);console.log('PASS_POP_SUITE_QUEUE')"
 trap - ERR
-echo PASS_C_RELAY_INSTALLED
+echo PASS_BEST_SIGNAL_INSTALLED

@@ -36,6 +36,8 @@ function config(body={}){
      c.population.adaptive=true;
    }
    if(pop.relay!==undefined&&typeof pop.relay!=='boolean')throw Error('Invalid relay option');
+   if(pop.bestSignal!==undefined&&(typeof pop.bestSignal!=='boolean'||(pop.bestSignal&&!pop.relay)))throw Error('Invalid signal policy');
+   if(pop.bestSignal)c.population.bestSignal=true;
    if(pop.relay){
      if(!pop.adaptive)throw Error('واسطه‌گری به مدیریت هوشمند، صف و رادیو نیاز دارد.');
      c.population.relay=true;
@@ -303,7 +305,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    if(c.recordHeights&&!r.stop)await require('./c-ledger').snapshot(r,'before');
    if(r.stop)return r;
    const plan=planner(c,r.sites,r.id);
-   const relay=c.population?.relay?require('./c-relay').coordinator(client,r.id):null;
+   const relay=c.population?.relay?require('./c-relay').coordinator(client,r.id,c.population.bestSignal):null;
    if(pair&&!staged){
      sample(r);
      if(r.stop)return r;
