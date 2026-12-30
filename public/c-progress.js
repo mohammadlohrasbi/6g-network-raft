@@ -10,6 +10,17 @@ function scenarioProgress(r,targets){
     (extra?' · '+extra+' تلاش تکمیلی جدا از سقف':'');
   if(preview)return {goal:null,capacity:null,capacityNote,goalNote:'پیش‌نمایش، بدون نتیجهٔ واقعی'};
   const ok=rows.filter(x=>x.outcome==='valid'||x.outcome==='read_ok');
+  if(r.generation&&r.test){
+    const t=r.test;
+    const closed=rows.filter(x=>x.outcome&&x.outcome!=='pending').length;
+    const byRows=t.expectedRows>0;
+    const tool=byRows?pct(t.completeRows||0,t.expectedRows):t.status==='finished'?100:null;
+    return {goal:tool,capacity:pct(closed,limit),
+      goalNote:byRows?(t.completeRows||0)+' از '+t.expectedRows+' ردیف کامل · '+(t.incompleteRows||0)+' ناقص':
+       t.status==='finished'?'مطالعه پایان یافت':'پیشرفت عددی برای این مطالعه گزارش نمی‌شود.',
+      capacityNote:closed+' تعیین‌تکلیف از '+limit+' نوبت تولیدشده · '+ok.length+' موفق · '+
+       (r.generation.state==='live'?'تولید ادامه دارد':'تولید بسته شد')};
+  }
   const phases=[];
   const phase=(label,n,d)=>{if(d>0)phases.push([label+' '+n+' از '+d,Math.min(1,n/d)])};
   const t=r.test;

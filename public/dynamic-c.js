@@ -20,7 +20,7 @@ function canResume(c){
 }
 function values(){
  const test=pairedUI.values();
- return {test,population:{...fixedPopulation,phone:+$('phoneRate').value,sensor:+$('sensorRate').value,drain:!!test},
+ return {test,population:{...fixedPopulation,phone:+$('phoneRate').value,sensor:+$('sensorRate').value,drain:!!test,follow:!!test},
    recordHeights:$('recordHeights').checked,seedPolicy:$('popSeed').checked,rest:+$('rest').value,
    ...Object.fromEntries(fields.map(([k])=>[k,+$(k).value]))};
 }
@@ -40,7 +40,7 @@ function budget(){
    const cycles=test?.cycles||1,period=cycles*seconds,stages=test?.names?.length??1;
    const cap=period+(!test||pop.drain?Math.min(11*period,3600):0);
    $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots*cycles>12000?'بیش از ۱۲۰۰۰ نوبت در هر مرحله. تعداد چرخه‌ها را کاهش دهید.':
-     slots*cycles*stages+' نوبت دستگاه‌ها'+(stages>1?' در '+stages+' مرحله':'')+' · مهلت صف هر مرحله '+cap+' ثانیه';
+     test?'تولید تا پایان هر آزمون، سپس تخلیهٔ صف · نمونهٔ یک چرخه برای هر مرحله، در مجموع '+slots*stages+' نوبت · سقف ایمنی هر مرحله ۱۲٬۰۰۰ نوبت یا ۱۰ ساعت، هرکدام زودتر برسد.':slots*cycles*stages+' نوبت دستگاه‌ها'+(stages>1?' در '+stages+' مرحله':'')+' · مهلت صف هر مرحله '+cap+' ثانیه';
 }
 function p95(a){return a.length?a.map(x=>x.ms).sort((a,b)=>a-b)[Math.ceil(.95*a.length)-1]:null;}
 const count=(a,status)=>a.filter(x=>x.outcome===status).length;
@@ -102,7 +102,7 @@ function show(r){
  $('queueLive').hidden=!wait;
  if(wait){
    const label=r.admissionEnd!=null?'باقی در پایان پذیرش':'منتظر';
-   $('queueLine').textContent=[r.waitingForCompanion?'انتظار برای پایان ابزار':r.test?.status==='finished'&&r.status==='running'?'ادامهٔ جریان C پس از ابزار':'',
+   $('queueLine').textContent=[r.generation?(r.generation.state==='live'?'تولید تا پایان ابزار':r.status==='running'?'تخلیهٔ صف پس از ابزار':'تولید پایان یافت'):r.waitingForCompanion?'انتظار برای پایان ابزار':r.test?.status==='finished'&&r.status==='running'?'ادامهٔ جریان C پس از ابزار':'',
      label+' '+wait.waiting,'اوج '+wait.peak,'انتظار قدیمی‌ترین نوبت '+num(wait.oldest/1000)+' ثانیه',
      'تولید '+wait.generated,'ارسال '+sent.length,'ثبت معتبر '+valid.length].filter(Boolean).join(' · ');
  }
@@ -143,9 +143,15 @@ function show(r){
  if($('cMeters')&&typeof scenarioProgress==='function'){
    const m=scenarioProgress(r,catalog.targets);
    $('cMeters').hidden=preview;
+   const continuous=!!r.generation;
+   $('goalTitle').textContent=continuous?'پیشرفت آزمون همراه':'پیشرفت اهداف آزمایش';
+   $('budgetTitle').textContent=continuous?'تعیین تکلیف نوبت‌های C':'مصرف ظرفیت نوبت‌ها';
+   $('liveHelp').hidden=!continuous;$('fixedHelp').hidden=continuous;
    const percent=v=>v==null?'—':new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(v)+'٪';
    for(const [id,label,v] of [['goalProgress','goalPercent',m.goal],['progress','budgetPercent',m.capacity]]){
-     $(id).value=v??0;$(label).textContent=percent(v);
+     if(v==null&&continuous&&r.status==='running')$(id).removeAttribute('value');
+     else $(id).value=v??0;
+     $(label).textContent=percent(v);
      $(id).setAttribute('aria-valuetext',percent(v));
    }
    $('goalNote').textContent=m.goalNote;
@@ -179,7 +185,7 @@ function show(r){
      }
      tiles['رومینگ معتبر']=valid.filter(x=>x.handover).length;
    }tiles['دیرکرد']=count(a,'late');
-   tiles['باقی‌مانده از سقف']=Math.max(0,r.planned-a.length);
+   tiles[r.generation?'تولیدشده در انتظار پذیرش':'باقی‌مانده از سقف']=Math.max(0,r.planned-a.length);
    if(wait)tiles['تولید در ثانیه']=num(wait.generated*1000/r.elapsed);
    if(r.config.population?.queue){
      const admitted=a.filter(x=>Number.isFinite(x.waitMs));

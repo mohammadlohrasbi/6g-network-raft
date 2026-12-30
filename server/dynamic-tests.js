@@ -11,7 +11,7 @@ function prepare(spec,c,live,check,adapter,width){
  if(!Number.isInteger(cycles)||cycles<1||cycles>60||cycles*c.seconds*c.tps>12000)
    throw Error('۱ تا ۶۰ چرخه و حداکثر ۱۲۰۰۰ نوبت پس‌زمینه مجاز است.');
  if(name==='raft'){
-   if(cycles*c.seconds<60)throw Error('برای آزمون Raft دست‌کم ۶۰ ثانیه زمان در نظر بگیرید.');
+   if(!c.population?.follow&&cycles*c.seconds<60)throw Error('برای آزمون Raft دست‌کم ۶۰ ثانیه زمان در نظر بگیرید.');
    if(live&&spec.confirmFault!==true)throw Error('قطع واقعی یک Orderer به تأیید جداگانه نیاز دارد.');
  }
  if(type==='research'&&!['contract','network'].includes(spec.scope))throw Error('دامنهٔ آزمون را انتخاب کنید.');
@@ -28,9 +28,17 @@ function prepare(spec,c,live,check,adapter,width){
     reports_per_second:child.reports_per_second,record_bytes:child.nominal_record_bytes}
     :{role:child.role,count:child.count,tps:child.tps}),deadline_ms:child.deadline_ms};
  if(c.population?.drain)info.timeLimit=info.maxSeconds+Math.min(11*info.maxSeconds,3600);
+ if(c.population?.follow){
+   info.follow=true;
+   info.slotLimit=12000;
+   info.maxSeconds=Math.min(36000,info.slotLimit/c.tps);
+   info.timeLimit=info.maxSeconds+3600;
+ }
  if(name==='load'){
    const waves=Math.ceil(info.targets/(width||1));
    info.nominalSeconds=Math.ceil(waves*info.repeat*info.txNumber*info.conditions.reduce((sum,x)=>sum+1/x.tps,0));
+   if(live&&info.follow&&info.nominalSeconds>=info.maxSeconds)
+     throw Error('زمان اسمی ابزار به سقف ایمنی می‌رسد. نرخ هر دستگاه یا تعداد درخواست ابزار را کاهش دهید.');
    if(live&&c.waitForSlot&&info.nominalSeconds>info.maxSeconds)
      throw Error('زمان اسمی بار همراه '+info.nominalSeconds+' ثانیه است. سقف چرخه را بیشتر یا دامنه را کوچک کنید.');
  }
@@ -61,7 +69,7 @@ function prepare(spec,c,live,check,adapter,width){
      started:child.started,ended:child.ended,error:child.error});
  }
  return {info,get done(){return done;},sync,
-   start(parent){
+   start(parent,onEnd){
      if(!live||info.id)throw Error('Invalid paired launch');
      if(info.policyKey){
        if(parent.pairedPolicySetup?.outcome!=='valid'||parent.pairedPolicySetup.key!==info.policyKey)
@@ -82,7 +90,7 @@ function prepare(spec,c,live,check,adapter,width){
        }});
      }
      task=api.launch(child).catch(e=>{child.status='failed';child.error=e.message;})
-         .finally(()=>{done=true;sync();});
+         .finally(()=>{done=true;sync();onEnd?.();});
      }catch(e){child.status='failed';child.error=e.message;sync();throw e;}
      sync();
    },

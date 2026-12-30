@@ -57,8 +57,8 @@ const suiteUI=(()=>{
      const count=s.stages.filter(t=>t.stageStatus==='finished').length;
      node(p,'p','کامل '+count+' · نیازمند بررسی '+incomplete.length+' · شروع‌نشده '+s.stages.filter(t=>!t.dynamicId).length+' · تکمیل بر اساس پاسخ تمام نوبت‌های C و نتیجهٔ ابزار است. پوشش ۹۰ هدف شرط نیست.');
      const first=s.stages[0];
-     node(p,'p','هر مرحله '+first.maxSeconds+' ثانیه تولید · مهلت ارسال و ابزار '+first.timeLimit+' ثانیه · زمان پاسخ‌های باز، بازگردانی و استراحت جداست.');
-     if(s.stages.some(t=>t.nominalSeconds>t.timeLimit))node(p,'strong','زمان اسمی منحنی بار از مهلت مرحله بیشتر است. پیش از شروع تعداد چرخه‌ها را افزایش دهید یا بار ابزار را تغییر دهید.');
+     node(p,'p',first.follow?'هر مرحله تا پایان ابزار بار تولید می‌کند. سپس صف همان مرحله تخلیه می‌شود.':'هر مرحله '+first.maxSeconds+' ثانیه تولید · مهلت ارسال و ابزار '+first.timeLimit+' ثانیه · زمان پاسخ‌های باز، بازگردانی و استراحت جداست.');
+     if(s.stages.some(t=>t.nominalSeconds>=(t.follow?t.maxSeconds:t.timeLimit)))node(p,'strong','زمان اسمی منحنی بار از مهلت مرحله بیشتر است. پیش از شروع نرخ دستگاه یا حجم آزمون را کاهش دهید.');
    }
    const wrap=node(p,'div','');wrap.style.overflow='auto';
    const table=node(wrap,'table',''),head=node(table,'tr','');

@@ -43,6 +43,11 @@ function config(body={}){
      c.population.relay=true;
    }
    if(queue)c.population.queue=true;
+   if(pop.follow!==undefined&&typeof pop.follow!=='boolean')throw Error('Invalid follow mode');
+   if(pop.follow){
+     if(!queue||!pop.drain||!body.test?.name)throw Error('تولید پیوسته نیازمند صف، تخلیه و آزمون همراه است.');
+     c.population.follow=true;
+   }
    if(pop.drain!==undefined&&typeof pop.drain!=='boolean')throw Error('گزینهٔ تخلیه معتبر نیست.');
    if(queue&&(body.test?.name==='suite'||pop.drain))c.population.drain=true;
  }
@@ -285,6 +290,8 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
  const staged=!!(pair&&c.finishFlows),covered=new Set(),finished=new Set();
  const ready=()=>covered.size===targets.length&&finished.size===c.users+c.iot;
  let launched=false,start,bad=0;
+ const follow=!!(pair&&c.population?.follow);
+ let closeGeneration,refresh;
  if(staged)r.preparation={phase:'coverage',targets:targets.length,devices:c.users+c.iot,covered:0,completed:0};
  try{
    sample(r);
@@ -309,7 +316,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    if(pair&&!staged){
      sample(r);
      if(r.stop)return r;
-     pair.start(r);launched=true;
+     if(!follow){pair.start(r);launched=true;}
    }
    r.status='running';start=clock();r.startEpoch=Date.now();
    let check=0;
@@ -321,11 +328,46 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    // Preserve original arrival times. The finite schedule is the FIFO backlog.
    const queued=c.population?.queue, actors=new Set();
    const drain=queued&&c.population.drain;
-   if(queued)r.arrivals=Array.from({length:r.planned},(_,i)=>timeline[i%timeline.length].due+Math.floor(i/timeline.length)*c.seconds*1000);
-   const cap=queued&&(!pair||drain)?nominal+Math.min(11*nominal,3600000):c.waitForSlot&&!pair?2*nominal:nominal;
+   if(queued&&!follow)r.arrivals=Array.from({length:r.planned},(_,i)=>timeline[i%timeline.length].due+Math.floor(i/timeline.length)*c.seconds*1000);
+   let cap=queued&&(!pair||drain)?nominal+Math.min(11*nominal,3600000):c.waitForSlot&&!pair?2*nominal:nominal;
+   const dueAt=i=>timeline[i%timeline.length].due+Math.floor(i/timeline.length)*c.seconds*1000;
+   let cursor=0;
+   if(follow){
+     // The device clocks keep their phase, identity and path across cycle boundaries.
+     // Generate by elapsed time even when FIFO admission is blocked.
+     const limit=12000, end=Math.min(36000000,dueAt(limit));
+     r.arrivals=[];r.planned=0;cap=end+3600000;
+     r.generation={state:'live',limit,deadlineMs:end};
+     const appendThrough=ms=>{
+       while(r.planned<limit&&dueAt(r.planned)<=ms&&dueAt(r.planned)<end)
+         r.arrivals.push(dueAt(r.planned++));
+     };
+     closeGeneration=()=>{
+       if(r.generation.state!=='live')return;
+       const finishedAt=elapsed(),at=Math.min(end,finishedAt);
+       appendThrough(at);
+       Object.assign(r.generation,{state:'closed',endMs:at});
+       cap=at+3600000;
+       if(finishedAt>end||(!pair.done&&at>=end)){
+         r.stop=true;r.reason='سقف ایمنی تولید پیوسته پیش از پایان ابزار رسید. نرخ دستگاه یا حجم آزمون را کاهش دهید.';
+       }
+     };
+     refresh=()=>{
+       if(pair.done||r.stop||elapsed()>=end)closeGeneration();
+       else appendThrough(elapsed());
+     };
+     pair.start(r,closeGeneration);launched=true;
+   }
    const issued=new Set();
-   const complete=()=>launched&&pair.done&&(
-     ['failed','cancelled'].includes(pair.info.status)||(!drain&&(!r.suite||issued.size===targets.length)));
+   function complete(){
+     if(follow){
+       refresh();
+       return r.stop||['failed','cancelled'].includes(pair.info.status)||
+         (r.generation.state==='closed'&&cursor>=r.planned);
+     }
+     return launched&&pair.done&&(['failed','cancelled'].includes(pair.info.status)||
+       (!drain&&(!r.suite||issued.size===targets.length)));
+   }
    const pause=async deadline=>{
      while(!r.stop&&!complete()&&elapsed()<deadline){
        r.elapsed=elapsed();
@@ -333,12 +375,13 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
        if(!r.stop)await sleep(Math.min(500,Math.max(0,deadline-elapsed())));
      }
    };
-   for(let seq=0;seq<r.planned;seq++){
+   for(let seq=0;follow||seq<r.planned;seq++){
+     cursor=seq;
      const slot=timeline[seq%timeline.length],phase=slot.phase;
      const due=slot.due+Math.floor(seq/timeline.length)*c.seconds*1000;
      if(r.stop||complete())break;
      const scheduled=due+shift;
-     if(queued&&scheduled>elapsed())await pause(Math.min(cap,scheduled));
+     if(queued&&scheduled>elapsed())await pause(Math.min(cap,scheduled,follow?r.generation.deadlineMs:Infinity));
      else await sleep(Math.max(0,Math.min(cap,scheduled)-elapsed()));
      const arrived=elapsed();
      // Drain the first 90 confirmations before admitting any device step.
@@ -424,7 +467,8 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      pending.add(p);
    }
    if(queued){
-     if(!r.stop&&!complete())await pause(nominal);
+     if(follow)closeGeneration();
+     else if(!r.stop&&!complete())await pause(nominal);
      r.admissionEnd=elapsed();
      if(drain&&launched&&!pair.done&&!r.stop){
        r.waitingForCompanion=true;
@@ -439,6 +483,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    if(launched&&!pair.done&&!r.stop){r.stop=true;r.reason='سقف چرخه‌ها تمام شد. پایان آزمون همراه در انتظار تخلیه است.';}
  }catch(e){r.error=String(e.message||e).slice(0,350);}
  finally{
+   closeGeneration?.();
    r.status='draining';
    if(r.arrivals)r.admissionEnd??=Math.round(clock()-start);
    if(launched&&!pair.done)pair.cancel();
