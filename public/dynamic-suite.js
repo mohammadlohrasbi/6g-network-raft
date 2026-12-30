@@ -55,14 +55,14 @@ const suiteUI=(()=>{
    if(pop){
      const incomplete=s.stages.filter(t=>t.dynamicId&&t.stageStatus&&t.stageStatus!=='finished');
      const count=s.stages.filter(t=>t.stageStatus==='finished').length;
-     node(p,'p','کامل '+count+' · نیازمند بررسی '+incomplete.length+' · شروع‌نشده '+s.stages.filter(t=>!t.dynamicId).length+' · تکمیل بر اساس پاسخ تمام نوبت‌های C و نتیجهٔ ابزار است. پوشش ۹۰ هدف شرط نیست.');
+     node(p,'p','کامل '+count+' · نیازمند بررسی '+incomplete.length+' · شروع‌نشده '+s.stages.filter(t=>!t.dynamicId).length+' · تکمیل بر اساس پاسخ تمام نوبت‌های C و نتیجهٔ ابزار است. پوشش هر ۹۰ جفت کانال و قرارداد شرط نیست.');
      const first=s.stages[0];
      node(p,'p',first.follow?'هر مرحله تا پایان ابزار بار تولید می‌کند. سپس صف همان مرحله تخلیه می‌شود.':'هر مرحله '+first.maxSeconds+' ثانیه تولید · مهلت ارسال و ابزار '+first.timeLimit+' ثانیه · زمان پاسخ‌های باز، بازگردانی و استراحت جداست.');
      if(s.stages.some(t=>t.nominalSeconds>=(t.follow?t.maxSeconds:t.timeLimit)))node(p,'strong','زمان اسمی منحنی بار از مهلت مرحله بیشتر است. پیش از شروع نرخ دستگاه یا حجم آزمون را کاهش دهید.');
    }
    const wrap=node(p,'div','');wrap.style.overflow='auto';
    const table=node(wrap,'table',''),head=node(table,'tr','');
-   for(const k of ['آزمون','هدف ابزار','درخواست ابزار','وضعیت مرحله','کانال موفق C','هدف موفق C','هدف ارسالی حین آزمون',...(pop?['تولید / برنامه','ارسال حین ابزار','ارسال پس از ابزار','هم‌پوشانی (s)','اوج صف','انتظار P95 (ms)','تولید/s','ارسال/s']:[]),'TPS معتبر C','P95 (ms)','kb/s','گزارش'])node(head,'th',k);
+   for(const k of ['آزمون','هدف ابزار','درخواست ابزار','وضعیت مرحله','کانال موفق C','خدمات موفق C','خدمات فراخوانی‌شده حین آزمون',...(pop?['تولید / برنامه','ارسال حین ابزار','ارسال پس از ابزار','هم‌پوشانی (s)','اوج صف','انتظار P95 (ms)','تولید/s','ارسال/s']:[]),'TPS معتبر C','P95 (ms)','kb/s','گزارش'])node(head,'th',k);
    const fmt=x=>Number.isFinite(x)?+x.toFixed(2):'—';
    for(const t of s.stages){
      const tr=node(table,'tr',''),m=t.coverage||{};

@@ -107,6 +107,7 @@ function show(r){
      'تولید '+wait.generated,'ارسال '+sent.length,'ثبت معتبر '+valid.length].filter(Boolean).join(' · ');
  }
  deviceReport(r);
+ CAccess.show(r);
  CEvents.show(r);
  if(typeof CStudy!=="undefined"){try{CStudy.show(r,catalog,call)}catch(error){$("cs-panel").hidden=true;console.error(error)}}
  const pace=r.pace,s=r.suite;
@@ -229,16 +230,16 @@ function show(r){
  const frag=document.createDocumentFragment();
  for(const [id,list] of groups){
    const n=count(list,'valid'),q=count(list,'read_ok');
-   if(list.length)reached++;
+   if(preview?list.length:list.some(x=>x.start!=null))reached++;
    if(n+q)ok++;
    const tr=document.createElement('tr');
-   for(const value of [id,list.length,...(preview?Array(5).fill('—'):[n,q,count(list,'invalid'),count(list,'unconfirmed'),num(p95(list.filter(x=>x.outcome==='valid')))])]){
+   for(const value of [id,preview?list.length:list.filter(x=>x.start!=null).length,...(preview?Array(5).fill('—'):[n,q,count(list,'invalid'),count(list,'unconfirmed'),num(p95(list.filter(x=>x.outcome==='valid')))])]){
      const td=document.createElement('td');td.textContent=value;tr.append(td);
    }
    frag.append(tr);
  }
  $('table').replaceChildren(frag);
- $('coverage').textContent=(preview?'برنامه‌ریزی شده ':'فراخوانی شده ')+reached+' از '+groups.size+(preview?'':' · حداقل یک موفقیت برای '+ok+' هدف');
+ $('coverage').textContent=(preview?'برنامه‌ریزی شده ':'فراخوانی شده ')+reached+' از '+groups.size+(preview?'':' · حداقل یک موفقیت برای '+ok+' جفت کانال و قرارداد · هر جفت فقط یک‌بار شمرده می‌شود و تعداد دستگاه‌ها را نشان نمی‌دهد.');
  for(const id of ['csv','json','svg'])$(id).disabled=false;
  draw();
 }
@@ -376,7 +377,7 @@ function ecoReport(r){
      return v?v[1]+'/'+v[0]+(v[2]?' ?'+v[2]:''):t.coverage?'0/0':'—';
    })]);
  }
- add(panel,'h3','ماتریس پوشش جریان C · ۹۰ هدف');
+ add(panel,'h3','پوشش خدمات و قراردادهای شبکه · ۹۰ جفت کانال و قرارداد');
  add(panel,'p','موفق / ارسال · علامت سؤال تعداد بی‌تأیید را نشان می‌دهد. خط تیره یعنی گزارش مرحله در دسترس نیست.');
  btn('CSV ماتریس',()=>download('csv','\uFEFF'+matrix.map(row=>row.join(',')).join('\r\n'),'text/csv'));
  btn('گزارش یکپارچهٔ JSON',()=>download('json',JSON.stringify(s,null,2),'application/json'));
