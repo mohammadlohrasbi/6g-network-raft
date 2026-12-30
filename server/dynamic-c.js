@@ -43,6 +43,11 @@ function config(body={}){
      c.population.relay=true;
    }
    if(queue)c.population.queue=true;
+   if(pop.requirePhones!==undefined&&typeof pop.requirePhones!=='boolean')throw Error('Invalid service requirement');
+   if(pop.requirePhones){
+     if(!queue)throw Error('تکمیل سرویس گوشی‌ها به صف نیاز دارد.');
+     c.population.requirePhones=true;
+   }
    if(pop.follow!==undefined&&typeof pop.follow!=='boolean')throw Error('Invalid follow mode');
    if(pop.follow){
      if(!queue||!pop.drain||!body.test?.name)throw Error('تولید پیوسته نیازمند صف، تخلیه و آزمون همراه است.');
@@ -169,7 +174,10 @@ function planner(c,sites,runId){
    const dist=s=>Math.hypot(s.x-x,s.y-y);
    const nearest=sites.reduce((a,b)=>dist(a)<=dist(b)?a:b);
    const site=sites.find(a=>a.id===(choice?.servingCell||(smart&&d.last)))||nearest;
-   const changed=!!d.last&&d.last!==site.id;
+   // Authentication does not establish a serving cell. Before initial
+   // assignment a change in the best cell must not turn into endless roaming.
+   const firstAccess=c.population?.requirePhones&&!d.iot&&!d.assigned;
+   const changed=!firstAccess&&!!d.last&&d.last!==site.id;
    if(kind==='flow'){
      const route=d.iot?['authchannel/AuthenticateIoT','iotchannel/LocationBasedIoTConnection',
        'iotchannel/LocationBasedIoTBandwidth','iotchannel/MonitorIoT','auditchannel/LogIoTAudit']:
@@ -218,6 +226,7 @@ function planner(c,sites,runId){
    task.finish=function(ok){
      if(kind!=='flow')return;
      d.busy=false;d.previous=seq;
+     if(ok&&row.contract==='LocationBasedAssignment')d.assigned=true;
      if(ok){if(!row.handover&&d.stage===4)d.completed=true;d.last=row.selected||row.nearest;d.stage=row.handover?1:(d.stage+1)%5;}
      else{d.stage=0;d.last=null;if(focus)first=(devices.indexOf(d)+1)%devices.length;}
    };return task;
@@ -284,9 +293,36 @@ function preview(c){
  r.sites=sites;r.status='preview';return r;
 }
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
+function serviceTracker(r){
+ const byId=new Map(Array.from({length:r.config.users},(_,actor)=>['dc-'+r.id+'-U'+(actor+1),
+   {actor,id:'U'+(actor+1),reason:'no_turn',served:false,unsafe:false}]));
+ const info=r.phoneService={total:byId.size,served:0,extra:0,state:'main'};
+ function observe(row){
+   const phone=byId.get(row.device);
+   if(!phone||phone.served||row.kind!=='flow')return;
+   if(row.outcome==='valid'&&row.channel==='datachannel'&&row.contract==='LocationBasedAssignment'){
+     phone.served=true;info.served++;return;
+   }
+   if(row.outcome==='unconfirmed'||row.relay?.status==='unconfirmed'){
+     phone.unsafe=true;phone.reason='unconfirmed';return;
+   }
+   if(!phone.unsafe)phone.reason=row.outcome==='valid'?'awaiting_assignment':row.outcome;
+ }
+ function remaining(){return [...byId.values()].filter(x=>!x.served)}
+ function finish(){
+   info.state='closed';
+   info.missing=remaining().map(({id,reason})=>({id,reason}));
+   if(!info.missing.length)return;
+   if(r.status==='finished')r.status='partial';
+   delete r.completedWithRejections;
+   r.reason=[r.reason,'تخصیص معتبر برای '+info.missing.length+' گوشی تأیید نشد.'].filter(Boolean).join(' · ');
+ }
+ return {info,observe,remaining,finish};
+}
 async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pair=null){
  if(r.config.eco)return require('./dynamic-eco').execute(r,client,sample,clock,sleep,pair,{planner,targets});
  const pending=new Set(),c=r.config;
+ const phones=c.population?.requirePhones?serviceTracker(r):null;
  const staged=!!(pair&&c.finishFlows),covered=new Set(),finished=new Set();
  const ready=()=>covered.size===targets.length&&finished.size===c.users+c.iot;
  let launched=false,start,bad=0;
@@ -375,6 +411,50 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
        if(!r.stop)await sleep(Math.min(500,Math.max(0,deadline-elapsed())));
      }
    };
+   function submit(seq,slot,phase,due,arrived){
+     const task=plan(seq,elapsed(),null,slot.actor),row=task.row;
+     if(row.diagnostic==='device_pending'){r.rows.push({...row,phase,due});return;}
+     if(staged)row.segment=launched?'paired':seq<targets.length?'coverage':'flows';
+     Object.assign(row,{phase,due,outcome:'pending'});
+     if(row.airMs)row.airStart=elapsed();
+     else row.start=elapsed();
+     if(queued){
+       actors.add(slot.actor);
+       row.waitMs=Math.max(0,(row.airStart??row.start)-due);
+       row.lagMs=row.waitMs;
+     }else if(c.waitForSlot){
+       row.waitMs=Math.max(0,row.start-arrived);
+       row.lagMs=Math.max(0,row.start-due);
+       shift=Math.max(shift,row.lagMs);
+     }
+     r.rows.push(row);
+     if(r.suite)issued.add(row.channel+'/'+row.contract);
+     const p=Promise.resolve().then(async()=>{
+       if(c.population?.adaptive)delete row.airStart;
+       const halt=()=>{
+         if(!r.stop&&elapsed()<cap&&!(phase==='phone_service'&&elapsed()>=phones.info.deadlineMs))return false;
+         row.diagnostic=r.stop?'cancel_before_gateway':'link_deadline';return true;
+       };
+       return require('./c-adaptive').transmit({row,task,client,sleep,elapsed,halt,relay,smart:c.population?.adaptive});
+     }).then(status=>{row.outcome=status;})
+      .catch(e=>{row.outcome='unconfirmed';
+        if(Array.isArray(e.details)&&e.details.some(x=>/policy .* does not exist/i.test(x?.message)))row.diagnostic='policy_missing';
+        row.error=String(e.message||e).slice(0,240);})
+      .finally(()=>{
+        delete row.radioState;row.end=elapsed();if(row.start!=null)row.ms=row.end-row.start;
+        const ok=['valid','read_ok'].includes(row.outcome);
+        phones?.observe(row);relay?.observe(row);task.finish(ok);pending.delete(p);if(queued)actors.delete(slot.actor);
+        if(staged&&ok&&!launched){
+          if(row.segment==='coverage')covered.add(row.channel+'/'+row.contract);
+          if(row.kind==='flow'&&row.step===4&&!row.handover&&row.outcome==='valid')finished.add(row.device);
+          Object.assign(r.preparation,{covered:covered.size,completed:finished.size,
+            phase:covered.size===targets.length?'flows':'coverage'});
+        }
+        if(row.start!=null||row.diagnostic==='rank_failed')bad=ok||row.outcome==='radio_rejected'?0:bad+1;
+        if(bad>=6){r.stop=true;r.reason='شش درخواست پیاپی بدون موفقیت';}
+      });
+     pending.add(p);
+   }
    for(let seq=0;follow||seq<r.planned;seq++){
      cursor=seq;
      const slot=timeline[seq%timeline.length],phase=slot.phase;
@@ -423,52 +503,40 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
        }
        r.rows.push(skipped);continue;
      }
-     const task=plan(seq,elapsed(),null,slot.actor),row=task.row;
-     if(row.diagnostic==='device_pending'){r.rows.push({...row,phase,due});continue;}
-     if(staged)row.segment=launched?'paired':seq<targets.length?'coverage':'flows';
-     Object.assign(row,{phase,due,outcome:'pending'});
-     if(row.airMs)row.airStart=elapsed();
-     else row.start=elapsed();
-     if(queued){
-       actors.add(slot.actor);
-       row.waitMs=Math.max(0,(row.airStart??row.start)-due);
-       row.lagMs=row.waitMs;
-     }else if(c.waitForSlot){
-       row.waitMs=Math.max(0,row.start-arrived);
-       row.lagMs=Math.max(0,row.start-due);
-       shift=Math.max(shift,row.lagMs);
-     }
-     r.rows.push(row);
-     if(r.suite)issued.add(row.channel+'/'+row.contract);
-     const p=Promise.resolve().then(async()=>{
-       if(c.population?.adaptive)delete row.airStart;
-       const halt=()=>{
-         if(!r.stop&&elapsed()<cap)return false;
-         row.diagnostic=r.stop?'cancel_before_gateway':'link_deadline';return true;
-       };
-       return require('./c-adaptive').transmit({row,task,client,sleep,elapsed,halt,relay,smart:c.population?.adaptive});
-     }).then(status=>{row.outcome=status;})
-      .catch(e=>{row.outcome='unconfirmed';
-        if(Array.isArray(e.details)&&e.details.some(x=>/policy .* does not exist/i.test(x?.message)))row.diagnostic='policy_missing';
-        row.error=String(e.message||e).slice(0,240);})
-      .finally(()=>{
-        delete row.radioState;row.end=elapsed();if(row.start!=null)row.ms=row.end-row.start;
-        const ok=['valid','read_ok'].includes(row.outcome);
-        relay?.observe(row);task.finish(ok);pending.delete(p);if(queued)actors.delete(slot.actor);
-        if(staged&&ok&&!launched){
-          if(row.segment==='coverage')covered.add(row.channel+'/'+row.contract);
-          if(row.kind==='flow'&&row.step===4&&!row.handover&&row.outcome==='valid')finished.add(row.device);
-          Object.assign(r.preparation,{covered:covered.size,completed:finished.size,
-            phase:covered.size===targets.length?'flows':'coverage'});
-        }
-        if(row.start!=null||row.diagnostic==='rank_failed')bad=ok||row.outcome==='radio_rejected'?0:bad+1;
-        if(bad>=6){r.stop=true;r.reason='شش درخواست پیاپی بدون موفقیت';}
-      });
-     pending.add(p);
+     submit(seq,slot,phase,due,arrived);
    }
    if(queued){
      if(follow)closeGeneration();
      else if(!r.stop&&!complete())await pause(nominal);
+     if(phones&&!r.stop&&(!pair||pair.done&&['finished','partial'].includes(pair.info.status))){
+       // Resolve the original FIFO before adding new work. Never replay an
+       // uncertain submission, start the companion twice or reset a device.
+       await Promise.allSettled(pending);
+       const {info}=phones;
+       info.mainPlanned=r.planned;info.mainServed=info.served;info.mainEndMs=elapsed();
+       info.mainValid=r.rows.filter(x=>x.outcome==='valid').length;
+       info.state='supplement';
+       const until=Math.min(cap,elapsed()+300000);
+       info.deadlineMs=until;
+       const canSend=()=>!r.stop&&r.planned<12000&&elapsed()<until;
+       for(let round=0;round<6&&canSend();round++){
+         const todo=phones.remaining().filter(x=>!x.unsafe);
+         if(!todo.length)break;
+         if(round)await sleep(Math.min(1000,until-elapsed()));
+         for(let i=0;i<todo.length&&canSend();i+=c.limit){
+           r.elapsed=elapsed();
+           if(r.elapsed>=check||i===0){sample(r);check=r.elapsed+3000;}
+           for(const {actor} of todo.slice(i,i+c.limit)){
+             if(!canSend())break;
+             const due=elapsed(),seq=r.planned;
+             r.arrivals.push(due);r.planned++;info.extra++;
+             submit(seq,{actor},'phone_service',due,due);
+           }
+           await Promise.allSettled(pending);
+         }
+       }
+       if(!r.stop&&phones.remaining().some(x=>!x.unsafe))info.limit=r.planned>=12000?'slots':elapsed()>=until?'deadline':'rounds';
+     }
      r.admissionEnd=elapsed();
      if(drain&&launched&&!pair.done&&!r.stop){
        r.waitingForCompanion=true;
@@ -510,6 +578,10 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      r.relayIssues=r.rows.filter(x=>['unconfirmed','invalid','lookup_failed','endorsement_error','pending'].includes(x.relay?.status)).length;
      if(r.relayIssues&&r.status==='finished')r.status='partial';
    }
+   if(phones&&follow&&phones.info.mainPlanned===0&&r.status==='finished'){
+     r.status='partial';r.reason='ابزار قبل از نخستین نوبت جمعیتی تمام شد. سرویس تکمیلی جای بار هم‌زمان را نمی‌گیرد.';
+   }
+   phones?.finish();
    r.ended=new Date().toISOString();
  }
  return r;

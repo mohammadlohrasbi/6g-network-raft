@@ -130,15 +130,15 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 #accessC #acReg{display:block;margin:.5rem 0}
 </style>
 <form id="plan">
-<div class="p18top"><h2>طراحی آزمایش</h2><a href="c-lab-guide.html?v=21#population8">روش محاسبهٔ بار ↗</a></div>
-<p class="p18note">همکاری حسگرها و انتخاب بهترین سیگنال فعال‌اند. هر ابزار بار خود را به نسبت جمعیت آنتن‌ها تقسیم می‌کند.</p>
+<div class="p18top"><h2>طراحی آزمایش</h2><a href="c-lab-guide.html?v=22#population8">روش محاسبهٔ بار ↗</a></div>
+<p class="p18note">همکاری حسگرها و انتخاب بهترین سیگنال فعال‌اند. تکمیل هر مرحله به تخصیص معتبر همهٔ گوشی‌ها نیاز دارد. در صورت نیاز، پس از تخلیهٔ صف تا ۶ نوبت اضافی برای هر گوشی بدون سرویس روی دفترکل اجرا می‌شود. <a href="c-lab-guide.html?v=22#phones22">روش تکمیل</a></p>
 <section id="popCard"><b>۱　جمعیت و زمان</b>
 <div id="fields" class="grid"></div>
 <output id="popFormula" aria-live="polite"></output>
 </section>
 <div id="pairPanel"><div class="row"><h2>۲　آزمون همراه</h2><a href="test-guide-fa.html?v=20#dc-tests">راهنمای ۱۶ آزمون</a></div>
 <label>نوع آزمایش<select id="pairName"><option value="">فقط سناریوی C</option><option value="suite">مجموعه آزمون‌های کل شبکهٔ پویا</option></select></label>
-<p><a id="labHelp" href="c-lab-guide.html?v=21#menu" target="_blank" rel="noopener">مثال و تحلیل ۱۶ آزمون</a></p><p id="pairHint"></p><div id="suiteSetup" hidden><div class="row"><strong id="suiteCount"></strong><button type="button" id="suiteAll">هر ۱۶ آزمون</button><button type="button" id="suiteClear">پاک کردن انتخاب</button><a href="test-guide-fa.html#dc-suite">راهنمای اجرای مجموعه</a></div><div id="suiteList"></div>
+<p><a id="labHelp" href="c-lab-guide.html?v=22#menu" target="_blank" rel="noopener">مثال و تحلیل ۱۶ آزمون</a></p><p id="pairHint"></p><div id="suiteSetup" hidden><div class="row"><strong id="suiteCount"></strong><button type="button" id="suiteAll">هر ۱۶ آزمون</button><button type="button" id="suiteClear">پاک کردن انتخاب</button><a href="test-guide-fa.html#dc-suite">راهنمای اجرای مجموعه</a></div><div id="suiteList"></div>
 <small>آزمون موازی مستقل از انتخاب عرض دسته، ۱ و ۲ هدف را مقایسه می‌کند. قطع گره در آخرین مرحله و با تأیید جداگانه اجرا می‌شود.</small></div>
 <label id="restBox" hidden>استراحت بین مراحل مجموعه (ثانیه)<input id="rest" type="number" value="60" min="10" max="600" disabled></label>
 <details id="testDetails" class="c-fold" hidden><summary>تنظیمات آزمون همراه</summary><div class="grid" id="pairFields"></div></details>
@@ -163,19 +163,23 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 
 <section id="queueLive" hidden aria-live="polite"><h3>صف دستگاه‌ها</h3><p id="queueLine"></p><small>طول صف، تعداد نوبت‌های رسیده‌ای است که هنوز وارد پیوند رادیویی یا درگاه نشده‌اند. نرخ‌ها بر کل زمان سپری‌شده محاسبه می‌شوند. نمودار طول صف را در «روند بار» ببینید.</small></section>
 <div id="accessC" hidden role="region" aria-labelledby="acTitle">
-<div class="row"><h3 id="acTitle">وضعیت دسترسی و سرویس‌دهی دستگاه‌ها</h3><a href="c-lab-guide.html?v=21#accessGuide">تعریف سنجه‌ها ↗</a></div>
+<div class="row"><h3 id="acTitle">وضعیت دسترسی و سرویس‌دهی دستگاه‌ها</h3><a href="c-lab-guide.html?v=22#accessGuide">تعریف سنجه‌ها ↗</a></div>
+<div id="phoneGate" hidden>
+<div class="row"><strong id="phoneScore"></strong><a href="c-lab-guide.html?v=22#phones22">شرط تکمیل مرحله ↗</a></div>
+<progress id="phoneMeter" aria-label="سهم گوشی‌های دارای تخصیص معتبر" style="width:100%;accent-color:#00796c"></progress>
+<small id="phonePhase"></small><p id="phoneMissing" style="overflow-wrap:anywhere"></p></div>
 <div class="acTop"><div><b id="acRate"></b><span id="acCount"></span></div><div>احراز هویت موفق<b id="acAuth"></b></div><div>بدون تأیید سرویس<b id="acMissing"></b></div><div>حسگرهای واسط مؤثر<b id="acRelay"></b></div></div>
 <div id="acPlots"></div>
 <p>هر دستگاه یک‌بار شمرده می‌شود. سرویس اولیه یعنی تخصیص معتبر برای گوشی یا اتصال معتبر برای حسگر. مسیر گوشی بر اساس آخرین تخصیص موفق است. دستگاه منتظر هم ممکن است هنوز تأیید نگرفته باشد.</p>
 <small id="acReg"></small>
 <details id="acDetails"><summary>جزئیات و شمارهٔ نوبت هر دستگاه</summary>
-<label>نمایش <select id="acFilter"><option value="all">همهٔ دستگاه‌ها</option><option value="U">گوشی‌ها</option><option value="S">حسگرها</option><option value="direct">گوشی با اتصال مستقیم</option><option value="relay">گوشی با همکاری حسگر</option><option value="none">بدون تأیید سرویس</option></select></label>
+<label>نمایش <select id="acFilter"><option value="all">همهٔ دستگاه‌ها</option><option value="U">گوشی‌ها</option><option value="S">حسگرها</option><option value="direct">گوشی با اتصال مستقیم</option><option value="relay">گوشی با همکاری حسگر</option><option value="waitingPhones">فقط گوشی‌های بدون تخصیص</option><option value="none">بدون تأیید سرویس</option></select></label>
 <div class="scroll" tabindex="0"><table><thead><tr><th>دستگاه</th><th>احراز هویت</th><th>آخرین سرویس اولیه</th><th>واسط</th><th>پهنای باند</th><th>تعداد همکاری موفق</th><th>نوبت سرویس</th></tr></thead><tbody id="acRows"></tbody></table></div>
 <small>خط تیره یعنی تأییدی در این اجرا ثبت نشده یا سنجه کاربرد ندارد. برای پیگیری، شمارهٔ نوبت سرویس را در رویدادهای همین اجرا ببینید.</small></details>
 <div class="row"><button type="button" id="acSvg">نمودارهای سرویس‌دهی SVG</button><button type="button" id="acCsv">گزارش همهٔ دستگاه‌ها CSV</button></div></div>
 <section id="popReport" hidden><div class="row"><h3>کارنامهٔ دستگاه‌ها</h3><button type="button" id="popCsv">CSV دستگاه‌ها</button></div>
 <p id="popNote"></p><div class="scroll" tabindex="0"><table><thead id="popHead"></thead><tbody id="popBody"></tbody></table></div></section>
-<p><a href="c-lab-guide.html?v=21#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html?v=21#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>نمودارهای پژوهشی جمعیت، نرخ ثبت و تأخیر ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<p><a href="c-lab-guide.html?v=22#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html?v=22#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>نمودارهای پژوهشی جمعیت، نرخ ثبت و تأخیر ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
 <section id="cf-panel" hidden>
 <style>
 #cf-panel{padding:0;overflow:hidden;scroll-margin-top:100px;border:1px solid #cbdde5}
@@ -198,7 +202,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 </style>
 <div class="cf-title"><small>پژوهش شبکهٔ پویا　/　تحلیل جریان C</small><h2>عملکرد شبکه با تغییر تعداد دستگاه‌ها</h2><p id="cf-ref"></p></div>
 <div class="cf-content">
-<div class="row"><a href="c-lab-guide.html?v=21#atlas8" target="_blank" rel="noopener">اطلس ۱۲ محور</a><a href="c-lab-guide.html?v=21#metrics8" target="_blank" rel="noopener">راهنمای سنجه‌ها</a><a href="c-lab-guide.html?v=21#population8" target="_blank" rel="noopener">طرح آزمایش جمعیت</a><a href="c-lab-guide.html?v=21#selection8" target="_blank" rel="noopener">انتخاب اجرای ناقص</a></div><div class="cf-fields">
+<div class="row"><a href="c-lab-guide.html?v=22#atlas8" target="_blank" rel="noopener">اطلس ۱۲ محور</a><a href="c-lab-guide.html?v=22#metrics8" target="_blank" rel="noopener">راهنمای سنجه‌ها</a><a href="c-lab-guide.html?v=22#population8" target="_blank" rel="noopener">طرح آزمایش جمعیت</a><a href="c-lab-guide.html?v=22#selection8" target="_blank" rel="noopener">انتخاب اجرای ناقص</a></div><div class="cf-fields">
 <label>محور افقی و دامنه<select id="cf-axis"></select></label>
 <label>موضوع نمودار<select id="cf-topic"></select></label>
 <label>سنجهٔ محور عمودی<select id="cf-metric"></select></label>
@@ -281,13 +285,13 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش خدمات و قراردادهای شبکه</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=access21"></script><script src="dynamic-tests.js?v=follow20"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=signal16"></script><script src="c-figures.js?v=signal16"></script><script src="c-study.js?v=2"></script><script src="c-progress.js?v=follow20"></script><script src="c-access.js?v=21"></script><script src="dynamic-c.js?v=access21"></script><script>
+<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=access21"></script><script src="dynamic-tests.js?v=follow20"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=signal16"></script><script src="c-figures.js?v=signal16"></script><script src="c-study.js?v=2"></script><script src="c-progress.js?v=follow20"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=phones22"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){
   const key=picker.value;
   const single=key && key!=='suite';
-  link.href='c-lab-guide.html?v=21#'+(single?encodeURIComponent(key):key?'menu':'start');
+  link.href='c-lab-guide.html?v=22#'+(single?encodeURIComponent(key):key?'menu':'start');
   link.textContent=single?'راهنمای ورودی، مثال و تفسیر '+picker.selectedOptions[0].textContent:key?'تحلیل جداگانهٔ ۱۶ آزمون':'از اولین اجرای C تا تفسیر نتیجه';
  }
  picker.addEventListener('change',syncHelp);

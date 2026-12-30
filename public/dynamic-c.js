@@ -20,7 +20,7 @@ function canResume(c){
 }
 function values(){
  const test=pairedUI.values();
- return {test,population:{...fixedPopulation,phone:+$('phoneRate').value,sensor:+$('sensorRate').value,drain:!!test,follow:!!test},
+ return {test,population:{...fixedPopulation,requirePhones:true,phone:+$('phoneRate').value,sensor:+$('sensorRate').value,drain:!!test,follow:!!test},
    recordHeights:$('recordHeights').checked,seedPolicy:$('popSeed').checked,rest:+$('rest').value,
    ...Object.fromEntries(fields.map(([k])=>[k,+$(k).value]))};
 }
@@ -102,7 +102,7 @@ function show(r){
  $('queueLive').hidden=!wait;
  if(wait){
    const label=r.admissionEnd!=null?'باقی در پایان پذیرش':'منتظر';
-   $('queueLine').textContent=[r.generation?(r.generation.state==='live'?'تولید تا پایان ابزار':r.status==='running'?'تخلیهٔ صف پس از ابزار':'تولید پایان یافت'):r.waitingForCompanion?'انتظار برای پایان ابزار':r.test?.status==='finished'&&r.status==='running'?'ادامهٔ جریان C پس از ابزار':'',
+   $('queueLine').textContent=[r.status==='running'&&r.phoneService?.state==='supplement'?'نوبت‌های تکمیلی گوشی‌ها':r.generation?(r.generation.state==='live'?'تولید تا پایان ابزار':r.status==='running'?'تخلیهٔ صف پس از ابزار':'تولید پایان یافت'):r.waitingForCompanion?'انتظار برای پایان ابزار':r.test?.status==='finished'&&r.status==='running'?'ادامهٔ جریان C پس از ابزار':'',
      label+' '+wait.waiting,'اوج '+wait.peak,'انتظار قدیمی‌ترین نوبت '+num(wait.oldest/1000)+' ثانیه',
      'تولید '+wait.generated,'ارسال '+sent.length,'ثبت معتبر '+valid.length].filter(Boolean).join(' · ');
  }
@@ -121,7 +121,8 @@ function show(r){
  $('ecoResume').hidden=!left.length||!canResume(s?.plan?.config)||s.status==='running'||!!active;
  $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
  $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
- if(r.completedWithRejections)$('state').textContent='کامل با رد رادیویی';
+ if(r.status==='running'&&r.phoneService?.state==='supplement')$('state').textContent='تکمیل سرویس گوشی‌ها';
+ if(r.completedWithRejections&&r.status==='finished')$('state').textContent='کامل با رد رادیویی';
  const box=$('orgSummary'),totals=r.test?.orgTotals;
  box.hidden=!r.config.population?.distribute;
  box.replaceChildren();

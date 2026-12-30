@@ -79,6 +79,20 @@ const CAccess=(()=>{
    if(!m)return;
    const n=m.devices.length,ratio=v=>fa(v)+' از '+fa(n);
    const [u,s]=m.groups;
+   const info=r.phoneService;
+   get('phoneGate').hidden=!info;
+   if(info){
+     const meter=get('phoneMeter');
+     meter.max=u.total;meter.value=u.served;
+     get('phoneScore').textContent='تخصیص معتبر گوشی‌ها · '+fa(u.served)+' از '+fa(u.total)+'  ('+fa(u.served*100/u.total)+'٪)';
+     get('phonePhase').textContent=info.mainServed==null?'حداقل یک تخصیص معتبر برای هر گوشی لازم است.':
+       'پایان بار اصلی '+fa(info.mainServed)+' گوشی · نوبت تکمیلی '+fa(info.extra)+' · گوشی تازه سرویس‌گرفته '+fa(u.served-info.mainServed);
+     const reasons={no_turn:'نوبت نرسید',awaiting_assignment:'تخصیص انجام نشد',unconfirmed:'نتیجه نامعلوم؛ شناسهٔ تراکنش را بررسی کنید',invalid:'تراکنش نامعتبر',radio_rejected:'رد پوشش رادیویی',late:'مهلت تمام شد'};
+     const limits={deadline:'پایان مهلت تکمیلی',slots:'سقف نوبت‌ها',rounds:'پایان فرصت‌های تکمیلی'};
+     get('phoneMissing').textContent=info.missing?.length?
+       [limits[info.limit],...info.missing.map(p=>p.id+' ('+(reasons[p.reason]||p.reason)+')')].filter(Boolean).join(' · '):
+       u.served===u.total?'شرط سرویس همهٔ گوشی‌ها برقرار است.':'در انتظار تخصیص برای '+fa(u.total-u.served)+' گوشی';
+   }
    get('acRate').textContent=n?fa(100*m.served/n)+'٪':'—';
    get('acCount').textContent=ratio(m.served)+' دستگاه با سرویس اولیهٔ تأییدشده';
    get('acAuth').textContent=ratio(m.auth);
@@ -110,7 +124,7 @@ const CAccess=(()=>{
      if(!get('acDetails').open)return;
      const body=get('acRows');body.replaceChildren();
      for(const p of m.devices){
-       if(!['all',p.type,p.route].includes(filter.value))continue;
+       if(filter.value==='waitingPhones'?(p.type!=='U'||p.served):!['all',p.type,p.route].includes(filter.value))continue;
        const tr=body.insertRow();
        const mark=x=>x?'تأیید شد':'—';
        for(const v of [p.id,mark(p.auth),routeLabel[p.route],p.via||'—',mark(p.bandwidth),p.type==='S'?fa(p.assists):'—',p.seq==null?'—':fa(p.seq+1)])tr.insertCell().textContent=v;
