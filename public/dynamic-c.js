@@ -1,8 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const api='/api/network-ops/dynamic-c';
-const labels=['رادیو','منابع','پایش','حسگر','ترافیک','امنیت','تحلیل','ممیزی','سایر'];
-const fields=[['users','گوشی',3,1,40],['iot','حسگر',2,1,40],['speed','سرعت (m/s)',15,0,60],['seed','بذر حرکت و بار',42,1,2147483647],['tps','میانگین TPS جریان C',2,1,20],['seconds','ثانیه در هر چرخه',150,10,600],['limit','سقف در جریان',3,1,8]];
+const fields=[['users','تعداد گوشی',5,1,200],['iot','تعداد حسگر',10,1,200],['seconds','ثانیه در هر چرخه',100,10,600],['speed','سرعت (m/s)',15,0,60],['seed','بذر حرکت و بار',42,1,2147483647],['limit','سقف درخواست هم‌زمان',3,1,8]];
 let catalog,run,active,timer,locked=false;
 async function call(suffix='',body){
  const res=await fetch(api+suffix,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
@@ -15,43 +14,15 @@ function input(box,key,title,v,min,max){
  const n=document.createElement('input');Object.assign(n,{type:'number',id:key,value:v,min,max,required:true,dir:'ltr'});
  el.append(n);$(box).append(el);
 }
-const queueKeys=['waitForSlot','finishFlows','seedPolicy'];
-const population=()=>$('popMode').checked?{...($('relay').checked?{relay:true,bestSignal:$('bestSignal').checked}:{}),...($('orgLoad').checked?{distribute:true}:{}),phone:+$('phoneRate').value,sensor:+$('sensorRate').value,queue:$('popQueue').checked,drain:$('popQueue').checked&&!!$('pairName').value&&$('popDrain').checked,radio:$('popRadio').checked,...($('adaptive').checked?{adaptive:true}:{})}:undefined;
-function switchPopulation(){
- const on=$('popMode').checked;
- for(const key of ['users','iot'])$(key).max=on?200:40;
- $('popOptions').hidden=!on;
- $('popSeed').checked=false;
- for(const name of ['phoneRate','sensorRate','popRadio','popQueue'])$(name).disabled=!on;
- $('tps').parentNode.hidden=$('tps').disabled=on;
- $('weights').closest('details').hidden=on;
- $('eco').closest('details').hidden=on;
- for(let i=0;i<labels.length;i++)$('w'+i).disabled=on;
-
- if(on){
-   $('eco').checked=false;
-   for(const key of queueKeys)$(key).checked=false;
-
- }
- $('pairName').dispatchEvent(new Event('change',{bubbles:true}));
- $('allow').checked=false;budget();controls();
+const fixedPopulation=Object.freeze({relay:true,bestSignal:true,distribute:true,adaptive:true,queue:true,radio:true});
+function canResume(c){
+ return Object.keys(fixedPopulation).every(k=>c?.population?.[k]===true)&&c.population.drain===true;
 }
-$('popMode').onchange=switchPopulation;
-const values=()=>({population:population(),recordHeights:$('recordHeights').checked,...Object.fromEntries(queueKeys.map(k=>[k,!$('eco').checked&&$(k).checked])),seedPolicy:$('popMode').checked?$('popSeed').checked:!$('eco').checked&&$('seedPolicy').checked,eco:$('eco').checked,rest:+$('rest').value,...Object.fromEntries(fields.map(([k])=>[k,+$(k).value])),test:pairedUI.values(),weights:population()?undefined:labels.map((_,i)=>+$('w'+i).value)});
-function queueControls(){
- const on=$('popMode').checked, suite=on&&$('pairName').value==='suite';
- const cooperate=on&&$('relay').checked;
- $('bestSignal').disabled=!cooperate;
- if(cooperate)$('adaptive').checked=true;
- $('adaptive').disabled=cooperate;
- const smart=on&&$('adaptive').checked;
- if(smart)$('popRadio').checked=$('popQueue').checked=true;
- $('popRadio').disabled=!on||smart;
- if(suite)$('popQueue').checked=$('popDrain').checked=true;
- $('popQueue').disabled=!on||suite||smart;
- $('drainBox').hidden=!on||!$('pairName').value||!$('popQueue').checked;
- $('popDrain').disabled=suite||$('drainBox').hidden;
- $('popPolicy').textContent=suite?'در مجموعهٔ جمعیتی، صف و تکمیل نوبت‌ها برای همهٔ مراحل روشن‌اند. هر مرحله نتیجهٔ مستقل دارد.':'';
+function values(){
+ const test=pairedUI.values();
+ return {test,population:{...fixedPopulation,phone:+$('phoneRate').value,sensor:+$('sensorRate').value,drain:!!test},
+   recordHeights:$('recordHeights').checked,seedPolicy:$('popSeed').checked,rest:+$('rest').value,
+   ...Object.fromEntries(fields.map(([k])=>[k,+$(k).value]))};
 }
 function controls(){
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
@@ -61,10 +32,7 @@ function controls(){
  $('stop').disabled=!active||locked;
 }
 function budget(){
- queueControls();
- const {tps,seconds,users,iot,finishFlows,waitForSlot,test}=values(),n=tps*seconds;
- const pop=population();
- if(pop){
+ const {seconds,users,iot,test,population:pop}=values();
    const phones=users*pop.phone,sensors=iot*pop.sensor,total=phones+sensors;
    const slots=Math.round(total*seconds);
    $('popFormula').textContent=users+' گوشی × '+pop.phone+' + '+iot+' حسگر × '+pop.sensor+' = '+Number(total.toFixed(3))+' درخواست در ثانیه';
@@ -72,16 +40,7 @@ function budget(){
    const cycles=test?.cycles||1,period=cycles*seconds,stages=test?.names?.length??1;
    const cap=period+(!test||pop.drain?Math.min(11*period,3600):0);
    $('budget').textContent=bad?'مدت را طوری انتخاب کنید که هر دستگاه تعداد صحیح نوبت داشته باشد.':total>20.0000001||slots>3000?'سقف هر چرخه ۲۰ درخواست در ثانیه و ۳۰۰۰ نوبت است.':slots*cycles>12000?'بیش از ۱۲۰۰۰ نوبت در هر مرحله. تعداد چرخه‌ها را کاهش دهید.':
-     slots*cycles+' نوبت در هر مرحله · '+stages+' مرحله · '+slots*cycles*stages+' نوبت C در کل · '+(pop.queue?'صف با مهلت ارسال '+cap+' ثانیه در هر مرحله':'حذف هنگام اشباع')+(test?' · شروع هم‌زمان با ابزار':'')+(pop.relay?' · تراکنش واسطه جدا از بودجهٔ نوبت‌هاست':'')+(test&&pop.distribute?' · توزیع جمعیتی برای Caliper و Tape':'');
-   return;
- }
- if($('eco').checked){
-   $('budget').textContent='کم‌مصرف · '+n+' نوبت اسمی در چرخه · حداقل فاصله '+num(1/tps)+' ثانیه · ابتدا پوشش و سپس حرکت و بار ترکیبی';
-   return;
- }
- const cycles=test?.cycles||1;
- $('budget').textContent='هر چرخه '+n+' نوبت · اوج اسمی '+2*tps+' درخواست در ثانیه · سقف هر مرحله '+(n*cycles)+' نوبت در '+seconds*(waitForSlot&&!test?2:cycles)+' ثانیه · '+
- (finishFlows?'حداقل نظری پوشش و مسیرها '+(90+5*(users+iot))+' نوبت بدون شکست یا رومینگ':'پوشش عادی به ۲۶۸ ارسال نیاز دارد.');
+     slots*cycles*stages+' نوبت دستگاه‌ها'+(stages>1?' در '+stages+' مرحله':'')+' · مهلت صف هر مرحله '+cap+' ثانیه';
 }
 function p95(a){return a.length?a.map(x=>x.ms).sort((a,b)=>a-b)[Math.ceil(.95*a.length)-1]:null;}
 const count=(a,status)=>a.filter(x=>x.outcome===status).length;
@@ -158,7 +117,7 @@ function show(r){
  $('redoNote').textContent=redo.map(t=>t.name).join('، ')+' · هر مرحله از ابتدا با شناسهٔ تازه اجرا خواهد شد و ممکن است دوباره داده بنویسد. ابتدا رویدادهای قبلی را بررسی کنید. این دکمه فقط فرم را پر می‌کند.';
  $('ecoStatus').textContent=s?.restLeft?'استراحت بین مراحل · '+s.restLeft+' ثانیه':$('ecoStatus').textContent;
  const left=s?.plan?s.stages.filter(t=>!t.dynamicId):[];
- $('ecoResume').hidden=!left.length||s.status==='running'||!!active;
+ $('ecoResume').hidden=!left.length||!canResume(s?.plan?.config)||s.status==='running'||!!active;
  $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
  $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
  if(r.completedWithRejections)$('state').textContent='کامل با رد رادیویی';
@@ -342,33 +301,23 @@ async function action(fn){
  finally{locked=false;controls();}
 }
 $('history').onchange=()=>action(async()=>{if($('history').value)show(await call('/'+$('history').value));});
-function ecoFields(){
- const on=$('eco').checked;
- $('queueOptions').hidden=on||!!population();
- for(const k of queueKeys)$(k).disabled=on||!!population();
- $('tps').min=on?'0.1':'1';$('tps').step=on?'any':'1';$('seconds').max=on?1200:600;
- if(!on){$('tps').value=Math.max(1,Math.ceil(+$('tps').value));$('seconds').value=Math.min(600,+$('seconds').value);}
- $('restBox').hidden=$('rest').disabled=(!on&&!population())||$('pairName').value!=='suite';
- $('allow').checked=$('faultCheck').checked=false;budget();controls();
+function updateTest(){
+ $('testDetails').hidden=!$('pairName').value;
+ $('restBox').hidden=$('rest').disabled=$('pairName').value!=='suite';
+ $('allow').checked=$('faultCheck').checked=false;
+ budget();controls();
 }
-$('eco').onchange=ecoFields;
-$('pairName').addEventListener('change',ecoFields);
-$('ecoPreset').onclick=()=>{
- $('eco').checked=true;ecoFields();
- Object.entries({users:3,iot:2,speed:15,seed:42,tps:0.5,seconds:600,limit:2,rest:60}).forEach(([k,v])=>$(k).value=v);
- if($('pairName').value==='suite')$('pair_cycles').value=40;
- budget();
-};
+
 $('redo').onclick=()=>action(async()=>{
  if(active||!run.suite?.plan?.config.population)return;
  const s=run.suite,{config:c,spec,rest}=s.plan;
  const names=s.stages.filter(t=>t.dynamicId&&t.stageStatus!=='finished').map(t=>t.name);
  if(!names.length)return;
- $('popMode').checked=true;
- $('pairName').value='suite';switchPopulation();
+ $('pairName').value='suite';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
+ $('testDetails').open=true;
  for(const k of ['users','iot','speed','seconds','seed','limit'])$(k).value=c[k];
  $('phoneRate').value=c.population.phone;$('sensorRate').value=c.population.sensor;
- $('bestSignal').checked=!!c.population.bestSignal;$('relay').checked=!!c.population.relay;$('orgLoad').checked=!!c.population.distribute;$('adaptive').checked=!!c.population.adaptive;$('popRadio').checked=c.population.radio;$('recordHeights').checked=!!c.recordHeights;
+ $('recordHeights').checked=!!c.recordHeights;
  $('rest').value=rest;$('popSeed').checked=!!c.seedPolicy;
  suiteUI.select(names);
  for(const [key,value] of Object.entries(spec)){
@@ -376,12 +325,12 @@ $('redo').onclick=()=>action(async()=>{
    if(field&&value!=null)field.value=Array.isArray(value)?value.join(','):value;
  }
  $('allow').checked=$('faultCheck').checked=false;budget();
- $('note').textContent='فرم مراحل ناقص آماده شد. پیش‌نمایش را بررسی کنید. تراکنشی ارسال نشد.';
+ $('note').textContent='فرم مراحل ناقص با مدل جمعیتی و همکاری حسگرها آماده شد. پیش‌نمایش را بررسی کنید. تراکنشی ارسال نشد.';
  $('pairName').scrollIntoView({block:'center'});
 });
 $('resume').onclick=()=>action(async()=>{
  const s=run.suite,left=s.stages.filter(t=>!t.dynamicId);
- if(active||!left.length||!confirm('وضعیت تراکنش‌های قبلی و گره‌ها را بررسی کرده‌ام و ثبت ماندگار '+left.length+' مرحلهٔ باقی‌مانده با تنظیمات ذخیره‌شده را تأیید می‌کنم.'))return;
+ if(active||!canResume(s.plan?.config)||!left.length||!confirm('وضعیت تراکنش‌های قبلی و گره‌ها را بررسی کرده‌ام و ثبت ماندگار '+left.length+' مرحلهٔ باقی‌مانده با تنظیمات ذخیره‌شده را تأیید می‌کنم.'))return;
  const fault=left.some(t=>t.name==='raft');
  if(fault&&!confirm('قطع موقت واقعی یک Orderer در آزمون Raft را تأیید می‌کنم.'))return;
  const a=await call('/resume',{id:s.id,count:s.stages.length-left.length,reviewed:true,confirm:true,confirmFault:fault});
@@ -398,11 +347,9 @@ $('start').onclick=()=>action(async()=>{
 $('stop').onclick=()=>action(async()=>{await call('/stop',{id:active});$('note').textContent='ارسال تازه متوقف می‌شود. منتظر پاسخ درخواست‌های جاری بمانید.';});
 action(async()=>{
  await catalogLoad();pairedUI.init(catalog);
- fields.forEach(row=>input('fields',...row));$('ecoPreset').disabled=false;
- catalog.groups.forEach(([,w],i)=>input('weights','w'+i,labels[i],w,0,100));
- $('popMode').disabled=false;
- if($('popMode').checked)switchPopulation();
- budget();
+ $('pairName').addEventListener('change',updateTest);
+ fields.forEach((row,i)=>input(i<3?'fields':'advancedC',...row));
+ updateTest();
  if(active)await poll();
  else if(catalog.files.some(f=>f.id===new URLSearchParams(location.search).get('stage'))){
    $('history').value=new URLSearchParams(location.search).get('stage');show(await call('/'+$('history').value));

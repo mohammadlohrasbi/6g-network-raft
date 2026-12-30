@@ -23,9 +23,7 @@ const pairedUI=(()=>{
    inputs={};box.replaceChildren();
    el('suiteSetup').hidden=name!=='suite';
    el('fault').hidden=name!=='raft'&&!(name==='suite'&&suiteUI.names().includes('raft'));el('faultCheck').checked=false;
-   el('pairHint').textContent=!name?'بار پویای مستقل مانند قبل اجرا می‌شود.':
-   'با انتخاب تکمیل مسیرها در حالت استاندارد، ابزار پس از پوشش موفق و تکمیل مسیر همهٔ دستگاه‌ها شروع می‌شود. زمان هر سه مرحله از سقف مشترک کسر می‌شود. پس از پایان ابزار منتظر پاسخ‌های در جریان می‌مانیم.';
-   if(el('popMode').checked&&name)el('pairHint').textContent='ابزار و دستگاه‌ها با هم شروع می‌کنند. نرخ ابزار مستقل است.';
+   el('pairHint').textContent=!name?'':name in groups[2][1]?'مطالعهٔ شبکه هم‌زمان با جریان دستگاه‌ها اجرا می‌شود.':'نرخ ابزار جدا از نرخ دستگاه‌هاست. هر دو جریان هم‌زمان شروع می‌شوند.';
    if(!name)return;
    function add(k,title,v,min,max){
      const label=document.createElement('label');label.textContent=title;
@@ -40,10 +38,10 @@ const pairedUI=(()=>{
    }
    if(name==='suite'){
      el('pairHint').textContent='در هر مرحله یک آزمون با بار متحرک کل شبکه اجرا می‌شود. تنظیمات زیر برای آزمون‌های مرتبط مشترک‌اند. قبل از شروع، تعداد درخواست‌ها را در پیش‌نمایش ببینید.';
-     add('cycles','سقف چرخه در هر مرحله',el('popMode').checked?1:Math.max(1,Math.min(60,Math.floor(12000/(+el('seconds').value*+el('tps').value)))),1,60);
+     add('cycles','سقف چرخه در هر مرحله',1,1,60);
      suiteUI.settings(add);return;
    }
-   add('cycles','تعداد چرخهٔ C',el('popMode').checked?1:3,1,60);
+   add('cycles','تعداد چرخهٔ C',1,1,60);
    if(name in groups[2][1]){
      if(name==='raft')add('role','نقش گره',[['follower','پیرو'],['leader','رهبر']]);
      else add('count','تعداد در هر مرحله',10,10,100);

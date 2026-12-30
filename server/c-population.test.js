@@ -83,7 +83,7 @@ test('history accepts only matching per-device rates, isolates shared-load runs 
  a.notEqual(sig(),sig({population:{...base.population,radio:true}}));
  a.notEqual(sig(),fig.signature({config:d.config()},'users'));
 });
-test('form, preview, device report and CSV retain their population and ordinary states',()=>{
+test('design ignores legacy TPS and keeps cooperative preview, device report and CSV',()=>{
  const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
  const js=fs.readFileSync(path.join(__dirname,'../public/dynamic-c.js'),'utf8');
  const elements={};
@@ -92,14 +92,14 @@ test('form, preview, device report and CSV retain their population and ordinary 
  const ctx={document:{getElementById:$,createElement:make},pairedUI:{values:()=>null},Event:class{},download:(e,text)=>ctx.csv=text};
  vm.runInNewContext(js.slice(0,js.indexOf('function draw()'))+js.slice(js.indexOf('function deviceReport('),js.indexOf('function download('))+';this.values=values;',ctx);
  for(const [k,v] of Object.entries({users:5,iot:10,phoneRate:.2,sensorRate:.1,seconds:100,seed:42,speed:0,limit:8,tps:17}))$(k).value=v;
- $('popMode').checked=true;ctx.switchPopulation();
+ ctx.budget();
  const r=d.preview(d.config(ctx.values()));
- a.equal(r.planned,200);a.ok($('tps').disabled);
+ a.equal(r.planned,200);a.equal(ctx.values().tps,undefined);
  ctx.deviceReport(r);a.equal($('popBody').rows.length,15);
  $('popCsv').onclick();a.equal(ctx.csv.split('\r\n').length,16);
  a.match(ctx.csv,/preview,preview,U1,0.2,20,,,/);
- $('popMode').checked=false;ctx.switchPopulation();a.equal(ctx.values().population,undefined);
- a.equal($('tps').disabled,false);a.equal(ctx.values().tps,17);
+ a.ok(ctx.values().population.relay && ctx.values().population.bestSignal);
+ a.ok(ctx.values().population.distribute);a.equal(r.config.tps,2);
 });
 test('1800 arrivals with 3 places and 2.2s service queue exactly once, preserving device order',async()=>{
  const p={phone:.2,sensor:.1,queue:true};
@@ -161,11 +161,11 @@ test('suite form locks FIFO and draining, lists 16, resets consent, previews and
  const js=read('dynamic-c');
  vm.runInNewContext(read('dynamic-suite')+'\n'+read('dynamic-tests')+'\n'+js.slice(0,js.indexOf('function draw()'))+';this.values=values;this.s=suiteUI;pairedUI.init({});',ctx);
  for(const [k,v] of Object.entries({users:50,iot:20,phoneRate:.2,sensorRate:.1,seconds:150,seed:42,speed:15,limit:8,tps:17}))$(k).value=v;
- $('pairName').value='suite';$('popMode').checked=true;ctx.switchPopulation();$('suiteAll').onclick();ctx.budget();
+ $('pairName').value='suite';$('pairName').onchange();$('suiteAll').onclick();ctx.budget();
  const v=ctx.values();
  a.equal(v.test.names.length,16);a.equal(v.test.cycles,1);a.equal(v.test.confirmFault,false);
  a.equal(d.config(v).population.drain,true);
- a.ok($('popQueue').disabled&&$('popDrain').disabled);
+ a.ok(v.population.queue&&v.population.drain&&v.population.distribute&&v.population.bestSignal);
  a.match($('budget').textContent,/28800/);
  $('faultCheck').checked=$('allow').checked=true;ctx.s.select(['payload']);
  a.equal(ctx.values().test.names.join(),'payload');a.equal($('allow').checked,false);a.equal($('faultCheck').checked,false);

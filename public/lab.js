@@ -44,45 +44,6 @@
  }
  window.addEventListener('scroll',current,{passive:true});current();
  const fa=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:1});
- const value=k=>Number(id(k)?.value);
- function summary(){
-   if(id('popMode')?.checked){id('labPlan').hidden=true;return;}
-   id('labPlan').hidden=false;
-   const n=value('users')+value('iot'),slots=value('seconds')*value('tps'),cycles=value('pair_cycles')||1;
-   const rows=[['دستگاه',n],['نوبت در چرخه',slots],['اوج اسمی در ثانیه',value('tps')*(id('eco').checked?1:2)],['سقف هم‌زمان',value('limit')]];
-   id('labPlan').replaceChildren(...rows.map(([label,v])=>{const e=mk('div','',label);e.prepend(mk('strong','',fa.format(v)));return e;}));
-   if(id('finishFlows').checked&&!id('eco').checked&&slots*cycles<90+n*5)
-     id('labPlan').append(mk('p','','برای پوشش و تکمیل مسیرها دست‌کم '+fa.format(90+5*n)+' نوبت لازم است.'));
- }
- function configure(){
-   if(!id('w8'))return;
-   const event=()=>new Event('change',{bubbles:true});
-   for(const btn of document.querySelectorAll('[data-lab]')){
-     btn.disabled=false;
-     btn.onclick=()=>{
-       if(id('popMode')?.checked)id('popMode').click();
-       const mode=btn.dataset.lab,fixed=mode==='fixed',load=mode==='load';
-       for(const [k,v] of Object.entries({users:40,iot:30,speed:15,seed:42,seconds:fixed?150:600,tps:fixed?2:1,limit:fixed?3:8}))id(k).value=v;
-       id('eco').checked=id('seedPolicy').checked=id('allow').checked=id('faultCheck').checked=false;
-       id('waitForSlot').checked=id('finishFlows').checked=!fixed;
-       id('pairName').value=load?'load':'';
-       id('pairName').dispatchEvent(event());
-       if(load){
-         id('pair_scope').value='network';id('pair_scope').dispatchEvent(event());
-         id('pair_cycles').value=10;
-       }
-       id('seconds').dispatchEvent(new Event('input',{bubbles:true}));
-       id('presetNote').textContent='الگوی «'+btn.querySelector('b').textContent+'» وارد شد. وزن‌های فعلی حفظ شدند. ثبت اولیهٔ سیاست خاموش است. برای دیدن طرح جدید پیش‌نمایش را بزنید.';
-       summary();
-     };
-   }
-   for(const ev of ['input','change','click'])id('plan').addEventListener(ev,summary);
-   summary();
- }
- if(id('w8'))configure();else{
-   const init=new MutationObserver(()=>{if(id('w8')){init.disconnect();configure();}});
-   init.observe(id('weights'),{childList:true});
- }
  function filter(){
    const query=id('findTarget').value.trim().toLowerCase(),mode=id('targetFilter').value;
    let visible=0;
