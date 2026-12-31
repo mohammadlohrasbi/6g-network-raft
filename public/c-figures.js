@@ -343,7 +343,7 @@ function show(r,catalog,call){
  const series=batch?null:r.series;
  const preset=batch?.axes||series?.axes;
  const notice=batch?.notice||'';
- const ids=series?.stages.map(t=>t.id).filter(Boolean)||[];
+ const ids=series?.stages.filter(t=>!series.matrix||t.name===r.test?.name).map(t=>t.id).filter(Boolean)||[];
  const pool=batch?[...batch.list]:[ref],queue=batch||series?[]:[...new Set(catalog.files.map(f=>f.id).filter(id=>id!==r.id))];
  let errors=0;
  const channels=[...new Set(catalog.targets.map(t=>t.split('/')[0]))].sort();
@@ -514,6 +514,24 @@ function show(r,catalog,call){
  $('axis').onchange=changeAxis;$('topic').onchange=changeTopic;
  $('partial').onchange=$('metric').onchange=$('channel').onchange=draw;
  const indexBox=$('inventory');
+ document.getElementById('matrixSelector')?.remove?.();
+ if(series?.matrix){
+   const wrap=document.createElement('label');wrap.id='matrixSelector';
+   wrap.textContent='نمودارهای این آزمون در وضعیت‌های مختلف';
+   const picker=document.createElement('select');
+   for(const key of new Set(series.stages.map(t=>t.name))){
+     const subset=series.stages.filter(t=>t.name===key);
+     const title=Array.from(document.getElementById('pairName').options).find(o=>o.value===key)?.textContent||key;
+     const opt=new Option(title+' · '+subset.filter(t=>t.status==='finished').length+' از '+subset.length, key);
+     opt.disabled=!subset.some(t=>t.id);picker.add(opt);
+   }
+   picker.value=r.test?.name;
+   picker.onchange=()=>{
+     const stage=series.stages.find(t=>t.name===picker.value&&t.id);
+     if(stage)location.assign('?stage='+encodeURIComponent(stage.id)+'#cf-panel');
+   };
+   wrap.append(picker);$('indexPanel').before(wrap);
+ }
  let loading=ids.length>1;
  function renderInventory(){
    if(!indexBox||!preset?.length){if(indexBox)indexBox.hidden=true;return}
@@ -523,7 +541,7 @@ function show(r,catalog,call){
    const entries=inventory(pool,ref,x,+$('deadline').value,+$('watts').value,$('partial').checked);
    const ready=entries.filter(a=>a.count>=2).length;
    const labels=entries.map((a,i)=>'<button type="button" data-entry="'+i+'" class="'+(a.count>=2?'ok':'need')+'"><span>'+esc(a.label)+'</span><small>'+esc(a.count?a.count+' سطح'+(a.count===1?' · فقط یک سطح':''):a.hint)+'</small></button>');
-   indexBox.innerHTML='<strong>'+ready+' از '+entries.length+' سنجه با دست‌کم دو سطح قابل مقایسه</strong><p>هر دکمه نمودار همان سنجه را باز می‌کند. تعداد سطح، تعداد مقادیر متفاوت دارای داده است. برای نمودارهای گروهی وجود دست‌کم یک مقدار در هر سطح کافی است. '+errors+' خطای دریافت.</p><div class="atlas-grid">'+labels.join('')+'</div>';
+   indexBox.innerHTML='<strong>'+(100*ready/entries.length).toFixed(1)+'٪ · '+ready+' از '+entries.length+' سنجه با دست‌کم دو سطح قابل مقایسه</strong><p>هر دکمه نمودار همان سنجه را باز می‌کند. تعداد سطح، تعداد مقادیر متفاوت دارای داده است. برای نمودارهای گروهی وجود دست‌کم یک مقدار در هر سطح کافی است. '+errors+' خطای دریافت.</p><div class="atlas-grid">'+labels.join('')+'</div>';
    indexBox.onclick=e=>{
      const btn=e.target.closest('button[data-entry]');if(!btn)return;
      const a=entries[+btn.dataset.entry];

@@ -26,7 +26,9 @@ for(const [k,label] of Object.entries(seriesLabels)){
  if(k==='users')input.value='5, 10, 20';
  field.append(input);$('levels').append(field);
 }
-$('atlasPlan').onclick=()=>{
+$('matrixPlan').onclick=()=>applyPreset(true);
+$('atlasPlan').onclick=()=>applyPreset(false);
+function applyPreset(matrix){
  if(active||locked||!catalog)return;
  const {base,levels}=CFigures.atlasPlan();
  for(const [k,v] of Object.entries(base))$(k).value=v;
@@ -34,12 +36,18 @@ $('atlasPlan').onclick=()=>{
  $('seriesOn').checked=true;$('seriesRepeat').value=1;$('seriesRest').value=15;
  $('allow').checked=$('faultCheck').checked=false;
  $('recordHeights').checked=true;
- if($('pairName').value==='suite'){
+ if(matrix){
+   $('pairName').value='suite';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
+   $('suiteAll').click();
+ }else if($('pairName').value==='suite'){
    $('pairName').value='';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
  }
  budget();controls();
  $('note').textContent='طرح شش‌محوره آماده است. نوع آزمون همراه و برآورد را بررسی کنید. هنوز درخواستی ارسال نشده است.';
- $('seriesEstimate').scrollIntoView({block:'center'});
+ if(matrix){
+   $('note').textContent='طرح جامع آماده شد. مراحل را پیش‌نمایش بگیرید و پیش از شروع، قطع‌های موقت را بررسی کنید.';
+   $('pairPanel').scrollIntoView({block:'start'});
+ }else $('seriesEstimate').scrollIntoView({block:'center'});
 };
 $("atlasWatts").oninput=()=>{const w=$("cf-watts");w.value=$("atlasWatts").value;w.oninput?.()};
 function seriesSpec(){
@@ -56,6 +64,10 @@ function seriesBudget(){
  $('seriesSettings').disabled=!s;$('seriesSettings').hidden=!s;
  $('start').textContent=s?'شروع کل سری روی Fabric':'شروع روی Fabric';
  $('preview').textContent=s?'پیش‌نمایش سری':'پیش‌نمایش';
+ const multi=$('pairName').value==='suite';
+ $('restBox').hidden=$('rest').disabled=!multi||!!s;
+ $('seriesSaved').hidden=multi;
+ $('matrixHint').textContent='';
  if(!s)return;
  const c=values(),points=[c];
  for(const [key,levels] of Object.entries(s.levels)){
@@ -65,7 +77,14 @@ function seriesBudget(){
    }
  }
  const n=points.length*s.repeat,slots=points.reduce((sum,v)=>sum+Math.round((v.tps??(v.users*c.population.phone+v.iot*c.population.sensor))*c.seconds),0)*s.repeat;
- $('seriesEstimate').textContent=c.test?.name==='suite'?'برای سری نمودار، یک آزمون همراه یا فقط C را انتخاب کنید.':
+ if(multi){
+   const names=c.test.names,total=n*names.length;
+   $('seriesEstimate').textContent=$('matrixHint').textContent=!total?'آزمون انتخاب کنید.':n>30||total>208?'حداکثر ۳۰ وضعیت و ۲۰۸ مرحله مجاز است.':
+     n+' وضعیت × '+names.length+' آزمون = '+total+' مرحله · '+(names.includes('raft')?n:0)+' قطع موقت · استراحت بین مراحل '+s.rest+' ثانیه · زمان واقعی تابع ابزار است.';
+   $('start').textContent='شروع طرح جامع روی Fabric';
+   return;
+ }
+ $('seriesEstimate').textContent=
    points.length<2?'حداقل یک سطح متفاوت از پایه وارد کنید.':n>30?'بیش از ۳۰ اجرا؛ تعداد سطوح یا تکرارها را کم کنید.':
    points.length+' تنظیم × '+s.repeat+' تکرار = '+n+' اجرا · '+slots+' نوبت در '+(c.test?'نمونهٔ یک چرخه از هر اجرا؛ مدت واقعی تابع ابزار همراه است.':'برنامهٔ اصلی · '+(n*c.seconds+(n-1)*s.rest)+' ثانیه با استراحت و پیش از تخلیه و تکمیل گوشی‌ها');
 }
@@ -77,10 +96,46 @@ function seriesReport(r){
  header.textContent='سری نمودار · '+states[report.status]+' · '+report.stages.filter(t=>t.status==='finished').length+' کامل از '+report.stages.length+
    (report.restLeft?' · استراحت '+report.restLeft+' ثانیه':'')+(report.error?' · '+report.error:'')+(r.mode==='preview'?' · نقشه و نوبت‌های پیش‌نمایش مربوط به پایه‌اند.':'');
  const table=document.createElement('table');
- for(const cells of [['محور','تکرار','گوشی','حسگر','سرعت','هم‌زمانی','TPS','نوبت چرخه','درخواست ابزار','وضعیت'],...report.stages.map(t=>[seriesLabels[t.axis]||'پایه',t.rep,t.users,t.iot,t.speed,t.limit,t.tps,t.slots,t.requests??'—',states[t.status]])]){
+ for(const cells of [['آزمون','محور','تکرار','گوشی','حسگر','سرعت','هم‌زمانی','TPS','نوبت چرخه','درخواست ابزار','وضعیت'],...report.stages.map(t=>[t.name||r.test?.name||'C',seriesLabels[t.axis]||'پایه',t.rep,t.users,t.iot,t.speed,t.limit,t.tps,t.slots,t.requests??'—',states[t.status]])]){
    const tr=table.insertRow();for(const v of cells)tr.insertCell().textContent=v;
  }
- box.replaceChildren(header,table);
+ box.replaceChildren(header);
+ if(report.matrix){
+   const all=report.stages,left=all.filter(t=>t.status!=='finished'),faults=left.filter(t=>t.name==='raft').length;
+   const intro=document.createElement('div');
+   intro.textContent='پیشرفت مراحل '+((1-left.length/all.length)*100).toFixed(1)+'٪ · '+all.reduce((n,t)=>n+(t.requests||0),0)+' درخواست پژوهشی، جدا از بار دستگاه‌ها و مطالعات شبکه · '+all.filter(t=>t.name==='raft').length+' قطع در طرح';
+   box.append(intro);
+   const progress=document.createElement('progress');progress.max=all.length;progress.value=all.length-left.length;progress.style.width='100%';box.append(progress);
+   const csv=document.createElement('button');csv.type='button';csv.textContent='جدول مراحل CSV';
+   csv.onclick=()=>{
+     const keys='name axis rep users iot speed limit tps slots requests status id toolId toolStatus sent valid valid_tps kbps p95_ms successful'.split(' ');
+     download('csv','\uFEFF'+[keys,...all.map(t=>keys.map(k=>t[k]??''))].map(a=>a.join(',')).join('\r\n'),'text/csv');
+   };
+   box.append(csv);
+   const label=k=>Array.from($('pairName').options).find(x=>x.value===k)?.textContent||k;
+   if(report.status==='running'){
+     const now=all[report.index];intro.append(' · مرحلهٔ '+(report.index+1)+' · '+label(now.name));
+   }
+   if(r.mode==='fabric'&&report.status!=='running'&&!active&&left.length){
+     const retry=document.createElement('button');retry.type='button';retry.textContent='ادامهٔ '+left.length+' مرحلهٔ باقی‌مانده';
+     retry.onclick=()=>action(async()=>{
+       if(active||!confirm('مراحل کامل حفظ می‌شوند. '+left.length+' مرحله با ثبت ماندگار اجرا خواهد شد. '+left.filter(t=>t.id).length+' مرحلهٔ قبلی دوباره از ابتدا اجرا می‌شود و ممکن است اثر تکراری داشته باشد. گزارش‌ها و سلامت شبکه را بررسی کرده‌اید؟'))return;
+       if(faults&&!confirm('سلامت گره‌ها بررسی شده و '+faults+' قطع واقعی و موقت Orderer را تأیید می‌کنید؟'))return;
+       const result=await call('/resume-series',{id:report.id,revision:report.revision,completed:all.length-left.length,reviewed:true,confirm:true,confirmFault:faults>0});
+       active=result.id;await poll();
+     });box.append(retry);
+   }
+   for(const [i,t] of all.entries()){
+     const row=table.rows[i+1];row.cells[0].textContent=(i+1)+' · '+label(t.name);
+     if(t.error)row.lastChild.append(' · '+t.error);
+     if(t.id&&report.status!=='running'){
+       const button=document.createElement('button');button.type='button';button.textContent='نتایج و نمودار';
+       button.onclick=()=>action(async()=>{if(!active){show(await call('/'+t.id));location.hash='cf-panel'}});
+       row.lastChild.append(button);
+     }
+   }
+ }
+ box.append(table);
  if(r.mode!=='preview'&&report.status!=='running'){
    const a=document.createElement('a');a.href='#cf-panel';a.textContent='مشاهدهٔ فهرست نمودارها و وضعیت داده‌ها ←';box.append(a);
  }
@@ -125,7 +180,7 @@ function values(){
    ...Object.fromEntries(fields.map(([k])=>[k,+$(k).value]))};
 }
 function controls(){
- $('atlasPlan').disabled=$('seriesSaved').disabled=!!active||locked||!catalog;
+ $('matrixPlan').disabled=$('atlasPlan').disabled=$('seriesSaved').disabled=!!active||locked||!catalog;
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
  $('resume').disabled=!!active||locked;
@@ -471,8 +526,9 @@ $('start').onclick=()=>action(async()=>{
  const input=values();
  if(input.series){
    const plan=await call('/preview',input),n=plan.series.stages.length;
+   const faults=plan.series.stages.filter(t=>t.name==='raft'||input.test?.name==='raft').length;
    const count=plan.series.stages.reduce((s,t)=>s+(t.requests||0),0);
-   if(!confirm('اجرای تازه و ثبت ماندگار '+n+' مرحله با '+input.series.rest+' ثانیه استراحت بین اجراها'+(count?' و '+count+' درخواست ابزار':'')+(input.test?.name==='raft'?' و '+n+' بار قطع موقت یک Orderer':'')+' را تأیید می‌کنید؟'))return;
+   if(!confirm('اجرای تازه و ثبت ماندگار '+n+' مرحله با '+input.series.rest+' ثانیه استراحت بین اجراها'+(count?' و '+count+' درخواست ابزار':'')+(faults?' و '+faults+' بار قطع موقت یک Orderer':'')+' را تأیید می‌کنید؟'))return;
  }
  const r=await call('/start',{...input,confirm:true});active=r.id;$('faultCheck').checked=false;$('allow').checked=false;await poll();
 });

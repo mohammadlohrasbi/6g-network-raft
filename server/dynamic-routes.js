@@ -110,7 +110,12 @@ function mount(router,ready){
    const action=req.params.action;
    let c,prior;
    try{
-     if(action==='resume'){
+     if(action==='resume-series'){
+       if(current||!uuid.test(req.body.id)||req.body.confirm!==true)return res.sendStatus(409);
+       prior=JSON.parse(fs.readFileSync(file(req.body.id)+'.series','utf8'));
+       if(!prior.matrix||prior.id!==req.body.id)throw Error('سری جامع پیدا نشد.');
+       c=engine.config(prior.plan);
+     }else if(action==='resume'){
        if(current||!uuid.test(req.body.id)||req.body.reviewed!==true)return res.sendStatus(409);
        prior=JSON.parse(fs.readFileSync(file(req.body.id)+'.suite','utf8'));
        if(!prior.plan||prior.id!==req.body.id)throw Error('ادامه ممکن نیست');
@@ -130,12 +135,17 @@ function mount(router,ready){
    if((action!=='start'&&!prior)||req.body.confirm!==true)return res.sendStatus(400);
    const check=ready();
    if(current||!check)return res.status(409).json({error:'ابتدا پوشش خواندن را در مرکز عملیات کامل کنید و منتظر پایان سایر آزمون‌ها بمانید.'});
-   const r=engine.newRun(c,'fabric');r.checkId=check;
+   let r;
    let pair,bundle;
    try{
-     if(req.body.series&&!prior){
-       bundle=series.plan(req.body,true,check);
-       r.series=bundle.report;r.series.id=r.id;pair=bundle.stages[0].pair;
+     if(action==='resume-series'||(req.body.series&&!prior)){
+       bundle=prior?series.resume(prior,req.body,check):series.plan(req.body,true,check);
+       c=bundle.stages[0].config;
+     }
+     r=engine.newRun(c,'fabric');r.checkId=check;
+     if(bundle){
+
+       r.series=bundle.report;r.series.id??=r.id;pair=bundle.stages[0].pair;
      }else if(batch){
        bundle=prior?suite.resume(prior,req.body.count,check,req.body.confirmFault):prepare(check);
        r.suite=bundle.report;r.suite.id??=r.id;pair=bundle.stages[0];
@@ -167,7 +177,7 @@ function mount(router,ready){
      try{save(current);}catch(e){current.saveError=e.message;}
      last=current;current=null;paired=null;
    });
-   res.status(202).json({id:r.suite?.id||r.id});
+   res.status(202).json({id:r.series?.id||r.suite?.id||r.id});
  });
 }
 module.exports={nodeSample,mount,busy:()=>!!current,sample};
