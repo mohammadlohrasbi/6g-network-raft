@@ -532,6 +532,15 @@ function show(r,catalog,call){
  $('next').onclick=()=>{page++;draw()};
  $('slice').onchange=draw;
  $('mirror').onclick=()=>focusPlot(document.getElementById('cs-pick').value);
+ $('causes').onclick=()=>{
+   if(r.status==='partial'&&!$('partial').checked){$('info').textContent='برای مقایسهٔ اجرای ناقص، گزینهٔ احتساب اجراهای ناقص را فعال کنید.';return}
+   if(r.status!=='finished'&&r.status!=='partial'){
+     $('info').textContent='اجرای متوقف‌شده وارد مقایسه نمی‌شود. برای مشاهدهٔ آمار همان اجرا از جدول تفکیک در نمودارهای اجرای انتخابی استفاده کنید.';
+     return;
+   }
+   focusPlot('causeRate');
+   if(!r.causes?.dynamic?.total&&r.causes?.caliper?.total){$('metric').value='1';draw()}
+ };
  $('cpu').onclick=()=>focusPlot('nodeCpu');
  $('memory').onclick=()=>focusPlot('nodeMem');
  function focusPlot(id){

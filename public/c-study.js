@@ -19,6 +19,30 @@ function exportCPlot(svg,name,note){
 const CStudy=(()=>{
  const ok=x=>x.outcome==='valid'||x.outcome==='read_ok', finite=x=>Number.isFinite(x)&&x>=0;
  const ratio=(n,d)=>d>0?100*n/d:null;
+ const reasons=[['radio','خارج از پوشش','Coverage'],['fabric','ارتباط با Fabric','Fabric transport'],['contract','قرارداد یا ورودی','Contract'],['unknown','نامشخص یا بی‌تأیید','Unclassified']];
+ const streams=[['dynamic','جریان C'],['caliper','Caliper']];
+ function breakdown(r){
+   const table=el('breakdown');table.replaceChildren();
+   el('causes').hidden=!r.causes;
+   if(!r.causes)return;
+   function line(values,tag){
+     const tr=document.createElement('tr');
+     for(const value of values){
+       const cell=document.createElement(tag);cell.textContent=value;tr.append(cell);
+     }
+     table.append(tr);
+   }
+   line(['جریان','مبنای درصد','موفق',...reasons.map(x=>x[1])],'th');
+   for(const [k,label] of streams){
+     const a=r.causes[k];
+     if(!a)continue;
+     line([label,a.total,a.success,...reasons.map(([key])=>a.total?a[key]+' ('+ratio(a[key],a.total).toFixed(2)+'٪)':'—')],'td');
+   }
+   const a=r.causes.dynamic,b=r.causes.caliper;
+   el('evidence').textContent='در انتظار پاسخ در جریان C '+a.pending+' · بازیابی موفق پس از رد رادیویی '+a.recovered+
+     (b?' · ردیف‌های Caliper بدون شمارش معتبر '+b.missingRows:' · گزارش همراه Caliper در دسترس نیست.')+
+     ' · پایان مهلت یا رد عمومی تأیید، به‌تنهایی نشانهٔ خرابی Fabric نیست.';
+ }
  function quant(rows,key='ms'){
    const a=rows.map(x=>x[key]).filter(finite).sort((a,b)=>a-b);
    return [50,95,99].map(p=>a[Math.ceil(a.length*p/100)-1]??null);
@@ -43,6 +67,21 @@ const CStudy=(()=>{
    const plots={};
    function plot(id,label,title,unit,names,data,note,ref,lines=false){
      plots[id]={label,title,unit,names,data,note,ref,lines};
+   }
+   const causeNote='ترتیب داده‌ها در خروجی، جریان C و ابزار Caliper است. پوشش رادیویی به رد قطعی ناشی از SINR محدود است. خطای ارتباط با Fabric به پیام صریح قطع ارتباط نیاز دارد. دادهٔ ناموجود خالی می‌ماند.';
+   for(const [stream] of streams){
+     const a=r.causes?.[stream];
+     metrics.push(metric(stream+'_denominator','requests',a?.total??null));
+     for(const [k] of reasons){
+       metrics.push(metric(stream+'_'+k,'requests',a?.[k]??null),metric(stream+'_'+k+'_pct','%',a?ratio(a[k],a.total):null));
+     }
+   }
+   for(const rate of [true,false]){
+     plot(rate?'causeRate':'causeCount',rate?'نرخ عدم موفقیت به تفکیک علت':'تعداد درخواست‌های ناموفق به تفکیک علت',
+       rate?'Unsuccessful requests by cause':'Unsuccessful request counts',rate?'%':'requests',['C','Caliper'],
+       reasons.map(([k,,name])=>[name,...streams.map(([stream])=>{
+         const a=r.causes?.[stream];return !a?.total?null:rate?ratio(a[k],a.total):a[k];
+       })]),causeNote,'5');
    }
    const bins=Array.from({length:30},(_,i)=>[duration*(i+1)/30,0,0,0]);
    if(duration>0){
@@ -239,7 +278,7 @@ const CStudy=(()=>{
    const changed=run?.id!==r.id;
    run=r;el('panel').hidden=r.mode==='preview';
    if(r.mode==='preview'){token++;base=null;return}
-   summary=compute(r,catalog.targets);
+   summary=compute(r,catalog.targets);breakdown(r);
    if(changed||!el('pick').options.length){
      token++;base=null;
      el('pick').replaceChildren(...Object.entries(summary.plots).map(([k,p])=>new Option(p.label,k)));

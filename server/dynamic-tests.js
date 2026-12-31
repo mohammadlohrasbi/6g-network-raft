@@ -61,6 +61,7 @@ function prepare(spec,c,live,check,adapter,width){
    if(!info.id)return;
    if(type==='research'){
      if(child.orgTotals)info.orgTotals=child.orgTotals;
+     info.causes=require('./rejection-causes').companion(child.rows);
      info.completeRows=child.rows.filter(row=>row.ok&&(row.responses_ok??row.committed)===child.txNumber).length;
      info.incompleteRows=child.rows.length-info.completeRows;
      info.remainingRows=Math.max(0,info.expectedRows-child.rows.length);

@@ -21,6 +21,7 @@ const profiles = {
 };
 profiles.parallel = [1,2].map(width=>({tool:'caliper',tps:10,workers:1,width}));
 const {metrics} = require('./research-metrics');
+const causes=require('./rejection-causes');
 const fabricCpu=require('./research-cpu');
 const {startCounter}=require('./research-energy');
 let active = null;
@@ -116,7 +117,7 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
     }
     const valid = job.status === 'finished' && !!row?.ok && verified;
     run.rows.push({
-      ...target,...measured,...row?.peerBlocks,...routed,
+      ...target,...measured,...row?.peerBlocks,...routed,causes:row?.causes??null,
       tape_connections:condition.connections ?? null,
       tape_clients_per_connection:condition.clientsPerConn ?? null,
       tape_burst:condition.burst ?? null,
@@ -230,7 +231,7 @@ function prepare(body,readCheck,preview=false){
     repeat,txNumber,conditions,
     started:stamp(),status:'running',current:null,rows:[],org:1,policy:'any',concurrency:1,
     host:preview?null:{energy_counter_source:process.env.RESEARCH_ENERGY_COUNTER_UJ || null,arch:os.arch(),cpus:os.cpus().length,memory_bytes:os.totalmem(),kernel:os.release(),node:process.version,
-      measurement_sha256:['bench-runner','research','research-workload','research-metrics','research-energy','org-load'].reduce((hash,file)=>hash.update(fs.readFileSync(require.resolve('./'+file))),createHash('sha256')).digest('hex'),
+      measurement_sha256:['bench-runner','research','research-workload','research-metrics','rejection-causes','research-energy','org-load'].reduce((hash,file)=>hash.update(fs.readFileSync(require.resolve('./'+file))),createHash('sha256')).digest('hex'),
       runner_sha256:createHash('sha256').update(fs.readFileSync(require.resolve('./bench-runner'))).digest('hex'),
       checkout:git(['rev-parse','HEAD']),tracked_changes:git(['status','--short','--untracked-files=no'])}};
   return run;
@@ -361,10 +362,10 @@ router.get('/:id/:format?',async (req,res,next)=>{
   if(req.params.format!=='csv') return res.sendStatus(404);
   const fields=['id','profile','channel','contract','txNumber','org','policy','rep','level','tool','target_tps','workers','job','start','end','ok','throughput_tps','latency_avg_ms','committed','rejected','blocks','avg_block_size','requested_kbps','nominal_record_bytes','measured_send_tps','client_valid_tps','args_bytes','offered_args_bps','committed_args_bps','trace_count','first_submit_ms','last_response_ms','p50_ms','p95_ms','p99_ms','within_deadline','deadline_ms','max_response_gap_ms','host_cpu_pct','host_min_free_bytes','host_peak_used_bytes','host_peak_swap_bytes','trace_send_tps','target_arg_bytes','last_submit_ms','operation','response_tps','responses_ok','configured_arg_bytes','tape_configured_bps','tool_duration_s','energy_counter_j','error',
     'tape_connections','tape_clients_per_connection','tape_burst','peer_block_count','peer_block_min_tx',
-    'peer_block_max_tx','peer_block_p95_tx','peer_gap_count','peer_gap_mean_ms','org_devices','org_estimated','org_planned','org_caliper_attempts','org_tape_reported','org_verified'];
+    'peer_block_max_tx','peer_block_p95_tx','peer_gap_count','peer_gap_mean_ms','org_devices','org_estimated','org_planned','org_caliper_attempts','org_tape_reported','org_verified',...Object.keys(causes.fields())];
   const csv=[fields.join(',')];
   for(const row of run.rows){
-    const record={...run,...row};
+    const record={...run,...row,...causes.fields(row.causes)};
     csv.push(fields.map(key=>'"'+String(record[key]??'').replace(/"/g,'""')+'"').join(','));
   }
   res.attachment(run.id+'.csv').type('text/csv').send('\uFEFF'+csv.join('\r\n'));

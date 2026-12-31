@@ -75,8 +75,9 @@ function mount(router,ready){
  router.get('/dynamic-c/:id',(req,res)=>{
    const id=req.params.id;
    if(!uuid.test(id))return res.sendStatus(404);
-   if(current?.id===id||current?.series?.id===id||current?.suite?.id===id)return res.json(current);
-   if(last?.id===id&&!last.suite)return res.json(last);
+   const respond=run=>res.json(require('./rejection-causes').report(run,path.dirname(dir)));
+   if(current?.id===id||current?.series?.id===id||current?.suite?.id===id)return respond(current);
+   if(last?.id===id&&!last.suite)return respond(last);
    if(!fs.existsSync(file(id)))return res.sendStatus(404);
    const r=JSON.parse(fs.readFileSync(file(id),'utf8'));
    if(r.series&&uuid.test(r.series.id)){
@@ -99,7 +100,7 @@ function mount(router,ready){
      r.status='interrupted';if(r.test?.status==='running')r.test.status='interrupted';
      for(const row of r.rows)if(row.outcome==='pending')row.outcome='unconfirmed';
    }
-   res.json(r);
+   respond(r);
  });
  router.post('/dynamic-c/stop',(req,res)=>{
    if(!current||(current.series?.id||current.suite?.id||current.id)!==req.body?.id)return res.sendStatus(409);

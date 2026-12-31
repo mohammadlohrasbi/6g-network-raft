@@ -15,6 +15,7 @@ const os = require('os');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
 const yaml = require('js-yaml');
+const causes=require('./rejection-causes');
 
 /* ── مسیر گواهی TLS: از دیسک، نه از فرض ─────────────────────────────
    config.js مسیرها را با نام‌گذاری cryptogen می‌سازد
@@ -686,6 +687,7 @@ function runCaliperTarget(target, opts, job) {
         ok: produced && !failure,
         exitCode: code,
         metrics: m,
+        causes:causes.fromLog(out,m.failedCount),
         output: out.split('\n').slice(-60).join('\n'),
         error: produced
           ? failure
@@ -845,7 +847,7 @@ function resultsToCsv(job) {
     'org', 'target_tps', 'tx_number', 'workers', 'endorsers',
     'throughput_tps', 'duration_s', 'blocks', 'avg_block_size',
     'latency_avg_ms', 'latency_min_ms', 'latency_max_ms',
-    'committed', 'rejected', 'ok', 'error',
+    'committed', 'rejected', 'ok', 'error', ...Object.keys(causes.fields()),
   ].join(',');
   const esc = (v) => {
     const s = v === null || v === undefined ? '' : String(v);
@@ -858,7 +860,7 @@ function resultsToCsv(job) {
     r.tps, r.durationSec, r.blockCount, r.avgBlockSize,
     r.latencyReported ? r.latencyAvg : '', r.latencyReported ? r.latencyMin : '',
     r.latencyReported ? r.latencyMax : '',
-    r.successCount, r.failedCount, r.ok, r.error,
+    r.successCount, r.failedCount, r.ok, r.error, ...Object.values(causes.fields(r.causes)),
   ].map(esc).join(','));
   return [head, ...rows].join('\n');
 }
@@ -1027,6 +1029,7 @@ async function runOneTarget(job, target, rep, runner) {
         successCount: Number.isFinite(m.successCount) ? m.successCount : 0,
         failedCount: Number.isFinite(m.failedCount) ? m.failedCount : 0,
         error: outcome.error || null,
+        causes:outcome.causes??null,
         output: outcome.output || '',
         finishedAt: new Date().toISOString(),
         startedAtMs: startedAtMs,
