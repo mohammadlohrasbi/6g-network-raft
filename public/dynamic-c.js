@@ -26,6 +26,22 @@ for(const [k,label] of Object.entries(seriesLabels)){
  if(k==='users')input.value='5, 10, 20';
  field.append(input);$('levels').append(field);
 }
+$('atlasPlan').onclick=()=>{
+ if(active||locked||!catalog)return;
+ const {base,levels}=CFigures.atlasPlan();
+ for(const [k,v] of Object.entries(base))$(k).value=v;
+ for(const [k,v] of Object.entries(levels))$('levels-'+k).value=v.join(', ');
+ $('seriesOn').checked=true;$('seriesRepeat').value=1;$('seriesRest').value=15;
+ $('allow').checked=$('faultCheck').checked=false;
+ $('recordHeights').checked=true;
+ if($('pairName').value==='suite'){
+   $('pairName').value='';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
+ }
+ budget();controls();
+ $('note').textContent='طرح شش‌محوره آماده است. نوع آزمون همراه و برآورد را بررسی کنید. هنوز درخواستی ارسال نشده است.';
+ $('seriesEstimate').scrollIntoView({block:'center'});
+};
+$("atlasWatts").oninput=()=>{const w=$("cf-watts");w.value=$("atlasWatts").value;w.oninput?.()};
 function seriesSpec(){
  if(!$('seriesOn').checked)return;
  const levels={};
@@ -66,7 +82,7 @@ function seriesReport(r){
  }
  box.replaceChildren(header,table);
  if(r.mode!=='preview'&&report.status!=='running'){
-   const a=document.createElement('a');a.href='#cf-panel';a.textContent='مشاهدهٔ منحنی‌ها و انتخاب محور ←';box.append(a);
+   const a=document.createElement('a');a.href='#cf-panel';a.textContent='مشاهدهٔ فهرست نمودارها و وضعیت داده‌ها ←';box.append(a);
  }
 }
 $('seriesSaved').onclick=()=>action(async()=>{
@@ -109,7 +125,7 @@ function values(){
    ...Object.fromEntries(fields.map(([k])=>[k,+$(k).value]))};
 }
 function controls(){
- $('seriesSaved').disabled=!!active||locked||!catalog;
+ $('atlasPlan').disabled=$('seriesSaved').disabled=!!active||locked||!catalog;
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
  $('resume').disabled=!!active||locked;

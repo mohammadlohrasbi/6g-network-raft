@@ -297,6 +297,38 @@ function overlay(audit,id,col,p,axis,page){
  });
  return {svg:svg+'</svg>',rows,header,pages,index,count:curves.length};
 }
+// Shared preset. The existing server validates every point before submission.
+function atlasPlan(){
+ return {base:{users:5,iot:10,speed:15,seconds:200,limit:3,phoneRate:.2,sensorRate:.1},
+   levels:{users:[5,10,20],iot:[10,20,30],mix:[3,6,10],speed:[0,15,30],limit:[1,3,6],tps:[1,2,4]}};
+}
+function inventory(list,ref,x,deadline,watts,partial){
+ const base=signature(ref,x),seen=new Set(),eligible=[];
+ for(const a of list){
+   if(seen.has(a.id)||a.mode!=='fabric'||!(a.complete||partial&&a.status==='partial')||!a.m.sent||!(a.m.sec>0)||!finite(value(a.config,x))||signature(a,x)!==base)continue;
+   seen.add(a.id);eligible.push(a);
+ }
+ const entries=[];
+ function add(topic,col,label,check,hint){
+   const levels=new Set();
+   for(const a of eligible)if(check(a.m))levels.add(value(a.config,x));
+   entries.push({topic,col,label,count:levels.size,hint});
+ }
+ for(const [topic,[name,items]] of Object.entries(topics))for(const [k,label] of items){
+   const hint=['energy','cost'].includes(k)&&!(watts>0)?'توان فرضی را به وات وارد کنید':
+     k==='timely'&&!(deadline>0)?'مهلت مثبت وارد کنید':
+     k.startsWith('recover')?'رد و بازیابی ثبت‌شده لازم است':
+     k.startsWith('roam')?'نمونهٔ رومینگ لازم است':
+     topic==='relay'?'جست‌وجو یا معاملهٔ معتبر حسگر لازم است':'نمونهٔ معتبر کافی نیست';
+   add(topic,k,name+' · '+label,m=>finite(get(m,k,deadline,watts)),hint);
+ }
+ for(const [id,p] of Object.entries(ref.m.plots)){
+   p.names.forEach((name,i)=>add('study:'+id,String(i),p.label+' · '+name,
+     m=>m.plots?.[id]?.data.some(row=>finite(row[i+1])),
+     id.startsWith('node')?'نمونهٔ گره در اجرای جدید لازم است':'نمونهٔ معتبر کافی نیست'));
+ }
+ return entries;
+}
 function show(r,catalog,call){
  const panel=$('panel');
  if(!panel)return;
@@ -481,7 +513,33 @@ function show(r,catalog,call){
  };
  $('axis').onchange=changeAxis;$('topic').onchange=changeTopic;
  $('partial').onchange=$('metric').onchange=$('channel').onchange=draw;
- $('deadline').oninput=$('watts').oninput=draw;
+ const indexBox=$('inventory');
+ let loading=ids.length>1;
+ function renderInventory(){
+   if(!indexBox||!preset?.length){if(indexBox)indexBox.hidden=true;return}
+   indexBox.hidden=false;
+   if(loading){indexBox.textContent='در حال دریافت گزارش‌های سری…';return}
+   const x=$('indexAxis').value||preset[0];
+   const entries=inventory(pool,ref,x,+$('deadline').value,+$('watts').value,$('partial').checked);
+   const ready=entries.filter(a=>a.count>=2).length;
+   const labels=entries.map((a,i)=>'<button type="button" data-entry="'+i+'" class="'+(a.count>=2?'ok':'need')+'"><span>'+esc(a.label)+'</span><small>'+esc(a.count?a.count+' سطح'+(a.count===1?' · فقط یک سطح':''):a.hint)+'</small></button>');
+   indexBox.innerHTML='<strong>'+ready+' از '+entries.length+' سنجه با دست‌کم دو سطح قابل مقایسه</strong><p>هر دکمه نمودار همان سنجه را باز می‌کند. تعداد سطح، تعداد مقادیر متفاوت دارای داده است. برای نمودارهای گروهی وجود دست‌کم یک مقدار در هر سطح کافی است. '+errors+' خطای دریافت.</p><div class="atlas-grid">'+labels.join('')+'</div>';
+   indexBox.onclick=e=>{
+     const btn=e.target.closest('button[data-entry]');if(!btn)return;
+     const a=entries[+btn.dataset.entry];
+     $('axis').value=x;changeAxis();
+     $('topic').value=a.topic;$('full').checked=a.topic.startsWith('study:');changeTopic();
+     $('metric').value=a.col;draw();
+     $('axis').scrollIntoView({block:'center'});
+   };
+ }
+ $('indexPanel').hidden=!preset?.length;
+ if(preset?.length){
+   option('indexAxis',preset.map(k=>[k,axes[k][0]]));
+   $('indexAxis').onchange=renderInventory;
+   renderInventory();
+ }
+ $('deadline').oninput=$('watts').oninput=$('partial').onchange=()=>{draw();renderInventory()};
  if(ids.length>1){
    (async()=>{
      for(const id of ids){
@@ -495,7 +553,8 @@ function show(r,catalog,call){
        }catch{errors++}
      }
      if(current!==selected)return;
-     if(ref.id!==ids[0]){ $('info').textContent='گزارش پایه در دسترس نیست.';return }
+     if(ref.id!==ids[0]){ indexBox.textContent=$('info').textContent='گزارش پایه در دسترس نیست.';return }
+     loading=false;renderInventory();
      $('ref').textContent='پایهٔ سری '+ref.id.slice(0,8)+' · '+ref.config.users+' گوشی · '+ref.config.iot+' حسگر · '+ref.config.tps+' درخواست در ثانیه · اجرای انتخابی '+r.id.slice(0,8);
      draw();
    })();
@@ -504,6 +563,6 @@ function show(r,catalog,call){
  changeAxis();
 }
 let current=null;
-return {nodePlots,overlay,cellKey,studyValue,stable,windows,show,measure,aggregate,describe,signature,graph,get,axes,topics};
+return {atlasPlan,inventory,nodePlots,overlay,cellKey,studyValue,stable,windows,show,measure,aggregate,describe,signature,graph,get,axes,topics};
 })();
 if(typeof module!=='undefined')module.exports=CFigures;
