@@ -85,7 +85,7 @@ for f in "${files[@]}"; do
     case "$f" in server/pilot33.js) ;; *) echo "STOP missing $f";exit 1;; esac
   fi
 done
-for f in server/*.js public/*.js; do
+for f in server/*.js public/*.js public/dynamic-c.html; do
   if [[ ! -e "$work/new/$f" ]]; then cp "$f" "$work/new/$f"; fi
 done
 for f in "${files[@]}"; do node --check "$work/new/$f"; done
