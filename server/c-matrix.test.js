@@ -63,3 +63,13 @@ test('design preset sends actual suite fields and clears both consents',()=>{
  a.equal(s.plan(req).stages.length,208);a.equal(req.test.confirmFault,false);a.equal(get('allow').checked,false);
  a.match(get('matrixHint').textContent,/208/);
 });
+test('pilot runs only the three original base configurations under matrix pacing',()=>{
+ const prior=s.plan(input).report;
+ prior.plan=input;prior.status='stopped';
+ const body=require('./pilot33').pilot(prior);
+ const b=s.plan(body,true,'ok');
+ a.equal(b.stages.length,3);a.equal(b.report.matrix,true);
+ a.deepEqual(b.stages.map(x=>x.name),['load','reads','spread']);
+ a.throws(()=>s.plan({...body,test:{...body.test,names:['raft']}}),/Invalid pilot/);
+ a.throws(()=>s.plan({...body,series:{...body.series,levels}}),/Invalid pilot/);
+});

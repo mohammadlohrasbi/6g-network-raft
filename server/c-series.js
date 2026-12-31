@@ -61,7 +61,10 @@ function plan(body,live=false,check,prior){
  if(!p?.bestSignal||!p.requirePhones||!p.distribute||!!test!==!!p.follow)
    throw Error('مدل جمعیتی با بهترین سیگنال و تکمیل گوشی‌ها لازم است.');
  const keys=Object.keys(s.levels),points=[{config:base,axis:'base'}];
- if(!keys.length||keys.some(k=>!axes.includes(k)))throw Error('محور سری را انتخاب کنید.');
+ if(s.pilot===true){
+   if(keys.length||s.repeat!==1||test?.name!=='suite'||test.confirmFault!==false||
+      JSON.stringify(test.names)!=='["load","reads","spread"]')throw Error('Invalid pilot');
+ }else if(!keys.length||keys.some(k=>!axes.includes(k)))throw Error('محور سری را انتخاب کنید.');
  for(const axis of keys){
    const levels=s.levels[axis];
    if(!Array.isArray(levels)||!levels.length||levels.length>10||levels.some(n=>!Number.isFinite(n))||new Set(levels).size!==levels.length)

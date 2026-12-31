@@ -172,8 +172,13 @@ function mount(router,ready){
      if(pair)r.test=pair.info;
    }
    catch(e){return res.status(400).json({error:e.message});}
-   try{if(r.series?.matrix)health();fs.mkdirSync(dir,{recursive:true,mode:0o700});sample(r);save(r);}
+   try{launch(r,pair,bundle,batch,c);}
    catch(e){return res.status(409).json({error:e.message});}
+   res.status(202).json({id:r.series?.id||r.suite?.id||r.id});
+ });
+ function launch(r,pair,bundle,batch,c){
+   if(r.series?.matrix)health();
+   fs.mkdirSync(dir,{recursive:true,mode:0o700});sample(r);save(r);
    last=null;current=r;paired=pair;
    function run(stage,controller){
      let checkpoint=0;
@@ -190,7 +195,19 @@ function mount(router,ready){
      try{save(current);}catch(e){current.saveError=e.message;}
      last=current;current=null;paired=null;
    });
-   res.status(202).json({id:r.series?.id||r.suite?.id||r.id});
- });
+ }
+ // Accept one explicitly armed local console pilot during this service start.
+ if(process.platform==='linux'&&process.env.INVOCATION_ID&&process.getuid()===0){
+   require('./pilot33').listen(dir,body=>{
+     const check=ready();
+     if(!check||current||require('./gossip').busy()||require('./ledger-admin').busy())
+       throw Error('Network not ready or busy');
+     const bundle=series.plan(body,true,check),{pair,config}=bundle.stages[0];
+     const r=engine.newRun(config,'fabric');
+     r.checkId=check;r.series=bundle.report;r.series.id=r.id;r.test=pair.info;
+     launch(r,pair,bundle,true,config);
+     return r.id;
+   });
+ }
 }
 module.exports={nodeSample,mount,busy:()=>!!current,sample};
