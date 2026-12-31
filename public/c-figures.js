@@ -84,16 +84,41 @@ function measure(r,targets){
  return {values,d,sec,sent:sent.length,writes:writes.length,reads:reads.length,latencyN:lat.length,waitN:delay.length,readN:rlat.length,dueN:due.length};
 }
 function get(m,k,deadline,watts){
+ if(k.startsWith('study:'))return studyValue(m.plots,k,deadline);
  if(k==='timely')return deadline>0&&m.d.length===m.reads+m.writes?pct(m.d.filter(v=>v<=deadline).length,m.sent):null;
  if(k==='energy'||k==='cost')return watts>0&&m.sec>0&&(k==='energy'||m.writes)?watts*m.sec/(k==='cost'?m.writes:1):null;
  return m.values[k]??null;
 }
 const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+
+// Keep the same observations as the single-run chart. Compare a cell, never
+// pool requests across repeats or match elapsed seconds across unequal runs.
+function studyPlots(r,targets){
+ if(r.mode!=='fabric'||!Array.isArray(r.rows))return {};
+ const study=typeof module!=='undefined'?require('./c-study'):CStudy;
+ return study.compute(r,targets).plots;
+}
+function cellKey(id,p,i){
+ return p.lines?String(i+(id==='served'?0:1)):String(p.data[i][0]).replace(/ \(\d+\)$/,'');
+}
+function studyValue(plots,k,deadline){
+ const [,id,col,key]=k.split(':');
+ const p=plots?.[id];
+ if(!p)return null;
+ if(id==='cdf'){
+   if(!finite(deadline)||deadline<=0||!p.data.length)return null;
+   let v=0;
+   for(const [ms,share] of p.data){if(ms>deadline)break;v=share}
+   return v;
+ }
+ const row=p.data.find((_,i)=>cellKey(id,p,i)===key);
+ return row?.[Number(col)+1]??null;
+}
 function describe(r,targets){
  const t=r.test;
  const test=t?Object.fromEntries('name type cycles scope channel contract conditions targets repeat txNumber reports_per_second record_bytes role count tps deadline_ms'.split(' ').map(k=>[k,t[k]])):null;
  return {id:r.id,status:r.status,mode:r.mode,config:r.config,created:r.created,test,site:r.sites,layout:r.layoutSeed,suite:!!r.suite,
- complete:r.status==='finished'&&(!t||t.status==='finished'&&(!t.expectedRows||t.completeRows===t.expectedRows)),m:measure(r,targets)};
+ complete:r.status==='finished'&&(!t||t.status==='finished'&&(!t.expectedRows||t.completeRows===t.expectedRows)),m:{...measure(r,targets),plots:studyPlots(r,targets)}};
 }
 const value=(c,x)=>x==='model'?(c.population?c.population.bestSignal?3:c.population.relay?2:Number(!!c.population.adaptive):null):x==='mix'?100*c.iot/(c.users+c.iot):c[x];
 function signature(a,x){
@@ -154,7 +179,7 @@ function graph(series,axis,metric,ref,caption,group){
  const text=(x,y,s,anchor='start',size=14,color='#234057')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" fill="'+color+'">'+esc(s)+'</text>';
  const line=(a,b,c,d,col='#dfe7ed',width=1)=>'<path d="M'+a+' '+b+'L'+c+' '+d+'" stroke="'+col+'" stroke-width="'+width+'"/>';
  let svg='<svg xmlns="http://www.w3.org/2000/svg" width="960" height="'+h+'" viewBox="0 0 960 '+h+'" role="img" aria-label="'+esc(metric[2]+' by '+axis[1])+'" direction="ltr" font-family="Arial,sans-serif"><rect width="100%" height="100%" fill="#fff"/>';
- svg+=text(25,35,metric[2]+' ('+metric[3]+')', 'start',22)+text(935,33,axis[1],'end',17,'#007469')+text(25,64,caption)+text(25,h-12,'Scenario C   /   '+ref.id+'   /   '+ref.status,'start',12);
+ svg+=text(25,35,metric[2]+' ('+metric[3]+')', 'start',Math.min(22,875/(metric[2].length+metric[3].length+3)))+text(935,33,axis[1],'end',17,'#007469')+text(25,64,caption)+text(25,h-12,'Scenario C   /   '+ref.id+'   /   '+ref.status,'start',12);
  const max=metric[3]==='%'?100:Math.max(0,...series.map(a=>a[5]).filter(finite))*1.08||1;
  if(group){
   const dy=(bottom-top)/series.length;
@@ -187,6 +212,7 @@ function show(r,catalog,call){
  if(!panel)return;
  const batch=catalog?.chartBatch&&catalog.chartBatch.id===r.id?catalog.chartBatch:null;
  panel.hidden=(!batch&&r.series?.status==='running')||r.mode!=='fabric'||!['finished','partial','failed','stopped','interrupted'].includes(r.status);
+ $('mirror').hidden=panel.hidden;
  if(panel.hidden){current=null;return}
  if(current?.id===r.id&&!batch&&!current.savedOnly)return;
  const selected=describe(r,catalog.targets);current=selected;
@@ -204,9 +230,14 @@ function show(r,catalog,call){
  $('partial').checked=false;
  if(preset?.length)$('axis').value=preset[0];
  else if(!ref.complete)$('axis').value=r.elapsed>=10000?'activeU':'device';
+ const plots=selected.m.plots;
+ const details=Object.entries(plots).map(([id,p])=>['study:'+id,'اجرای انتخابی · '+p.label]);
+ const labels={'Valid writes':'ثبت معتبر','Due':'موعد','Sent':'ارسال','Successful':'موفق','Submitted':'ارسال','Committed':'ثبت','Served':'سرویس‌گرفته','Remaining':'باقی‌مانده','Count':'تعداد','Read OK':'خواندن موفق','Phones':'گوشی','Sensors':'حسگر','Direct':'مستقیم','Via sensor':'از طریق حسگر','Reached':'فراخوانی','Distinct blocks':'بلوک متمایز','ECDF':'درصد ثبت تا مهلت','Busy':'ظرفیت پر','Late':'دیرکرد','Unused':'استفاده‌نشده','Valid':'معتبر','Invalid':'نامعتبر','Unknown':'بی‌تأیید','Other':'سایر','Wait':'انتظار','Commit':'ثبت','Phone':'گوشی','IoT':'حسگر','Normal':'عادی','Handover':'رومینگ','Main':'اصلی','Supplement':'تکمیلی','Configured':'تعریف‌شده','Authenticated':'احراز هویت','Bandwidth':'پهنای باند','No confirmed service':'بدون سرویس تأییدشده','Unclear route':'مسیر نامشخص','Phone saved':'صرفه‌جویی گوشی','Relay spent':'هزینهٔ حسگر','Net saved':'صرفه‌جویی خالص','Total':'مجموع','Unique phones':'گوشی یکتا','CPU busy':'مصرف پردازنده','Uplink':'ارسال بالارونده'};
+ const fa=v=>Object.hasOwn(labels,v)?labels[v]:v;
+ const chosen=()=>$('topic').value.split(':')[1];
  function changeAxis(){
   const x=$('axis').value,group=isGroup(x),last=$('topic').value;
-  option('topic',Object.entries(topics).sort(([a],[b])=>Number(b==='rate')-Number(a==='rate')).filter(([,a])=>!activeWindow(x)||a[1].some(m=>windowKeys.includes(m[0]))).filter(([,a])=>a[1].some(m=>!group||!m[4])).map(([k,a])=>[k,a[0]]));
+  option('topic',Object.entries(topics).sort(([a],[b])=>Number(b==='rate')-Number(a==='rate')).filter(([,a])=>!activeWindow(x)||a[1].some(m=>windowKeys.includes(m[0]))).filter(([,a])=>a[1].some(m=>!group||!m[4])).map(([k,a])=>[k,a[0]]).concat(group||activeWindow(x)?[]:details));
   if([...$('topic').options].some(o=>o.value===last))$('topic').value=last;
   $('channel').parentElement.hidden=x!=='contract';$('policy').hidden=group||activeWindow(x);
   $('load').hidden=group||activeWindow(x)||!!preset;
@@ -214,16 +245,31 @@ function show(r,catalog,call){
  }
  function changeTopic(){
   const prev=$('metric').value;
-  option('metric',topics[$('topic').value][1].filter(m=>activeWindow($('axis').value)?windowKeys.includes(m[0]):!isGroup($('axis').value)||!m[4]));
+  const id=chosen(),p=plots[id],last=$('slice').value;
+  $('slice').parentElement.hidden=!p||id==='cdf';
+  if(p){
+    option('metric',p.names.map((name,i)=>[String(i),fa(name)+' ('+p.unit+')']));
+    $('sliceLabel').textContent=p.lines?'بازه از کل زمان هر اجرا':'گروه مقایسه';
+    const choices=p.lines?Array.from({length:30},(_,i)=>[String(i+1),'بازهٔ '+(i+1)+' از ۳۰ · تا '+fmt((i+1)*100/30)+'٪']):p.data.map((_,i)=>{const key=cellKey(id,p,i);return [key,fa(key)]});
+    if(id==='served')choices.unshift(['0','شروع اجرا']);
+    option('slice',choices);
+    if(choices.some(([k])=>k===last))$('slice').value=last;
+    else if(id==='served')$('slice').value='30';
+  }else option('metric',topics[$('topic').value][1].filter(m=>activeWindow($('axis').value)?windowKeys.includes(m[0]):!isGroup($('axis').value)||!m[4]));
   if([...$('metric').options].some(o=>o.value===prev))$('metric').value=prev;
   draw();
  }
  function draw(){
-  const x=$('axis').value,group=isGroup(x),k=$('metric').value,metric=all.find(m=>m[0]===k),axis=axes[x];
+  const x=$('axis').value,group=isGroup(x),axis=axes[x];
+  const id=chosen(),p=plots[id],col=$('metric').value,part=id==='cdf'?'all':$('slice').value;
+  const k=p?['study',id,col,part].join(':'):col;
+  const timed=k==='timely'||id==='cdf';
+  const scope=id==='cdf'?'':p?.lines?' · '+part+'/30':p?' · '+part:'';
+  const metric=p?[k,p.label,p.title+' / '+p.names[col]+scope,p.unit]:all.find(m=>m[0]===k);
   const deadline=+$('deadline').value,watts=+$('watts').value,energy=['energy','cost'].includes(k);
-  $('deadline').parentElement.hidden=k!=='timely';$('watts').parentElement.hidden=!energy;
-  const param=energy?' · '+fmt(watts)+' W (model)':k==='timely'?' · '+fmt(deadline)+' ms':'';
-  const note=k==='peakQueue'?'بیشترین تعداد نوبت‌های رسیده و منتظر پذیرش. جایگاه‌های در حال اجرا جدا هستند.':k==='generated'?'تعداد نوبت‌های رسیده تقسیم بر زمان واقعی مرحله با احتساب تخلیه.':k==='uplink'?'انرژی مدل‌شدهٔ ارسال آرگومان‌ها در پیوند بالارونده، بر حسب میلی‌ژول. تنها برای مدل جمعیتی با رادیوی روشن.':{
+  $('deadline').parentElement.hidden=!timed;$('watts').parentElement.hidden=!energy;
+  const param=energy?' · '+fmt(watts)+' W (model)':timed?' · '+fmt(deadline)+' ms':'';
+  const note=p?(id==='cdf'?'درصد نوشتن‌های معتبر زمان‌دار که تا مهلت انتخابی تأیید شدند.':p.lines?'هر اجرا به ۳۰ بازهٔ هم‌اندازه تقسیم شده است. بازهٔ ۱۵ تا نیمهٔ اجراست. زمان مطلق بین اجراها ممکن است فرق کند. '+(id==='served'?'تعداد تجمعی تا انتهای بازه.':'فقط مقدار همان بازه مقایسه می‌شود.'):'مقدار گروه انتخابی را در هر اجرا جداگانه محاسبه می‌کنیم.')+' '+p.note:k==='peakQueue'?'بیشترین تعداد نوبت‌های رسیده و منتظر پذیرش. جایگاه‌های در حال اجرا جدا هستند.':k==='generated'?'تعداد نوبت‌های رسیده تقسیم بر زمان واقعی مرحله با احتساب تخلیه.':k==='uplink'?'انرژی مدل‌شدهٔ ارسال آرگومان‌ها در پیوند بالارونده، بر حسب میلی‌ژول. تنها برای مدل جمعیتی با رادیوی روشن.':{
    service:'هر دستگاه فقط یک بار شمرده می‌شود. سهم مسیر بر اساس آخرین تخصیص معتبر هر گوشی است. اگر مسیر نامشخص باشد جمع سهم مستقیم و حسگری ممکن است کمتر از صد شود. نوبت‌های تکمیلی فقط در نسخه‌های دارای گزارش تکمیل گوشی ثبت می‌شوند.',
    relay:'مخرج موفقیت تعداد جست‌وجوهاست. انرژی و پاداش فقط برای معاملات معتبر با مقادیر ثبت‌شده محاسبه می‌شوند.',
    rate:'نرخ بر کل زمان واقعی C تا آخرین پاسخ محاسبه می‌شود. ثبت معتبر فقط نوشتن موفق است. ارسال شامل خواندن هم هست.',
@@ -266,12 +312,12 @@ function show(r,catalog,call){
    rows=series;
   }
   if(energy&&!(watts>0))info='برای فعال شدن برآورد، توان فرضی مثبت را به وات وارد کنید.';
-  if(k==='timely'&&!(deadline>0))info='مهلت مثبت بر حسب میلی‌ثانیه لازم است.';
+  if(timed&&!(deadline>0))info='مهلت مثبت بر حسب میلی‌ثانیه لازم است.';
   if(r.config.population&&['users','iot','mix'].includes(x))info+=' · نرخ هر دستگاه ثابت است و نرخ کل تابع جمعیت است.';
   if(preset&&!group&&!active)info=(notice||'فقط مراحل همین سری')+' · محورهای طرح '+preset.map(k=>axes[k][0]).join('، ')+' · '+info;
   $('info').textContent=info;
   $('note').textContent=active?'بازهٔ ناقص آخر حذف می‌شود. تأخیر بر اساس ثبت‌های معتبر زمان‌دار هر بازه محاسبه می‌شود. میانگین صدک‌های بازه‌ها با صدک کل اجرا متفاوت است. زمان شروع، دستگاه فعال را تعیین می‌کند و زمان پاسخ، ثبت را. ممکن است ثبت مربوط به ارسال بازهٔ قبل باشد. این رابطهٔ مشاهده‌شده برای سنجش اثر علّی افزایش جمعیت کافی نیست.':note;
-  const paper=energy?4:axis[2];
+  const paper=p?p.ref:energy?4:axis[2];
   $('paper').href='papers.html#paper-'+paper;
   $('paper').textContent='ایدهٔ پژوهشی مقالهٔ '+paper+' ↗';
   const svg=graph(series,axis,metric,ref,caption,group);
@@ -279,13 +325,13 @@ function show(r,catalog,call){
   $('plot').innerHTML=has?svg:'<p role="status">برای این ترکیب دادهٔ قابل رسم نداریم. '+(active?'بازه‌های کامل و زمان تأیید را بررسی کنید.':group?'گروه یا سنجهٔ دیگری انتخاب کنید.':'شرایط پذیرش اجرا و داده‌های سنجه را بررسی کنید.')+'</p>';
   const header=active?['start_s','end_s',x,k==='valid'?'valid_tps':k]:group?['group',k,'sent','valid','read_ok','write_ms_n','read_ms_n','wait_n','due_n']:[x,'mean','n','sample_sd','min','max'];
   $('rows').innerHTML=[header,...rows].map((row,i)=>'<tr>'+row.map(v=>i?'<td>'+esc(typeof v==='string'?v:fmt(v))+'</td>':'<th>'+esc(v)+'</th>').join('')+'</tr>').join('');
-  const file='C-'+r.id+'-'+x+'-'+k;
+  const file='C-'+r.id+'-'+x+'-'+k.replace(/[^a-zA-Z0-9_.-]/g,'_')+(id==='cdf'?'-'+deadline+'ms':'');
   function exportFile(ext,body,mime){
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:mime}));a.download=file+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }
   function csv(ext,h,data){
    const meta=['reference','status','axis','metric','unit','deadline_ms','model_watts','channel_scope'];
-   const prefix=[group||active?r.id:ref.id,group||active?r.status:ref.status,x,k,metric[3],k==='timely'?deadline:null,energy?watts:null,x==='contract'?$('channel').value:null];
+   const prefix=[group||active?r.id:ref.id,group||active?r.status:ref.status,x,k,metric[3],timed?deadline:null,energy?watts:null,x==='contract'?$('channel').value:null];
    exportFile(ext,'\uFEFF'+[[...meta,...h],...data.map(row=>[...prefix,...row])].map(row=>row.map(v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');
   }
   $('svg').disabled=$('png').disabled=$('csv').disabled=!has;
@@ -315,6 +361,16 @@ function show(r,catalog,call){
   if(current!==ref)return;
   $('load').disabled=!queue.length;draw();
  };
+ $('slice').onchange=draw;
+ $('mirror').onclick=()=>{
+   const id=document.getElementById('cs-pick').value;
+   if(!plots[id])return;
+   if(isGroup($('axis').value)||activeWindow($('axis').value)){
+     $('axis').value=preset?.[0]||'users';changeAxis();
+   }
+   $('topic').value='study:'+id;changeTopic();
+   panel.scrollIntoView({block:'start'});
+ };
  $('axis').onchange=changeAxis;$('topic').onchange=changeTopic;
  $('partial').onchange=$('metric').onchange=$('channel').onchange=draw;
  $('deadline').oninput=$('watts').oninput=draw;
@@ -340,6 +396,6 @@ function show(r,catalog,call){
  changeAxis();
 }
 let current=null;
-return {stable,windows,show,measure,aggregate,describe,signature,graph,get,axes,topics};
+return {cellKey,studyValue,stable,windows,show,measure,aggregate,describe,signature,graph,get,axes,topics};
 })();
 if(typeof module!=='undefined')module.exports=CFigures;
