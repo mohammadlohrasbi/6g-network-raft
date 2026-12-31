@@ -9,10 +9,17 @@ exports.createWorkloadModule = () => {
   const samples = [];
   return {
     async initializeWorkloadModule(index, workers, round, args, adapter, context) {
-      file = path.join(args.traceDirectory, 'trace-' + index + '.json');
+      file = args.traceDirectory && path.join(args.traceDirectory, 'trace-' + index + '.json');
       const measured = Object.create(adapter);
-      let cursor=index;
+      let cursor=index, sequence=0;
       measured.sendRequests = async request => {
+        // Existing installations can have an older generated generic-write.js.
+        // Correct typed parameters before measuring bytes or adding padding.
+        if(!args.queryOnly && !args.marketOperation){
+          const i=++sequence;
+          if(args.contractName==='VerifyIdentity')request.contractArguments[1]=i%5===0?'false':'true';
+          if(args.contractName==='LocationBasedAntennaConfig')request.contractArguments[0]='antenna-'+(1+i%8);
+        }
         if(args.policyKey && !args.queryOnly)request.contractArguments[0]=args.policyKey;
         const size = request.contractArguments.reduce((sum, arg) => sum + Buffer.byteLength(String(arg)), 0);
         let bytes = size;
@@ -38,7 +45,7 @@ exports.createWorkloadModule = () => {
           if(typeof status?.IsSuccessful==='function')success=status.IsSuccessful();
           return response;
         } catch(error){success=false;throw error;}
-        finally { samples.push([start, performance.timeOrigin + performance.now(), bytes, success,...(org?[org]:[])]); }
+        finally { if(file)samples.push([start, performance.timeOrigin + performance.now(), bytes, success,...(org?[org]:[])]); }
       };
       if (args.queryOnly) {
         query = () => measured.sendRequests({contractId:args.contractId, invokerMspId:args.mspId,
@@ -52,8 +59,10 @@ exports.createWorkloadModule = () => {
     async cleanupWorkloadModule() {
       try { if (base) await base.cleanupWorkloadModule(); }
       finally {
+        if(file){
         fs.writeFileSync(file+'.tmp', JSON.stringify(samples), {mode:0o600});
         fs.renameSync(file+'.tmp',file);
+        }
       }
     }
   };

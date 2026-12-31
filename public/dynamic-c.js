@@ -524,6 +524,10 @@ $('start').onclick=()=>action(async()=>{
  if(!$('plan').reportValidity()||!$('allow').checked||active)return;
  if((values().test?.name==='raft'||values().test?.names?.includes('raft'))&&!$('faultCheck').checked)throw Error('قطع گره را جداگانه تأیید کنید.');
  const input=values();
+ if(!input.eco&&!input.seedPolicy){
+   if(!confirm('بدون آماده‌سازی، UpdatePolicy کلید معتبری ندارد. ثبت سیاست آزمایشی جداگانه پیش از سنجش برای هر اجرا و در صورت نیاز ابزار همراه را تأیید می‌کنید؟ برای بازگشت به طراحی، لغو را بزنید.'))return;
+   input.seedPolicy=true;
+ }
  if(input.series){
    const plan=await call('/preview',input),n=plan.series.stages.length;
    const faults=plan.series.stages.filter(t=>t.name==='raft'||input.test?.name==='raft').length;

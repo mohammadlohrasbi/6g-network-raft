@@ -154,7 +154,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div id="advancedC" class="grid"><label>درخواست هر گوشی در ثانیه<input id="phoneRate" type="number" value="0.2" min="0.001" max="20" step="0.001" required dir="ltr"></label>
 <label>درخواست هر حسگر در ثانیه<input id="sensorRate" type="number" value="0.1" min="0.001" max="20" step="0.001" required dir="ltr"></label></div>
 <label><input type="checkbox" id="recordHeights" checked> ثبت ارتفاع ۲۰ کانال پیش و پس از اجرا</label>
-<label><input id="popSeed" type="checkbox"> ثبت اولیهٔ سیاست آزمایشی (نوشتن اضافه با CreateBenchmarkPolicy)</label>
+<label><input id="popSeed" type="checkbox"> آماده‌سازی UpdatePolicy با CreateBenchmarkPolicy (ثبت جداگانه پیش از سنجش برای جریان C و در صورت نیاز برای ابزار همراه)</label>
 </details><section style="background:#f2f8fb;border:1px solid #c4dae6;border-radius:16px;padding:1rem;margin:1rem 0">
 <div style="padding:1rem;background:#123851;color:white;border-radius:13px;margin-bottom:1em;line-height:2">
 <strong>طرح کوتاه نمودارها با ۱۳ اجرا</strong>
@@ -203,8 +203,8 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div class="row"><button type="button" id="acSvg">نمودارهای سرویس‌دهی SVG</button><button type="button" id="acCsv">گزارش همهٔ دستگاه‌ها CSV</button></div></div>
 <section id="popReport" hidden><div class="row"><h3>کارنامهٔ دستگاه‌ها</h3><button type="button" id="popCsv">CSV دستگاه‌ها</button></div>
 <p id="popNote"></p><div class="scroll" tabindex="0"><table><thead id="popHead"></thead><tbody id="popBody"></tbody></table></div></section>
-<p><a href="c-lab-guide.html?v=matrix28#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html?v=matrix28#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>نمودارهای پژوهشی جمعیت، نرخ ثبت و تأخیر ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
-<section id="cf-panel" hidden>
+<p><a href="c-lab-guide.html?v=matrix28#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html?v=matrix28#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>مقایسه سنجه‌ها بین اجراها و گره‌ها ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<section id="cf-panel">
 <style>
 #cf-panel{padding:0;overflow:hidden;scroll-margin-top:100px;border:1px solid #cbdde5}
 #cf-panel [hidden],#cf-panel[hidden]{display:none!important}
@@ -230,8 +230,11 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 #cf-panel #cf-note{background:#ecf8f4;padding:12px;border-inline-start:4px solid #108274;border-radius:10px}
 @media print{#cf-plot svg{min-width:0}#cf-panel .cf-title *{color:#123!important}}
 </style>
-<div class="cf-title"><small>پژوهش شبکهٔ پویا　/　تحلیل جریان C</small><h2>مقایسهٔ سنجه‌ها بین اجراها و گروه‌ها</h2><p id="cf-ref"></p></div>
-<div class="cf-content"><details id="cf-indexPanel" hidden open><summary>فهرست نمودارهای سری و وضعیت داده‌ها</summary>
+<div class="cf-title"><small>پژوهش شبکهٔ پویا　/　تحلیل جریان C</small><h2>مقایسه سنجه‌ها بین اجراها و گره‌ها</h2><p id="cf-state" role="status">در انتظار گزارش اجرا</p>
+<label style="color:white">مبنای مقایسه <select id="cf-source"><option value="">اجرای انتخابی</option></select></label></div>
+<div id="cf-body" hidden><p id="cf-ref" style="margin:1em 1.5em"></p>
+<div class="cf-content"><div class="row"><strong>هر ۸ همتا و ۳ ترتیب‌دهنده</strong>
+<button type="button" id="cf-cpu">پردازندهٔ گره‌ها</button><button type="button" id="cf-memory">حافظهٔ گره‌ها</button></div><details id="cf-indexPanel" hidden open><summary>فهرست نمودارهای سری و وضعیت داده‌ها</summary>
 <label>محور مقایسهٔ فهرست<select id="cf-indexAxis"></select></label>
 <div id="cf-inventory" aria-live="polite"></div></details><p>برای مقایسهٔ نمودارهای بالا، یک محور مثل تعداد گوشی‌ها انتخاب کنید. برای مقایسهٔ همتاها و ترتیب‌دهنده‌ها، «پردازندهٔ گره‌ها» یا «حافظهٔ گره‌ها» را انتخاب و نمایش کامل را روشن کنید. موضوع‌های «اجرای انتخابی» در انتهای فهرست قرار دارند. محورهای دستگاه فعال، کانال، قرارداد، نوع دستگاه و سازمان به یک اجرا محدودند.</p>
 <div class="row"><a href="c-lab-guide.html?v=matrix28#atlas8" target="_blank" rel="noopener">اطلس نمودارها</a><a href="c-lab-guide.html?v=matrix28#metrics8" target="_blank" rel="noopener">راهنمای سنجه‌ها</a><a href="c-lab-guide.html?v=matrix28#population8" target="_blank" rel="noopener">طرح آزمایش جمعیت</a><a href="c-lab-guide.html?v=matrix28#selection8" target="_blank" rel="noopener">انتخاب اجرای ناقص</a></div><div class="cf-fields">
@@ -254,7 +257,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div id="cf-plot"></div><p id="cf-note"></p>
 <div class="row"><button id="cf-svg">برداری SVG</button><button id="cf-png">تصویر PNG</button><button id="cf-csv">جدول نمودار CSV</button><button id="cf-audit">ریز اجراها CSV</button></div>
 <details><summary>جدول مشاهدات و تعداد نمونه‌ها</summary><div class="scroll"><table dir="ltr" id="cf-rows"></table></div></details>
-</div></section>
+</div></div></section>
 <section id="cs-panel" hidden>
 <style>
 #cs-panel{padding:0;overflow:hidden;border:1px solid #ccdde4;break-before:page}
@@ -319,7 +322,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش خدمات و قراردادهای شبکه</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=access21"></script><script src="dynamic-tests.js?v=follow20"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=signal16"></script><script src="c-figures.js?v=matrix28"></script><script src="c-study.js?v=series24"></script><script src="c-progress.js?v=follow20"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=matrix28"></script><script>
+<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=access21"></script><script src="dynamic-tests.js?v=follow20"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=signal16"></script><script src="c-figures.js?v=compare30"></script><script src="c-study.js?v=compare30"></script><script src="c-progress.js?v=follow20"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=compare30"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){
@@ -341,7 +344,10 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
  const aliases={accessC:'results',popCard:'plan',pairPanel:'plan',targets:'events','cf-panel':'chart','cs-panel':'chart',pairResult:'results',history:'results'};
  const key=()=>location.hash.slice(1);
  let page;
- by('cf-panel').before(by('cs-panel'));
+ const jump=document.createElement('nav');
+ jump.className='row';jump.setAttribute('aria-label','بخش‌های نمودار');
+ jump.innerHTML='<a href="#cf-panel">مقایسه سنجه‌ها بین اجراها و گره‌ها</a><a href="#cs-panel">نمودارهای اجرای انتخابی</a><a href="#chart">روند بار</a>';
+ by('cf-panel').before(jump);pages.chart.push(jump);
  by('c-bar').append(by('stop'));
  nav.after(by('note'));
  by('results').after(by('pairResult'));
@@ -354,7 +360,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
    const ready=!!by('meta').textContent;
    by('c-empty').hidden=page==='plan'||page==='results'||(ready&&(page!=='events'||!by('events').hidden));
    by('c-context').textContent=page==='plan'||!ready?'':(by('state').textContent+'　·　'+(by('meta').textContent.match(/[a-f0-9]{8}(?=-[a-f0-9]{4}-)/i)?.[0]||'خروجی جاری'));
-   for(const [id,els] of Object.entries(pages))for(const el of els)el.classList.toggle('c-away',page!==id||(!ready&&!['plan','results'].includes(id)));
+   for(const [id,els] of Object.entries(pages))for(const el of els)el.classList.toggle('c-away',page!==id||(!ready&&!['plan','results'].includes(id)&&el!==jump&&el.id!=='cf-panel'));
  }
  function open(id,scroll){
    page=aliases[id]|| (Object.hasOwn(pages,id)?id:'plan');

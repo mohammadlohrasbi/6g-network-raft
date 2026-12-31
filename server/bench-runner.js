@@ -551,6 +551,7 @@ function parseCaliper(text) {
   // With a read round configured there are two rows; the write round is
   // the one that describes commit throughput.
   const row = rows.find((c) => /^write-/.test(c[0])) || rows[0];
+  m.readOnlyTable = rows.every(c=>/^read-/.test(c[0]));
   const ms = (v) => (v === '-' ? NaN : Number(v) * 1000);
   m.sendRate = Number(row[3]);
   m.successCount = Number(row[1]);
@@ -575,9 +576,21 @@ function parseCaliper(text) {
     m.readTps = Number(read[1]) === 0 ? 0 : Number(read[7]);
     m.readLatencyAvg = ms(read[6]);
     m.readSuccessCount = Number(read[1]);
+    m.readFailedCount = Number(read[2]);
   }
 
   return m;
+}
+
+function caliperError(m, opts, code) {
+  if(code!==0)return 'Caliper exited with code '+code;
+  if(m.roundError)return m.roundError;
+  if(m.readOnlyTable&&!opts.queryOnly)return 'Missing Caliper write round';
+  if(m.successCount!==opts.txNumber||m.failedCount!==0)
+    return 'Caliper: '+m.successCount+'/'+opts.txNumber+' successful, '+m.failedCount+' rejected';
+  if(opts.readPhase&&(m.readSuccessCount!==opts.txNumber||m.readFailedCount!==0))
+    return 'Caliper read round incomplete or rejected';
+  return null;
 }
 
 function runCaliperTarget(target, opts, job) {
@@ -593,13 +606,13 @@ function runCaliperTarget(target, opts, job) {
     try {
       fs.mkdirSync(path.dirname(benchPath), { recursive: true });
       const benchmark = buildCaliperBenchmark(target, opts);
-      if (opts.researchTrace) {
+      if (opts.researchTrace || ['VerifyIdentity','LocationBasedAntennaConfig'].includes(target.contract)) {
         const workload = benchmark.test.rounds[0].workload;
         const traceDirectory = path.join(RUN_DIR, job.id, target.channel + '-' + target.contract);
-        fs.mkdirSync(traceDirectory, {recursive:true});
+        if(opts.researchTrace)fs.mkdirSync(traceDirectory, {recursive:true});
         workload.module = path.resolve(__dirname, 'research-workload.js');
         workload.arguments.genericModule = path.resolve(CALIPER_WORKSPACE, 'workload/generic-write.js');
-        workload.arguments.traceDirectory = traceDirectory;
+        if(opts.researchTrace)workload.arguments.traceDirectory = traceDirectory;
         if(opts.routing){
           const orgs=require('./org-load').order(opts.routing.shares);
           const available=yaml.load(fs.readFileSync(netPath,'utf8')).organizations;
@@ -668,13 +681,14 @@ function runCaliperTarget(target, opts, job) {
       // Caliper exits 0 even when every round failed, so the presence of
       // results decides the outcome, not the exit code.
       const produced = Number.isFinite(m.successCount);
+      const failure=caliperError(m,opts,code);
       resolve({
-        ok: code === 0 && produced,
+        ok: produced && !failure,
         exitCode: code,
         metrics: m,
         output: out.split('\n').slice(-60).join('\n'),
         error: produced
-          ? (code === 0 ? null : `caliper exited with code ${code}`)
+          ? failure
           : /SeedNetwork first|no antennas registered|no antenna layout/i.test(out)
             ? `${target.contract} has no antenna layout — run scripts/seed-network.sh`
             : (m.roundError || `caliper exited with code ${code}`),
@@ -958,6 +972,9 @@ async function runOneTarget(job, target, rep, runner) {
   {
       let outcome;
       try {
+        if(target.channel==='policychannel' && target.contract==='UpdatePolicy' && !opts.queryOnly && !opts.policyKey){
+          throw Error('UpdatePolicy requires a prepared key. Enable CreateBenchmarkPolicy in Scenario C before measuring writes.');
+        }
         if (tool === 'tape' && target.market && target.tapeSafe === false) {
           // Refusing here is more useful than a run of identical failures:
           // the operation needs a fresh id each time and Tape cannot vary
@@ -1116,7 +1133,7 @@ function getAllJobs() {
     const orderedLatency = latencies.slice().sort((a, b) => a - b);
     const percentile = (p) => orderedLatency.length
       ? orderedLatency[Math.min(orderedLatency.length - 1, Math.ceil(p * orderedLatency.length) - 1)] : 0;
-    const status = job.status === 'finished' ? 'COMPLETED' : String(job.status || 'PENDING').toUpperCase();
+    const status = job.status === 'finished' ? (results.length===job.total && results.length && results.every(r=>r.ok) ? 'COMPLETED' : 'FAILED') : String(job.status || 'PENDING').toUpperCase();
     const result = results[results.length - 1] || {};
     return {
       id: job.id, tool: job.tool, channel: result.channel || '', contract: result.contract || '', status,
@@ -1132,7 +1149,7 @@ function getAllJobs() {
 }
 
 module.exports = {
-  startJob,
+  parseCaliper, caliperError, startJob,
   cancelJob,
   getJob: (id) => jobs.get(id) || null,
   listJobs: () => [...jobs.values()].map(publicJob).reverse(),

@@ -233,7 +233,7 @@ const CStudy=(()=>{
  }
  function show(r,catalog,call){
    if(typeof CFigures!=='undefined'){
-     try{CFigures.show(r,catalog,call)}catch(e){console.error(e);document.getElementById('cf-panel').hidden=true}
+     try{CFigures.show(r,catalog,call)}catch(e){console.error(e);document.getElementById('cf-body').hidden=true;document.getElementById('cf-state').textContent='گزارش مقایسه خوانده نشد. یک اجرای ذخیره‌شدهٔ دیگر انتخاب کنید.'}
      document.getElementById('cf-jump').hidden=document.getElementById('cf-panel').hidden;
    }
    const changed=run?.id!==r.id;

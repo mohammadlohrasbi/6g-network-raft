@@ -144,8 +144,9 @@ router.get('/job/:id/csv', (req, res) => {
 router.get('/status', (req, res) => {
   const jobs = runner.listJobs();
   const running = jobs.filter((j) => j.status === 'running').length;
-  const completed = jobs.filter((j) => ['finished', 'completed'].includes(j.status)).length;
-  const failed = jobs.filter((j) => j.status === 'failed').length;
+  const ended = jobs.filter(j=>['finished','completed'].includes(j.status));
+  const completed = ended.filter(j=>j.results.length===j.total && j.results.length>0 && j.results.every(row=>row.ok)).length;
+  const failed = ended.length-completed+jobs.filter(j=>j.status==='failed').length;
   res.json({ running, completed, failed, total: jobs.length, jobs });
 });
 

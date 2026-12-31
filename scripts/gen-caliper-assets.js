@@ -186,6 +186,7 @@ const BENCH_SEED = ${JSON.stringify(BENCH_SEED)};
 function paramValue(name, i) {
   switch (name) {
     case 'seed':              return BENCH_SEED;
+    case 'verified':          return i % 5 === 0 ? 'false' : 'true';
     case 'x':                 return String((i * 2654435761) % GRID_SIZE_M);
     case 'y':                 return String((i * 1597334677) % GRID_SIZE_M);
     case 'signal':            return String(-60 - (i % 40));
@@ -270,8 +271,8 @@ class GenericWrite extends WorkloadModuleBase {
     }
     let keyTaken = false;
     return this.params.map((p) => {
+      if (SHARED_REF.has(p)) { keyTaken = true; return 'antenna-' + (1 + i % 8); }
       if (!keyTaken && ID_PARAMS.has(p)) { keyTaken = true; return this.prefix + '-' + i; }
-      if (SHARED_REF.has(p)) return 'antenna-1';
       if (ID_PARAMS.has(p)) return p + '-' + this.prefix + '-' + i;
       return paramValue(p, i);
     });

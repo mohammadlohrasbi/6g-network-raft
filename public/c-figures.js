@@ -329,13 +329,42 @@ function inventory(list,ref,x,deadline,watts,partial){
  }
  return entries;
 }
+let sourceRun=null,request=0,latest,sourceFiles;
 function show(r,catalog,call){
+ latest=r;
+ const source=$('source');
+ if(sourceFiles!==catalog.files||catalog.chartBatch){
+   sourceFiles=catalog.files;
+   source.replaceChildren(new Option('اجرای انتخابی',''),...sourceFiles.map(f=>new Option(new Date(f.time).toLocaleString('fa-IR')+' · '+f.id.slice(0,8),f.id)));
+   sourceRun=null;request++;
+ }
+ source.onchange=async()=>{
+   const id=source.value,token=++request;
+   current=null;sourceRun=null;
+   if(!id)return show(latest,catalog,call);
+   $('body').hidden=$('mirror').hidden=true;
+   $('state').textContent='در حال خواندن مبنای مقایسه…';
+   try{
+     const saved=await call('/'+encodeURIComponent(id));
+     if(token!==request)return;
+     if(saved.id!==id||!Array.isArray(saved.rows))throw Error();
+     sourceRun=saved;show(latest,catalog,call);
+   }catch{
+     if(token!==request)return;
+     current=sourceRun=null;source.value='';
+     $('body').hidden=true;$('state').textContent='خواندن گزارش ناموفق بود. دوباره انتخاب کنید.';
+   }
+ };
+ if(source.value&&!sourceRun){$('mirror').hidden=true;return;}
+ if(sourceRun)r=sourceRun;
  const panel=$('panel');
  if(!panel)return;
  const batch=catalog?.chartBatch&&catalog.chartBatch.id===r.id?catalog.chartBatch:null;
- panel.hidden=(!batch&&r.series?.status==='running')||r.mode!=='fabric'||!['finished','partial','failed','stopped','interrupted'].includes(r.status);
- $('mirror').hidden=panel.hidden;
- if(panel.hidden){current=null;return}
+ const blocked=(!batch&&r.series?.status==='running')||r.mode!=='fabric'||!['finished','partial','failed','stopped','interrupted'].includes(r.status);
+ $('body').hidden=blocked;
+ $('mirror').hidden=blocked||!!sourceRun;
+ $('state').textContent=blocked?(r.mode!=='fabric'?'پیش‌نمایش فاقد اندازه‌گیری واقعی است. یک گزارش ذخیره‌شده انتخاب کنید.':'آزمایش هنوز پایان نیافته است. برای مقایسه بدون توقف آزمایش، یک گزارش ذخیره‌شده انتخاب کنید.'):'مبنای مقایسه · '+r.id.slice(0,8)+' · '+r.status;
+ if(blocked){current=null;return}
  if(current?.id===r.id&&!batch&&!current.savedOnly)return;
  const selected=describe(r,catalog.targets);current=selected;
  selected.savedOnly=!!batch;
@@ -486,7 +515,7 @@ function show(r,catalog,call){
  $('load').disabled=!queue.length;
  $('load').onclick=async()=>{
   $('load').disabled=true;
-  for(let i=0;i<20&&queue.length&&current===ref;i++){
+  for(let i=0;i<20&&queue.length&&current===selected;i++){
    const id=queue.shift();
    $('info').textContent='در حال بررسی تاریخچه · '+(i+1)+' از این دسته';
    try{
@@ -495,15 +524,17 @@ function show(r,catalog,call){
     pool.push(describe(other,catalog.targets));
    }catch{errors++}
   }
-  if(current!==ref)return;
+  if(current!==selected)return;
   $('load').disabled=!queue.length;draw();
  };
  $('full').onchange=()=>{page=0;draw()};
  $('back').onclick=()=>{page=Math.max(0,page-1);draw()};
  $('next').onclick=()=>{page++;draw()};
  $('slice').onchange=draw;
- $('mirror').onclick=()=>{
-   const id=document.getElementById('cs-pick').value;
+ $('mirror').onclick=()=>focusPlot(document.getElementById('cs-pick').value);
+ $('cpu').onclick=()=>focusPlot('nodeCpu');
+ $('memory').onclick=()=>focusPlot('nodeMem');
+ function focusPlot(id){
    if(!plots[id])return;
    if(isGroup($('axis').value)||activeWindow($('axis').value)){
      $('axis').value=preset?.[0]||'users';changeAxis();
