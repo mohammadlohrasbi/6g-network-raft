@@ -93,10 +93,46 @@ const stable=x=>JSON.stringify(x,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v
 
 // Keep the same observations as the single-run chart. Compare a cell, never
 // pool requests across repeats or match elapsed seconds across unequal runs.
+function nodePlots(r){
+ const groups=Array.from({length:8},(_,i)=>['Peer '+(i+1),'peer0.org'+(i+1)+'.example.com'])
+   .concat([1,2,3].map(i=>['Orderer '+i,'orderer'+(i===1?'':i)+'.example.com']));
+ const snapshots=(r.samples||[]).map(s=>s.fabric);
+ const plots={};
+ function add(id,label,title,unit,names,data,note){
+   plots[id]={label,title,unit,names,data,note,ref:2,lines:false};
+ }
+ const note='برای هر کانتینر Fabric و فرایندهای داخل آن. خط تیره یعنی نمونهٔ معتبر در دسترس نیست. گزارش قدیمی منابع گره را ندارد.';
+ add('nodeCpu','پردازندهٔ گره‌ها','Container CPU','% core',['Time mean','Peak interval'],groups.map(([label,name])=>{
+   let total=0,duration=0,peak=null;
+   snapshots.forEach((s,i)=>{
+     const ms=s?.time-snapshots[i-1]?.time,v=s?.nodes[name]?.cpu;
+     if(ms>0&&finite(v)){total+=ms*v;duration+=ms;peak=Math.max(peak??0,v)}
+   });
+   return [label,duration?total/duration:null,peak];
+ }),note+' صد درصد معادل یک هسته است. میانگین با طول بازه وزن‌دهی می‌شود.');
+ add('nodeMem','حافظهٔ گره‌ها','Container memory','MiB',['Mean RAM','Peak RAM','Peak Swap'],groups.map(([label,name])=>{
+   const samples=snapshots.map(s=>s?.nodes[name]).filter(Boolean),ram=clean(samples,'ram');
+   return [label,mean(ram),ram.at(-1)??null,clean(samples,'swap').at(-1)??null];
+ }),note+' حافظهٔ جاری گروه لینوکس شامل کش است. بیشینه فقط میان نمونه‌هاست.');
+ const traffic=groups.slice(0,8).map(([label],i)=>{
+   const sent=r.rows.filter(a=>+a.org===i+1&&finite(a.start)),valid=sent.filter(a=>a.outcome==='valid');
+   const lat=clean(valid,'ms');
+   const rate=n=>r.elapsed>0?n*1000/r.elapsed:null;
+   return ['Org '+(i+1),[rate(sent.length),rate(valid.length),rate(sent.filter(a=>a.outcome==='read_ok').length)],
+     [q(lat,50),q(lat),q(lat,99)],[pct(sent.filter(ok).length,sent.length),pct(sent.filter(a=>a.outcome==='unconfirmed').length,sent.length)]];
+ });
+ const info='بر اساس سازمان ارسال‌کنندهٔ درخواست C. این سنجه عملکرد مستقل همتا یا ترتیب‌دهنده را اندازه نمی‌گیرد.';
+ for(const [i,id,label,title,unit,names] of [
+   [1,'orgRate','نرخ هر سازمان','Org throughput','1/s',['Sent','Valid writes','Read OK']],
+   [2,'orgDelay','تأخیر هر سازمان','Org write latency','ms',['P50','P95','P99']],
+   [3,'orgQuality','کیفیت هر سازمان','Org outcomes','%',['Successful','Unknown']]])
+   add(id,label,title,unit,names,traffic.map(a=>[a[0],...a[i]]),info);
+ return plots;
+}
 function studyPlots(r,targets){
  if(r.mode!=='fabric'||!Array.isArray(r.rows))return {};
  const study=typeof module!=='undefined'?require('./c-study'):CStudy;
- return study.compute(r,targets).plots;
+ return {...study.compute(r,targets).plots,...nodePlots(r)};
 }
 function cellKey(id,p,i){
  return p.lines?String(i+(id==='served'?0:1)):String(p.data[i][0]).replace(/ \(\d+\)$/,'');
@@ -133,12 +169,13 @@ function signature(a,x){
  if(x==='mix'){if(config.population)config.deviceRates=config.population;config.population=config.users+config.iot;delete config.users;delete config.iot}else delete config[x];
  return stable({config,test:a.test,site:a.site,layout:a.layout,suite:a.suite});
 }
-function aggregate(list,ref,x,k,deadline,watts,partial=false){
+function aggregate(list,ref,x,k,deadline,watts,partial=false,full=false){
  const base=signature(ref,x),bins=new Map(),audit=[],seen=new Set();
  for(const a of list){
   if(seen.has(a.id))continue;seen.add(a.id);
-  const n=value(a.config,x),v=get(a.m,k,deadline,watts);
-  const reason=a.mode!=='fabric'||(!a.complete&&!(partial&&a.status==='partial'))||!(a.m.sec>0)||!a.m.sent?'incomplete':!finite(n)||signature(a,x)!==base?'different':!finite(v)?'missing':'included';
+  const n=value(a.config,x),[,plot,col]=k.split(':');
+  const v=full?a.m.plots?.[plot]?.data.filter(row=>finite(row[+col+1])).length:get(a.m,k,deadline,watts);
+  const reason=a.mode!=='fabric'||(!a.complete&&!(partial&&a.status==='partial'))||!(a.m.sec>0)||!a.m.sent?'incomplete':!finite(n)||signature(a,x)!==base?'different':(!finite(v)||full&&!v)?'missing':'included';
   audit.push({a,n,v,reason});
   if(reason!=='included')continue;
   if(!bins.has(n))bins.set(n,[]);
@@ -207,6 +244,59 @@ const $=id=>document.getElementById('cf-'+id);
 const option=(id,entries)=>$(id).replaceChildren(...entries.map(([k,v])=>new Option(v,k)));
 const isGroup=x=>['device','org','channel','contract'].includes(x);
 const activeWindow=x=>x==='activeU'||x==='activeI';
+// Keep each run independent. Use real seconds, omit gaps and draw the ECDF as steps.
+function overlay(audit,id,col,p,axis,page){
+ const curves=[];
+ for(const item of audit){
+   const {a,n}=item,plot=a.m.plots?.[id];
+   if(item.reason!=='included')continue;
+   const points=plot.data.map((row,i)=>[p.lines?row[0]:cellKey(id,plot,i),row[+col+1]]);
+   curves.push({a,n,points});
+ }
+ curves.sort((a,b)=>a.n-b.n);
+ const pages=Math.ceil(curves.length/6),index=Math.min(page,Math.max(0,pages-1));
+ const visible=curves.slice(index*6,index*6+6);
+ const header=['run_id','run_status',axis,id==='cdf'?'latency_ms':p.lines?'elapsed_s':'group',p.names[col]];
+ const rows=visible.flatMap(({a,n,points})=>points.map(([x,y])=>[a.id,a.status,n,x,y]));
+ const keys=[...new Set(rows.map(row=>row[3]))];
+ const high=(i)=>rows.reduce((m,row)=>finite(row[i])?Math.max(m,row[i]):m,0)||1;
+ const ymax=p.unit==='%'?100:high(4)*1.08,xmax=high(3);
+ const width=1000,height=p.lines?560:Math.max(380,210+keys.length*52);
+ const left=p.lines?96:233,right=956,top=154,bottom=height-62;
+ const X=x=>left+x/xmax*(right-left),Y=y=>bottom-y/ymax*(bottom-top);
+ const palette=['#076b77','#c45216','#4844aa','#16743a','#b92f67','#725129'];
+ const label=(x,y,msg,anchor='start',size=14)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="'+anchor+'">'+esc(msg)+'</text>';
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="'+height+'" viewBox="0 0 1000 '+height+'" role="img" direction="ltr" font-family="Arial,sans-serif" fill="#163551"><rect width="100%" height="100%" fill="white"/>';
+ svg+=label(26,33,p.title+' / '+p.names[col]+' ('+p.unit+')','start',21)+label(970,32,'C   /   '+axis+'   /   '+(index+1)+' of '+pages,'end');
+ for(let i=0;i<=5;i++){
+   const y=Y(ymax*i/5),x=left+(right-left)*i/5;
+   svg+='<path stroke="#dae4ee" d="'+(p.lines?'M'+left+' '+y+'H'+right:'M'+x+' '+top+'V'+bottom)+'"/>';
+   if(p.lines)svg+=label(left-12,y+5,fmt(ymax*i/5),'end');
+   svg+=label(x,bottom+22,fmt((p.lines?xmax:ymax)*i/5),'middle');
+ }
+ svg+=label((left+right)/2,height-10,p.lines?id==='cdf'?'Write latency (ms)':'Elapsed time (s)':p.unit,'middle');
+ if(!p.lines)keys.forEach((key,i)=>{svg+=label(left-12,top+30+i*52,key,'end')});
+ visible.forEach(({a,n,points},j)=>{
+   const color=palette[j],lx=25+j%3*323,ly=75+Math.floor(j/3)*34;
+   svg+='<rect x="'+lx+'" y="'+(ly-11)+'" width="22" height="9" rx="3" fill="'+color+'"/>'+label(lx+30,ly,fmt(n)+'  /  '+a.id.slice(0,8)+'  ·  '+a.status);
+   let d=id==='cdf'?'M'+left+' '+bottom:'',gap=true;
+   for(const [key,v] of points){
+     if(!finite(v)){gap=true;continue}
+     if(!p.lines){
+       const y=top+26+52*keys.indexOf(key)+(j-(visible.length-1)/2)*7;
+       svg+='<rect x="'+left+'" y="'+(y-3)+'" height="6" width="'+(v/ymax*(right-left))+'" fill="'+color+'"/>';
+       if(v===0)svg+='<circle cx="'+left+'" cy="'+y+'" r="2.5" fill="'+color+'"/>';
+     }else{
+       const x=X(key),y=Y(v);
+       d+=id==='cdf'?'H'+x+'V'+y:(gap?'M':'L')+x+' '+y;
+       if(id!=='cdf')svg+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="'+color+'"/>';
+       gap=false;
+     }
+   }
+   if(d)svg+='<path d="'+d+'" stroke="'+color+'" fill="none" stroke-width="2.5" opacity=".86"/>';
+ });
+ return {svg:svg+'</svg>',rows,header,pages,index,count:curves.length};
+}
 function show(r,catalog,call){
  const panel=$('panel');
  if(!panel)return;
@@ -231,9 +321,11 @@ function show(r,catalog,call){
  if(preset?.length)$('axis').value=preset[0];
  else if(!ref.complete)$('axis').value=r.elapsed>=10000?'activeU':'device';
  const plots=selected.m.plots;
+ let page=0;
+ $('full').checked=false;
  const details=Object.entries(plots).map(([id,p])=>['study:'+id,'اجرای انتخابی · '+p.label]);
  const labels={'Valid writes':'ثبت معتبر','Due':'موعد','Sent':'ارسال','Successful':'موفق','Submitted':'ارسال','Committed':'ثبت','Served':'سرویس‌گرفته','Remaining':'باقی‌مانده','Count':'تعداد','Read OK':'خواندن موفق','Phones':'گوشی','Sensors':'حسگر','Direct':'مستقیم','Via sensor':'از طریق حسگر','Reached':'فراخوانی','Distinct blocks':'بلوک متمایز','ECDF':'درصد ثبت تا مهلت','Busy':'ظرفیت پر','Late':'دیرکرد','Unused':'استفاده‌نشده','Valid':'معتبر','Invalid':'نامعتبر','Unknown':'بی‌تأیید','Other':'سایر','Wait':'انتظار','Commit':'ثبت','Phone':'گوشی','IoT':'حسگر','Normal':'عادی','Handover':'رومینگ','Main':'اصلی','Supplement':'تکمیلی','Configured':'تعریف‌شده','Authenticated':'احراز هویت','Bandwidth':'پهنای باند','No confirmed service':'بدون سرویس تأییدشده','Unclear route':'مسیر نامشخص','Phone saved':'صرفه‌جویی گوشی','Relay spent':'هزینهٔ حسگر','Net saved':'صرفه‌جویی خالص','Total':'مجموع','Unique phones':'گوشی یکتا','CPU busy':'مصرف پردازنده','Uplink':'ارسال بالارونده'};
- const fa=v=>Object.hasOwn(labels,v)?labels[v]:v;
+ Object.assign(labels,{'Time mean':'میانگین وزنی زمان','Peak interval':'اوج بازه','Mean RAM':'میانگین حافظه','Peak RAM':'اوج حافظه','Peak Swap':'اوج Swap'});const fa=v=>Object.hasOwn(labels,v)?labels[v]:v;
  const chosen=()=>$('topic').value.split(':')[1];
  function changeAxis(){
   const x=$('axis').value,group=isGroup(x),last=$('topic').value;
@@ -244,7 +336,7 @@ function show(r,catalog,call){
   changeTopic();
  }
  function changeTopic(){
-  const prev=$('metric').value;
+  page=0;const prev=$('metric').value;
   const id=chosen(),p=plots[id],last=$('slice').value;
   $('slice').parentElement.hidden=!p||id==='cdf';
   if(p){
@@ -263,7 +355,11 @@ function show(r,catalog,call){
   const x=$('axis').value,group=isGroup(x),axis=axes[x];
   const id=chosen(),p=plots[id],col=$('metric').value,part=id==='cdf'?'all':$('slice').value;
   const k=p?['study',id,col,part].join(':'):col;
-  const timed=k==='timely'||id==='cdf';
+  const full=!!p&&$('full').checked;
+  $('full').parentElement.hidden=!p;
+  $('slice').parentElement.hidden=!p||full||id==='cdf';
+  $('pages').hidden=!full;
+  const timed=k==='timely'||(!full&&id==='cdf');
   const scope=id==='cdf'?'':p?.lines?' · '+part+'/30':p?' · '+part:'';
   const metric=p?[k,p.label,p.title+' / '+p.names[col]+scope,p.unit]:all.find(m=>m[0]===k);
   const deadline=+$('deadline').value,watts=+$('watts').value,energy=['energy','cost'].includes(k);
@@ -303,7 +399,7 @@ function show(r,catalog,call){
    caption='Selected run only  |  '+(x==='contract'?channel+'  |  ':'')+fmt(ref.m.sec)+' s'+param;
    info='فقط اجرای انتخابی · '+r.status+' · نرخ هر گروه سهم آن گروه در کل زمان اجراست. خط تیره یعنی دادهٔ کافی نداریم.';
   }else{
-   ({series,audit}=aggregate(pool,ref,x,k,deadline,watts,$('partial').checked));
+   ({series,audit}=aggregate(pool,ref,x,k,deadline,watts,$('partial').checked,full));
    const count=reason=>audit.filter(d=>d.reason===reason).length;
    const extra=audit.filter(d=>d.reason==='included'&&!d.a.complete).length;
    caption='Mean per level   |   whiskers: min to max   |   n = runs   |   '+count('included')+' runs ('+extra+' partial)'+param;
@@ -315,23 +411,32 @@ function show(r,catalog,call){
   if(timed&&!(deadline>0))info='مهلت مثبت بر حسب میلی‌ثانیه لازم است.';
   if(r.config.population&&['users','iot','mix'].includes(x))info+=' · نرخ هر دستگاه ثابت است و نرخ کل تابع جمعیت است.';
   if(preset&&!group&&!active)info=(notice||'فقط مراحل همین سری')+' · محورهای طرح '+preset.map(k=>axes[k][0]).join('، ')+' · '+info;
+  const layers=full?overlay(audit,id,col,p,x,page):null;
+  if(full){
+    page=layers.index;
+    $('back').disabled=!page;$('next').disabled=page+1>=layers.pages;
+    $('number').textContent=layers.pages?'صفحهٔ '+(page+1)+' از '+layers.pages:'بدون نمونه';
+    rows=layers.rows;
+    info='تعداد اجراهای قابل رسم '+layers.count+' · بررسی‌نشده '+queue.length+' · خطای دریافت '+errors+' · حذف‌شده از مقایسه '+audit.filter(a=>a.reason!=='included').length+' · هر رنگ یک اجرا با مقدار محور مقایسه، شناسه و وضعیت آن است. جدول و تصویر مربوط به همین صفحه‌اند.';
+  }
   $('info').textContent=info;
-  $('note').textContent=active?'بازهٔ ناقص آخر حذف می‌شود. تأخیر بر اساس ثبت‌های معتبر زمان‌دار هر بازه محاسبه می‌شود. میانگین صدک‌های بازه‌ها با صدک کل اجرا متفاوت است. زمان شروع، دستگاه فعال را تعیین می‌کند و زمان پاسخ، ثبت را. ممکن است ثبت مربوط به ارسال بازهٔ قبل باشد. این رابطهٔ مشاهده‌شده برای سنجش اثر علّی افزایش جمعیت کافی نیست.':note;
+  $('note').textContent=full?(p.lines?id==='cdf'?'توزیع تجمعی هر اجرا برحسب میلی‌ثانیه.':'زمان واقعی از شروع هر اجرا به ثانیه. فاصلهٔ خالی یعنی داده نداریم.':'هر ردیف یک گروه است. نقطه نشان‌دهندهٔ صفر است. ')+' '+p.note:active?'بازهٔ ناقص آخر حذف می‌شود. تأخیر بر اساس ثبت‌های معتبر زمان‌دار هر بازه محاسبه می‌شود. میانگین صدک‌های بازه‌ها با صدک کل اجرا متفاوت است. زمان شروع، دستگاه فعال را تعیین می‌کند و زمان پاسخ، ثبت را. ممکن است ثبت مربوط به ارسال بازهٔ قبل باشد. این رابطهٔ مشاهده‌شده برای سنجش اثر علّی افزایش جمعیت کافی نیست.':note;
   const paper=p?p.ref:energy?4:axis[2];
   $('paper').href='papers.html#paper-'+paper;
   $('paper').textContent='ایدهٔ پژوهشی مقالهٔ '+paper+' ↗';
-  const svg=graph(series,axis,metric,ref,caption,group);
-  const has=series.some(a=>finite(a[1]));
+  const svg=full?layers.svg:graph(series,axis,metric,ref,caption,group);
+  const has=full?!!layers.count:series.some(a=>finite(a[1]));
   $('plot').innerHTML=has?svg:'<p role="status">برای این ترکیب دادهٔ قابل رسم نداریم. '+(active?'بازه‌های کامل و زمان تأیید را بررسی کنید.':group?'گروه یا سنجهٔ دیگری انتخاب کنید.':'شرایط پذیرش اجرا و داده‌های سنجه را بررسی کنید.')+'</p>';
-  const header=active?['start_s','end_s',x,k==='valid'?'valid_tps':k]:group?['group',k,'sent','valid','read_ok','write_ms_n','read_ms_n','wait_n','due_n']:[x,'mean','n','sample_sd','min','max'];
+  const header=full?layers.header:active?['start_s','end_s',x,k==='valid'?'valid_tps':k]:group?['group',k,'sent','valid','read_ok','write_ms_n','read_ms_n','wait_n','due_n']:[x,'mean','n','sample_sd','min','max'];
   $('rows').innerHTML=[header,...rows].map((row,i)=>'<tr>'+row.map(v=>i?'<td>'+esc(typeof v==='string'?v:fmt(v))+'</td>':'<th>'+esc(v)+'</th>').join('')+'</tr>').join('');
-  const file='C-'+r.id+'-'+x+'-'+k.replace(/[^a-zA-Z0-9_.-]/g,'_')+(id==='cdf'?'-'+deadline+'ms':'');
+  const metricId=full?'full:'+id+':'+p.names[col]:k;
+  const file='C-'+r.id+'-'+x+'-'+(full?'page'+(page+1)+'-':'')+metricId.replace(/[^a-zA-Z0-9_.-]/g,'_')+(!full&&id==='cdf'?'-'+deadline+'ms':'');
   function exportFile(ext,body,mime){
    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([body],{type:mime}));a.download=file+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   }
   function csv(ext,h,data){
    const meta=['reference','status','axis','metric','unit','deadline_ms','model_watts','channel_scope'];
-   const prefix=[group||active?r.id:ref.id,group||active?r.status:ref.status,x,k,metric[3],timed?deadline:null,energy?watts:null,x==='contract'?$('channel').value:null];
+   const prefix=[group||active?r.id:ref.id,group||active?r.status:ref.status,x,metricId,metric[3],timed?deadline:null,energy?watts:null,x==='contract'?$('channel').value:null];
    exportFile(ext,'\uFEFF'+[[...meta,...h],...data.map(row=>[...prefix,...row])].map(row=>row.map(v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');
   }
   $('svg').disabled=$('png').disabled=$('csv').disabled=!has;
@@ -343,7 +448,7 @@ function show(r,catalog,call){
   };
   $('csv').onclick=()=>csv('.csv',header,rows);
   $('audit').hidden=group||active;
-  $('audit').onclick=()=>csv('-runs.csv',['run_id','created','run_status','selection','x','value','elapsed_s','sent','valid','read_ok','latency_n','read_n','wait_n','due_n','settings','paired_test','suite'],
+  $('audit').onclick=()=>csv('-runs.csv',['run_id','created','run_status','selection','x',full?'observations':'value','elapsed_s','sent','valid','read_ok','latency_n','read_n','wait_n','due_n','settings','paired_test','suite'],
    audit.map(({a,n,v,reason})=>[a.id,a.created,a.status,reason,n,v,a.m.sec,a.m.sent,a.m.writes,a.m.reads,a.m.latencyN,a.m.readN,a.m.waitN,a.m.dueN,stable(a.config),stable(a.test),a.suite]));
  }
  $('load').disabled=!queue.length;
@@ -361,6 +466,9 @@ function show(r,catalog,call){
   if(current!==ref)return;
   $('load').disabled=!queue.length;draw();
  };
+ $('full').onchange=()=>{page=0;draw()};
+ $('back').onclick=()=>{page=Math.max(0,page-1);draw()};
+ $('next').onclick=()=>{page++;draw()};
  $('slice').onchange=draw;
  $('mirror').onclick=()=>{
    const id=document.getElementById('cs-pick').value;
@@ -368,7 +476,7 @@ function show(r,catalog,call){
    if(isGroup($('axis').value)||activeWindow($('axis').value)){
      $('axis').value=preset?.[0]||'users';changeAxis();
    }
-   $('topic').value='study:'+id;changeTopic();
+   $('full').checked=true;$('topic').value='study:'+id;changeTopic();
    panel.scrollIntoView({block:'start'});
  };
  $('axis').onchange=changeAxis;$('topic').onchange=changeTopic;
@@ -396,6 +504,6 @@ function show(r,catalog,call){
  changeAxis();
 }
 let current=null;
-return {cellKey,studyValue,stable,windows,show,measure,aggregate,describe,signature,graph,get,axes,topics};
+return {nodePlots,overlay,cellKey,studyValue,stable,windows,show,measure,aggregate,describe,signature,graph,get,axes,topics};
 })();
 if(typeof module!=='undefined')module.exports=CFigures;

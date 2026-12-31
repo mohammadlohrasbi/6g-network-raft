@@ -7,6 +7,28 @@ const dir=path.resolve(__dirname,'../test-tools/dynamic-c');
 const file=id=>path.join(dir,id+'.json');
 const uuid=/^[0-9a-f-]{36}$/;
 let paired=null,current=null,last=null;
+const counters=require('./research-cpu');
+const observers=new WeakMap();
+function nodeSample(r,groups,now=performance.now()){
+ const cpu=counters.sample(groups),nodes={};
+ const prev=r.samples.at(-1)?.fabric;
+ for(const {name,file} of groups){
+   const item={};
+   if(Number.isFinite(cpu[name])){
+     item.usec=cpu[name];
+     const delta=item.usec-prev?.nodes[name]?.usec,ms=now-prev?.time;
+     if(delta>=0&&ms>0)item.cpu=delta/(10*ms);
+   }
+   for(const [key,filename] of [['ram','memory.current'],['swap','memory.swap.current']]){
+     try{
+       const v=fs.readFileSync(path.join(path.dirname(file),filename),'utf8').trim();
+       if(/^\d+$/.test(v))item[key]=Number(v)/1048576;
+     }catch{} // Missing controllers or a restarted container leave gaps.
+   }
+   if(Object.keys(item).length)nodes[name]=item;
+ }
+ return {time:now,nodes};
+}
 function sample(r){
  const mem=fs.readFileSync('/proc/meminfo','utf8');
  const mib=name=>Math.floor(Number(mem.match(new RegExp(name+': *([0-9]+)'))?.[1])/1024);
@@ -20,6 +42,10 @@ function sample(r){
    const delta=s.cpu.map((v,i)=>v-prev.cpu[i]);
    const total=delta.reduce((a,b)=>a+b,0);
    if(total>0)s.hostBusyPct=Math.round(1000*(total-delta[3]-delta[4])/total)/10;
+ }
+ if(r.mode==='fabric'){
+   if(!observers.has(r))observers.set(r,counters.observeFabric());
+   s.fabric=nodeSample(r,observers.get(r));
  }
  r.samples.push(s);
  if(s.freeDiskMiB<1024||s.availableMiB<320||(s.swapMiB>0&&s.freeSwapMiB<128))
@@ -144,4 +170,4 @@ function mount(router,ready){
    res.status(202).json({id:r.suite?.id||r.id});
  });
 }
-module.exports={mount,busy:()=>!!current,sample};
+module.exports={nodeSample,mount,busy:()=>!!current,sample};
