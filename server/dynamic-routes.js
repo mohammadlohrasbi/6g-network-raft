@@ -66,6 +66,15 @@ function save(r){
    fs.renameSync(manifest+'.tmp',manifest);
  }
 }
+function health(){
+ const groups=counters.observeFabric();
+ const error='وضعیت ۸ همتا و ۳ سفارش‌دهنده را پیش از ادامه بررسی کنید.';
+ if(groups.length!==11||Object.keys(counters.sample(groups)).length!==11)throw Error(error);
+ const states=require('child_process').execFileSync('docker',['inspect','-f',
+   '{{.State.Running}} {{.State.Paused}} {{.State.Restarting}} {{if .State.Health}}{{.State.Health.Status}}{{end}}',
+   ...groups.map(g=>g.name)],{encoding:'utf8',timeout:5000}).trim().split('\n');
+ if(states.length!==11||states.some(x=>!/^true false false( healthy)?$/.test(x.trim())))throw Error(error);
+}
 function mount(router,ready){
  require('./c-ledger').mount(router,file,()=>!!current);
  router.get('/dynamic-c',(req,res)=>{
@@ -75,7 +84,10 @@ function mount(router,ready){
  router.get('/dynamic-c/:id',(req,res)=>{
    const id=req.params.id;
    if(!uuid.test(id))return res.sendStatus(404);
-   const respond=run=>res.json(require('./rejection-causes').report(run,path.dirname(dir)));
+   const respond=run=>{
+     if(run.series?.matrix&&run.series.status==='running')run.series.eta=require('./matrix-flow').eta(run.series);
+     return res.json(require('./rejection-causes').report(run,path.dirname(dir)));
+   };
    if(current?.id===id||current?.series?.id===id||current?.suite?.id===id)return respond(current);
    if(last?.id===id&&!last.suite)return respond(last);
    if(!fs.existsSync(file(id)))return res.sendStatus(404);
@@ -160,7 +172,7 @@ function mount(router,ready){
      if(pair)r.test=pair.info;
    }
    catch(e){return res.status(400).json({error:e.message});}
-   try{fs.mkdirSync(dir,{recursive:true,mode:0o700});sample(r);save(r);}
+   try{if(r.series?.matrix)health();fs.mkdirSync(dir,{recursive:true,mode:0o700});sample(r);save(r);}
    catch(e){return res.status(409).json({error:e.message});}
    last=null;current=r;paired=pair;
    function run(stage,controller){
@@ -170,7 +182,7 @@ function mount(router,ready){
        if(item.elapsed>=checkpoint){save(item);checkpoint=item.elapsed+15000;}
      },undefined,undefined,controller);
    }
-   const task=r.series?series.execute(bundle,r,{ready,save,run,activate(stage,controller){current=stage;paired=controller;}}):batch?suite.execute(bundle,r,{
+   const task=r.series?series.execute(bundle,r,{ready,health,save,run,activate(stage,controller){current=stage;paired=controller;}}):batch?suite.execute(bundle,r,{
      create:()=>engine.newRun(c,'fabric'),ready,save,run,
      activate(stage,controller){current=stage;paired=controller;}
    }):run(r,pair);

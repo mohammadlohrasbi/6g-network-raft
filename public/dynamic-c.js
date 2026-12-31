@@ -103,12 +103,21 @@ function seriesReport(r){
  if(report.matrix){
    const all=report.stages,left=all.filter(t=>t.status!=='finished'),faults=left.filter(t=>t.name==='raft').length;
    const intro=document.createElement('div');
-   intro.textContent='پیشرفت مراحل '+((1-left.length/all.length)*100).toFixed(1)+'٪ · '+all.reduce((n,t)=>n+(t.requests||0),0)+' درخواست پژوهشی، جدا از بار دستگاه‌ها و مطالعات شبکه · '+all.filter(t=>t.name==='raft').length+' قطع در طرح';
+   intro.textContent='درصد مراحل کامل '+((1-left.length/all.length)*100).toFixed(1)+'٪ · '+all.reduce((n,t)=>n+(t.requests||0),0)+' درخواست پژوهشی، جدا از بار دستگاه‌ها و مطالعات شبکه · '+all.filter(t=>t.name==='raft').length+' قطع در طرح';
+   intro.append(' · '+all.filter(t=>t.status==='partial').length+' مرحلهٔ ناقص');
+   if(report.status==='running'){
+     const e=report.eta,g=r.generation;
+     if(e){
+       const minutes=Math.ceil(e.seconds/60);
+       intro.append(' · زمان تقریبی تا پایان این دور '+Math.floor(minutes/60)+' ساعت و '+minutes%60+' دقیقه بر اساس '+e.samples+' مرحله (برای '+e.fallback+' مرحله از میانگین کل استفاده شد)');
+     }else intro.append(' · برآورد زمان پس از پایان مرحلهٔ اول');
+     if(g?.managed)intro.append(' · صف '+g.waiting+' · تأخیر تولید '+Math.round(g.clockDelayMs/1000)+' ثانیه'+(g.drainBudgetMs?' · مهلت تخلیه '+Math.ceil(g.drainBudgetMs/60000)+' دقیقه':''));
+   }
    box.append(intro);
    const progress=document.createElement('progress');progress.max=all.length;progress.value=all.length-left.length;progress.style.width='100%';box.append(progress);
    const csv=document.createElement('button');csv.type='button';csv.textContent='جدول مراحل CSV';
    csv.onclick=()=>{
-     const keys='name axis rep users iot speed limit tps slots requests status id toolId toolStatus sent valid valid_tps kbps p95_ms successful'.split(' ');
+     const keys='name axis rep users iot speed limit tps slots requests status id toolId toolStatus sent valid valid_tps kbps p95_ms successful durationMs clockDelayMs generatedTps peakWaiting drainBudgetMs unstarted'.split(' ');
      download('csv','\uFEFF'+[keys,...all.map(t=>keys.map(k=>t[k]??''))].map(a=>a.join(',')).join('\r\n'),'text/csv');
    };
    box.append(csv);

@@ -98,23 +98,30 @@ function plan(body,live=false,check,prior){
      slots:Math.round(c.tps*c.seconds),requests:pair?.info.requests,status:'planned'}))};
  return {report,stages};
 }
-async function execute({report,stages},first,{save,run,activate,ready,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}){
+async function execute({report,stages},first,{save,run,activate,ready,health,wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}){
  let r=first;
  report.status='running';
  try{
    for(const [i,item] of stages.entries()){
+     if(r.stop){report.status='stopped';break}
      let {config,pair}=item;
      if(i){
        for(let n=report.rest;n>0&&!r.stop;n--){report.restLeft=n;await wait(1000)}
        delete report.restLeft;
        if(r.stop){report.status='stopped';break}
        if(ready()!==first.checkId)throw Error('وضعیت شبکه تغییر کرده است.');
+       if(report.matrix&&health)await health();
+       if(r.stop){report.status='stopped';break}
        if(item.open)pair=item.open();
        r=engine.newRun(config,'fabric');r.series=report;r.checkId=first.checkId;
        if(pair)r.test=pair.info;
      }
      report.index=item.index??i;
      const stage=report.stages[report.index];stage.id=r.id;stage.status='running';
+     if(report.matrix){
+       stage.startedMs=Date.now();
+       report.eta=require('./matrix-flow').eta(report);
+     }
      activate(r,pair);save(r);
      await run(r,pair);
      if(report.matrix){
@@ -122,11 +129,19 @@ async function execute({report,stages},first,{save,run,activate,ready,wait=ms=>n
          const {sent,valid,valid_tps,kbps,p95_ms,successful}=require('./dynamic-suite').coverage(r);
          Object.assign(stage,{sent,valid,valid_tps,kbps,p95_ms,successful});
        }
+       stage.durationMs=Math.max(1,Date.now()-stage.startedMs);
+       stage.clockDelayMs=r.generation?.clockDelayMs;
+       stage.generatedTps=r.generation?.generatedTps;
+       stage.peakWaiting=r.generation?.peakWaiting;
+       stage.drainBudgetMs=r.generation?.drainBudgetMs;
+       stage.unstarted=r.unstarted;
        stage.toolId=pair.info.id;stage.toolStatus=pair.info.status;
        stage.error=r.error||pair.info.error||r.reason;
        if(r.status==='finished'&&pair.info.status!=='finished')r.status='partial';
      }
-     stage.status=r.status;save(r);
+     stage.status=r.status;
+     if(report.matrix)report.eta=require('./matrix-flow').eta(report);
+     save(r);
      if(stage.name==='raft'&&r.status!=='finished'&&!r.stop){report.status='failed';report.error='سلامت Orderer را پیش از ادامه بررسی کنید.';break}
      if(r.stop||r.status==='stopped'){report.status='stopped';break}
      if(!['partial','finished'].includes(r.status)||pair&&!['partial','finished'].includes(pair.info.status)){
@@ -137,6 +152,6 @@ async function execute({report,stages},first,{save,run,activate,ready,wait=ms=>n
  }catch(e){
    report.status='failed';report.error=e.message;
    if(report.stages[report.index].status==='running'){report.stages[report.index].status=r.status='failed';r.error=e.message;}
- }finally{delete report.restLeft;save(r)}
+ }finally{delete report.restLeft;delete report.eta;save(r)}
 }
 module.exports={plan,execute,resume};

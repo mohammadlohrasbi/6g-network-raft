@@ -153,7 +153,7 @@ function studyValue(plots,k,deadline){
 function describe(r,targets){
  const t=r.test;
  const test=t?Object.fromEntries('name type cycles scope channel contract conditions targets repeat txNumber reports_per_second record_bytes role count tps deadline_ms'.split(' ').map(k=>[k,t[k]])):null;
- return {id:r.id,status:r.status,mode:r.mode,config:r.config,created:r.created,test,site:r.sites,layout:r.layoutSeed,suite:!!r.suite,
+ return {id:r.id,status:r.status,mode:r.mode,config:r.config,created:r.created,test,site:r.sites,layout:r.layoutSeed,managed:!!r.generation?.managed,suite:!!r.suite,
  complete:r.status==='finished'&&(!t||t.status==='finished'&&(!t.expectedRows||t.completeRows===t.expectedRows)),m:{...measure(r,targets),plots:studyPlots(r,targets)}};
 }
 const value=(c,x)=>x==='model'?(c.population?c.population.bestSignal?3:c.population.relay?2:Number(!!c.population.adaptive):null):x==='mix'?100*c.iot/(c.users+c.iot):c[x];
@@ -167,7 +167,7 @@ function signature(a,x){
  // At fixed per-device rates a population sweep necessarily changes the sum.
  if(config.population&&['users','iot','mix'].includes(x))delete config.tps;
  if(x==='mix'){if(config.population)config.deviceRates=config.population;config.population=config.users+config.iot;delete config.users;delete config.iot}else delete config[x];
- return stable({config,test:a.test,site:a.site,layout:a.layout,suite:a.suite});
+ return stable({config,test:a.test,site:a.site,layout:a.layout,managed:!!a.managed,suite:a.suite});
 }
 function aggregate(list,ref,x,k,deadline,watts,partial=false,full=false){
  const base=signature(ref,x),bins=new Map(),audit=[],seen=new Set();

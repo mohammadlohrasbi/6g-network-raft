@@ -327,6 +327,13 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
  const ready=()=>covered.size===targets.length&&finished.size===c.users+c.iot;
  let launched=false,start,bad=0;
  const follow=!!(pair&&c.population?.follow);
+ const managed=follow&&r.series?.matrix===true;
+ let flow;
+ function expire(){
+   if(managed&&pair.done&&['finished','partial'].includes(pair.info.status)&&!r.stop){
+     r.windowExpired=true;r.reason='مهلت تخلیهٔ صف پایان یافت. نوبت‌های باقی‌مانده ثبت نشده‌اند.';
+   }else{r.stop=true;r.reason='پایان پنجرهٔ ارسال';}
+ }
  let closeGeneration,refresh;
  if(staged)r.preparation={phase:'coverage',targets:targets.length,devices:c.users+c.iot,covered:0,completed:0};
  try{
@@ -371,10 +378,16 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    if(follow){
      // The device clocks keep their phase, identity and path across cycle boundaries.
      // Generate by elapsed time even when FIFO admission is blocked.
-     const limit=12000, end=Math.min(36000000,dueAt(limit));
+     const limit=12000, end=managed?36000000:Math.min(36000000,dueAt(limit));
      r.arrivals=[];r.planned=0;cap=end+3600000;
      r.generation={state:'live',limit,deadlineMs:end};
+     if(managed)flow=require('./matrix-flow').controller(r.generation,c.tps,dueAt);
      const appendThrough=ms=>{
+       if(flow){
+         flow.append(ms,r.arrivals,r.rows.length-pending.size,r.rows.length);
+         r.planned=r.arrivals.length;
+         return;
+       }
        while(r.planned<limit&&dueAt(r.planned)<=ms&&dueAt(r.planned)<end)
          r.arrivals.push(dueAt(r.planned++));
      };
@@ -383,7 +396,11 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
        const finishedAt=elapsed(),at=Math.min(end,finishedAt);
        appendThrough(at);
        Object.assign(r.generation,{state:'closed',endMs:at});
-       cap=at+3600000;
+       cap=flow?flow.close(at,r.planned-r.rows.length+pending.size):at+3600000;
+       if(flow&&r.planned===limit&&dueAt(limit)+r.generation.clockDelayMs<=at){
+         r.generation.truncated=true;
+         r.reason='سقف ۱۲٬۰۰۰ نوبت پر شد. تولید بار پیش از پایان ابزار بسته شد.';
+       }
        if(finishedAt>end||(!pair.done&&at>=end)){
          r.stop=true;r.reason='سقف ایمنی تولید پیوسته پیش از پایان ابزار رسید. نرخ دستگاه یا حجم آزمون را کاهش دهید.';
        }
@@ -458,8 +475,19 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    for(let seq=0;follow||seq<r.planned;seq++){
      cursor=seq;
      const slot=timeline[seq%timeline.length],phase=slot.phase;
-     const due=slot.due+Math.floor(seq/timeline.length)*c.seconds*1000;
+     let due=slot.due+Math.floor(seq/timeline.length)*c.seconds*1000;
      if(r.stop||complete())break;
+     if(flow){
+       // When bounded, wait for the next real arrival. Never create a
+       // synthetic burst to make up for backpressure or exceed the slot cap.
+       while(seq>=r.planned&&!r.stop&&!complete()&&elapsed()<cap){
+         const next=seq>=r.generation.limit?r.generation.deadlineMs:due+r.generation.clockDelayMs;
+         await pause(Math.min(cap,elapsed()+500,Math.max(elapsed()+1,next)));
+       }
+       if(r.stop||complete())break;
+       if(seq>=r.planned){expire();break;}
+       due=r.arrivals[seq];
+     }
      const scheduled=due+shift;
      if(queued&&scheduled>elapsed())await pause(Math.min(cap,scheduled,follow?r.generation.deadlineMs:Infinity));
      else await sleep(Math.max(0,Math.min(cap,scheduled)-elapsed()));
@@ -474,10 +502,10 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      }
      if(r.stop||complete())break;
      r.elapsed=elapsed();
-     if(r.elapsed>=cap){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
+     if(r.elapsed>=cap){expire();break;}
      if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
      if(r.stop||complete())break;
-     if((queued||c.waitForSlot)&&elapsed()>=cap){r.stop=true;r.reason='پایان پنجرهٔ ارسال';break;}
+     if((queued||c.waitForSlot)&&elapsed()>=cap){expire();break;}
      if(staged&&!launched){
        if(seq>=targets.length&&covered.size<targets.length){
          r.reason='پوشش موفق کامل نشد. آزمون همراه شروع نشد.';break;
@@ -508,7 +536,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    if(queued){
      if(follow)closeGeneration();
      else if(!r.stop&&!complete())await pause(nominal);
-     if(phones&&!r.stop&&(!pair||pair.done&&['finished','partial'].includes(pair.info.status))){
+     if(phones&&!r.stop&&!r.windowExpired&&(!pair||pair.done&&['finished','partial'].includes(pair.info.status))){
        // Resolve the original FIFO before adding new work. Never replay an
        // uncertain submission, start the companion twice or reset a device.
        await Promise.allSettled(pending);
@@ -580,6 +608,10 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    }
    if(phones&&follow&&phones.info.mainPlanned===0&&r.status==='finished'){
      r.status='partial';r.reason='ابزار قبل از نخستین نوبت جمعیتی تمام شد. سرویس تکمیلی جای بار هم‌زمان را نمی‌گیرد.';
+   }
+   if(flow){
+     r.generation.waiting=Math.max(0,r.planned-r.rows.length);
+     if((r.windowExpired||r.generation.truncated)&&r.status==='finished')r.status='partial';
    }
    phones?.finish();
    r.ended=new Date().toISOString();
