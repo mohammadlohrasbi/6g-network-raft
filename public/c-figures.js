@@ -12,6 +12,10 @@ const axes={
  model:['مدل اتصال · پایه ۰، هوشمند ۱، انرژی ۲، سیگنال ۳','Access policy (0 base, 1 adaptive, 2 energy relay, 3 best signal)',7]};
 const topics={
 
+ service:['سرویس‌دهی دستگاه‌ها',[
+ ['servedU','گوشی با تخصیص معتبر','Served phones','%',1],['servedI','حسگر با اتصال معتبر','Connected sensors','%',1],
+ ['directU','سهم مستقیم از گوشی‌های سرویس‌گرفته','Direct share','%',1],['relayU','سهم واسط از گوشی‌های سرویس‌گرفته','Relay share','%',1],
+ ['extraU','نوبت‌های تکمیلی گوشی‌ها','Supplemental slots','slots',1],['mainU','پوشش گوشی پیش از تکمیل','Main phase phone service','%',1]]],
  rate:['TPS و نرخ پاسخ',[
  ['valid','نرخ ثبت معتبر','Valid writes','TPS'],['send','نرخ واقعی ارسال','Submitted','req/s'],['read','نرخ پاسخ خواندن','Read responses','reads/s'],
  ['generated','نرخ تولید نوبت جمعیتی','Generated arrivals','slots/s',1],
@@ -58,7 +62,12 @@ function measure(r,targets){
  const rejected=sent.filter(x=>x.rejectInfo),bw=sent.filter(x=>x.contract?.endsWith('Bandwidth')),handover=sent.filter(x=>x.handover);
  const trials=rows.filter(x=>x.relay),deals=trials.filter(x=>x.relay.status==='valid');
  const totalRelay=k=>deals.length&&deals.every(x=>finite(x.relay[k]))?sum(deals.map(x=>x.relay[k])):null;
- const values={relayDeals:r.config.population?.relay?deals.length:null,relaySuccess:pct(deals.length,trials.length),
+ const access=r.config.population?(typeof module!=='undefined'?require('./c-access'):CAccess).measure(r):null;
+ const [u,i]=access?.groups||[];
+ const values={servedU:u?pct(u.served,u.total):null,servedI:i?pct(i.served,i.total):null,
+ directU:u?pct(access.routes[0],u.served):null,relayU:u?pct(access.routes[1],u.served):null,
+ extraU:r.phoneService?.extra??null,mainU:finite(r.phoneService?.mainServed)?pct(r.phoneService.mainServed,u?.total):null,
+ relayDeals:r.config.population?.relay?deals.length:null,relaySuccess:pct(deals.length,trials.length),
  relayPhone:totalRelay('savedMicroJ'),relayCost:totalRelay('sensorMicroJ'),relayNet:totalRelay('netMicroJ'),relayPaid:totalRelay('paidMicro'),rejectRate:r.radioVersion?pct(sent.filter(x=>x.outcome==='radio_rejected').length,sent.length):null,
  recoverRate:pct(rejected.filter(ok).length,rejected.length),recoverMs:mean(clean(rejected,'recoveryMs')),
  bwSuccess:pct(bw.filter(ok).length,bw.length),roamSuccess:pct(handover.filter(ok).length,handover.length),
@@ -114,19 +123,27 @@ function aggregate(list,ref,x,k,deadline,watts,partial=false){
 }
 const fmt=n=>finite(n)?String(+n.toFixed(4)):'—';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-function windows(r,x){
+const windowKeys=['valid','send','read','p50','p95','p99','mean','good','offered'];
+function windows(r,x,k='valid'){
  const count=Math.floor(r.elapsed/10000);
  if(r.rows.some(a=>finite(a.start)&&(typeof a.sensor!=='boolean'||!a.device||(a.outcome==='valid'&&!finite(a.end)))))return [];
  if(!Number.isSafeInteger(count)||count<1||count>5000)return [];
- const bins=Array.from({length:count},(_,i)=>({i,actors:new Set(),valid:0}));
+ const bins=Array.from({length:count},(_,i)=>({i,actors:new Set(),writes:[],submitted:[],reads:0}));
  for(const a of r.rows){
   if(!finite(a.start))continue;
   const b=bins[Math.floor(a.start/10000)];
+  if(b)b.submitted.push(a);
   if(b&&a.sensor===(x==='activeI')&&a.device)b.actors.add(a.device);
   const end=finite(a.end)&&a.end<=r.elapsed?bins[a.end===r.elapsed&&a.end===count*10000?count-1:Math.floor(a.end/10000)]:null;
-  if(end&&a.outcome==='valid')end.valid++;
+  if(end&&a.outcome==='valid')end.writes.push(a);
+  if(end&&a.outcome==='read_ok')end.reads++;
  }
- return bins.map(b=>[b.i*10,(b.i+1)*10,b.actors.size,b.valid/10]);
+ return bins.map(b=>{
+   const lat=clean(b.writes,'ms'),bits=arr=>arr.every(a=>finite(a.bytes))?sum(arr.map(a=>a.bytes))*.0008:null;
+   const v={valid:b.writes.length/10,send:b.submitted.length/10,read:b.reads/10,good:bits(b.writes),offered:bits(b.submitted),
+     p50:q(lat,50),p95:q(lat),p99:q(lat,99),mean:mean(lat)};
+   return [b.i*10,(b.i+1)*10,b.actors.size,v[k]??null];
+ });
 }
 function graph(series,axis,metric,ref,caption,group){
  const h=group?Math.max(320,180+series.length*40):480,l=group?370:98,right=856,top=104,bottom=h-74;
@@ -177,14 +194,14 @@ function show(r,catalog,call){
  if(!ref.complete)$('axis').value=r.elapsed>=10000?'activeU':'device';
  function changeAxis(){
   const x=$('axis').value,group=isGroup(x),last=$('topic').value;
-  option('topic',Object.entries(topics).filter(([name])=>!activeWindow(x)||name==='rate').filter(([,a])=>a[1].some(m=>!group||!m[4])).map(([k,a])=>[k,a[0]]));
+  option('topic',Object.entries(topics).sort(([a],[b])=>Number(b==='rate')-Number(a==='rate')).filter(([,a])=>!activeWindow(x)||a[1].some(m=>windowKeys.includes(m[0]))).filter(([,a])=>a[1].some(m=>!group||!m[4])).map(([k,a])=>[k,a[0]]));
   if([...$('topic').options].some(o=>o.value===last))$('topic').value=last;
   $('channel').parentElement.hidden=x!=='contract';$('policy').hidden=$('load').hidden=group||activeWindow(x);
   changeTopic();
  }
  function changeTopic(){
   const prev=$('metric').value;
-  option('metric',topics[$('topic').value][1].filter(m=>activeWindow($('axis').value)?m[0]==='valid':!isGroup($('axis').value)||!m[4]));
+  option('metric',topics[$('topic').value][1].filter(m=>activeWindow($('axis').value)?windowKeys.includes(m[0]):!isGroup($('axis').value)||!m[4]));
   if([...$('metric').options].some(o=>o.value===prev))$('metric').value=prev;
   draw();
  }
@@ -194,6 +211,8 @@ function show(r,catalog,call){
   $('deadline').parentElement.hidden=k!=='timely';$('watts').parentElement.hidden=!energy;
   const param=energy?' · '+fmt(watts)+' W (model)':k==='timely'?' · '+fmt(deadline)+' ms':'';
   const note=k==='peakQueue'?'بیشترین تعداد نوبت‌های رسیده و منتظر پذیرش. جایگاه‌های در حال اجرا جدا هستند.':k==='generated'?'تعداد نوبت‌های رسیده تقسیم بر زمان واقعی مرحله با احتساب تخلیه.':k==='uplink'?'انرژی مدل‌شدهٔ ارسال آرگومان‌ها در پیوند بالارونده، بر حسب میلی‌ژول. تنها برای مدل جمعیتی با رادیوی روشن.':{
+   service:'هر دستگاه فقط یک بار شمرده می‌شود. سهم مسیر بر اساس آخرین تخصیص معتبر هر گوشی است. اگر مسیر نامشخص باشد جمع سهم مستقیم و حسگری ممکن است کمتر از صد شود. نوبت‌های تکمیلی فقط در نسخه‌های دارای گزارش تکمیل گوشی ثبت می‌شوند.',
+   relay:'مخرج موفقیت تعداد جست‌وجوهاست. انرژی و پاداش فقط برای معاملات معتبر با مقادیر ثبت‌شده محاسبه می‌شوند.',
    rate:'نرخ بر کل زمان واقعی C تا آخرین پاسخ محاسبه می‌شود. ثبت معتبر فقط نوشتن موفق است. ارسال شامل خواندن هم هست.',
    delay:'صدک با رتبهٔ رو به بالا برای هر اجرا محاسبه می‌شود. انتظار ظرفیت فقط از waitMs ثبت‌شده و تأخیر از موعد فقط از ردیف‌های معتبر دارای زمان‌بندی به دست می‌آید.',
    link:'رد نهایی از نوبت‌های ارسالی محاسبه می‌شود. بازیابی فقط برای نوبت‌هایی است که رد صریح داشته‌اند. زمان بازیابی از اولین رد تا ثبت معتبر است. انرژی مربوط به ارسال مدل‌شده است.',
@@ -206,12 +225,12 @@ function show(r,catalog,call){
   let series,audit=[],caption,info,rows=[];
   const active=activeWindow(x);
   if(active){
-   rows=windows(r,x);
+   rows=windows(r,x,k);
    const groups=new Map();
-   for(const [,,n,v] of rows){if(!groups.has(n))groups.set(n,[]);groups.get(n).push(v)}
+   for(const [,,n,v] of rows){if(!finite(v))continue;if(!groups.has(n))groups.set(n,[]);groups.get(n).push(v)}
    series=[...groups].sort(([a],[b])=>a-b).map(([n,vs])=>[n,mean(vs),vs.length,null,Math.min(...vs),Math.max(...vs)]);
-   caption='10 s windows   |   n = windows   |   mean and range   |   all valid writes';
-   info=rows.length?'تعداد بازه‌های کامل '+rows.length+' · تعداد مقادیر متمایز '+series.length+' · تعداد دستگاه فعال بر اساس شناسهٔ یکتای فرستنده در هر بازه است. محور عمودی میانگین نرخ ثبت کل جریان C در بازه‌های هم‌تعداد است. خط عمودی دامنه و n تعداد بازه‌هاست.':'بازهٔ کامل ۱۰ ثانیه‌ای یا اطلاعات دستگاه و زمان کافی نیست.';
+   caption='10 s windows   |   n = windows   |   mean and range   |   C stream';
+   info=rows.length?'تعداد بازه‌های کامل '+rows.length+' · تعداد مقادیر متمایز '+series.length+' · تعداد دستگاه فعال بر اساس شناسهٔ یکتای فرستنده در هر بازه است. محور عمودی میانگین سنجهٔ انتخابی جریان C در بازه‌های هم‌تعداد است. خط عمودی دامنه و n تعداد بازه‌هاست.':'بازهٔ کامل ۱۰ ثانیه‌ای یا اطلاعات دستگاه و زمان کافی نیست.';
   }else if(group){
    const channel=$('channel').value;
    const names=x==='org'?Array.from({length:8},(_,i)=>'Org '+(i+1)):x==='device'?['Phone','IoT','Unknown']:x==='channel'?channels:catalog.targets.filter(t=>t.startsWith(channel+'/')).map(t=>t.split('/')[1]);
@@ -237,14 +256,14 @@ function show(r,catalog,call){
   if(k==='timely'&&!(deadline>0))info='مهلت مثبت بر حسب میلی‌ثانیه لازم است.';
   if(r.config.population&&['users','iot','mix'].includes(x))info+=' · نرخ هر دستگاه ثابت است و نرخ کل تابع جمعیت است.';
   $('info').textContent=info;
-  $('note').textContent=active?'بازهٔ ناقص آخر حذف می‌شود. زمان شروع، دستگاه فعال را تعیین می‌کند و زمان پاسخ، ثبت را. ممکن است ثبت مربوط به ارسال بازهٔ قبل باشد. این رابطهٔ مشاهده‌شده برای سنجش اثر علّی افزایش جمعیت کافی نیست.':note;
+  $('note').textContent=active?'بازهٔ ناقص آخر حذف می‌شود. تأخیر بر اساس ثبت‌های معتبر زمان‌دار هر بازه محاسبه می‌شود. میانگین صدک‌های بازه‌ها با صدک کل اجرا متفاوت است. زمان شروع، دستگاه فعال را تعیین می‌کند و زمان پاسخ، ثبت را. ممکن است ثبت مربوط به ارسال بازهٔ قبل باشد. این رابطهٔ مشاهده‌شده برای سنجش اثر علّی افزایش جمعیت کافی نیست.':note;
   const paper=energy?4:axis[2];
   $('paper').href='papers.html#paper-'+paper;
   $('paper').textContent='ایدهٔ پژوهشی مقالهٔ '+paper+' ↗';
   const svg=graph(series,axis,metric,ref,caption,group);
   const has=series.some(a=>finite(a[1]));
-  $('plot').innerHTML=has?svg:'';
-  const header=active?['start_s','end_s',x,'valid_tps']:group?['group',k,'sent','valid','read_ok','write_ms_n','read_ms_n','wait_n','due_n']:[x,'mean','n','sample_sd','min','max'];
+  $('plot').innerHTML=has?svg:'<p role="status">برای این ترکیب دادهٔ قابل رسم نداریم. '+(active?'بازه‌های کامل و زمان تأیید را بررسی کنید.':group?'گروه یا سنجهٔ دیگری انتخاب کنید.':'شرایط پذیرش اجرا و داده‌های سنجه را بررسی کنید.')+'</p>';
+  const header=active?['start_s','end_s',x,k==='valid'?'valid_tps':k]:group?['group',k,'sent','valid','read_ok','write_ms_n','read_ms_n','wait_n','due_n']:[x,'mean','n','sample_sd','min','max'];
   $('rows').innerHTML=[header,...rows].map((row,i)=>'<tr>'+row.map(v=>i?'<td>'+esc(typeof v==='string'?v:fmt(v))+'</td>':'<th>'+esc(v)+'</th>').join('')+'</tr>').join('');
   const file='C-'+r.id+'-'+x+'-'+k;
   function exportFile(ext,body,mime){

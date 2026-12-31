@@ -55,9 +55,11 @@ function draw(){
    if(q)for(const [ms,n] of key==='queue'?q.events:q.arrivals.map(ms=>[ms,1])){
      bins[Math.min(end-1,Math.floor(ms/1000/step))].push(n);
    }
+ }else if(key==='planned'&&Array.isArray(run.arrivals)){
+   for(const t of run.arrivals)if(Number.isFinite(t)&&t>=0&&t<=duration*1000)bins[Math.min(end-1,Math.floor(t/1000/step))].push(t);
  }else for(const r of run.rows){
    const time=key==='planned'?r.due:key==='sent'?r.start:r.outcome==='valid'?r.end:null;
-   if(time==null)continue;
+   if(!Number.isFinite(time)||time<0||time>duration*1000+.001)continue;
    bins[Math.min(end-1,Math.floor(time/1000/step))].push(r);
  }
  const values=bins.map((a,i)=>{
@@ -69,18 +71,31 @@ function draw(){
      const level=run.arrivals.filter(v=>v<=left).length-run.rows.filter(x=>(x.airStart??x.start)<=left).length;
      return Math.max(0,level,...a);
    }
-   return key==='p95'?p95(a):(key==='kbps'?a.reduce((n,r)=>n+r.bytes*8/1000,0):a.length)/t;
+   if(['p50','p95','p99'].includes(key)){
+     const ms=a.map(x=>x.ms).filter(x=>Number.isFinite(x)&&x>=0).sort((a,b)=>a-b);
+     return ms[Math.ceil(+key.slice(1)*ms.length/100)-1]??null;
+   }
+   if(key==='kbps'&&a.some(x=>!Number.isFinite(x.bytes)))return null;
+   return (key==='kbps'?a.reduce((n,r)=>n+r.bytes*8/1000,0):a.length)/t;
  });
  const max=Math.max(1,...values.filter(Number.isFinite));
  let svg='<rect width="660" height="312" fill="white"/><g font-family="sans-serif" direction="ltr" font-size="13" fill="#183651">';
- svg+='<text x="59" y="23">'+(preview?'PREVIEW ONLY':'FABRIC')+'  /  '+key+'  /  '+(key==='queue'?'peak slots':key==='p95'?'ms':key==='kbps'?'kbit/s':'requests/s')+'  /  '+step+' s bins</text>';
+ svg+='<text x="59" y="23">'+(preview?'PREVIEW ONLY':'FABRIC')+'  /  '+key+'  /  '+(key==='queue'?'peak slots':key.startsWith('p')&&key!=='planned'?'ms':key==='kbps'?'kbit/s':'requests/s')+'  /  '+step+' s bins</text>';
  for(let i=0;i<=4;i++)svg+='<path stroke="#d4e2e8" d="M58 '+(260-54*i)+'h570"/><text text-anchor="end" x="52" y="'+(265-54*i)+'">'+num(max*i/4)+'</text>';
  const w=570/end;
  values.forEach((v,i)=>{
+   if(v===null)svg+='<text x="'+(58+w*i+w*.41)+'" y="252" text-anchor="middle" fill="#647b8e">–</text>';
+   if(v===0)svg+='<path stroke="#007669" stroke-width="2" d="M'+(58+w*i)+' 259h'+w*.82+'"><title>0</title></path>';
    if(v!=null)svg+='<rect x="'+(58+w*i)+'" y="'+(260-v/max*216)+'" width="'+w*.82+'" height="'+(v/max*216)+'" fill="'+(preview?'#af6821':'#007669')+'"><title>'+num(v)+'</title></rect>';
    if(i%Math.ceil(end/7)===0)svg+='<text x="'+(58+w*i)+'" y="282">'+i*step+'</text>';
  });
  $('chart').innerHTML=svg+'<text x="578" y="304">Time (s)</text></g>';
+ const count=values.filter(Number.isFinite).length;
+ $('trend-info').textContent=count?'بازه‌های دارای داده '+count+' از '+end+' · خط تیره یعنی نمونهٔ کافی نیست یا بازه هنوز کامل نشده است.':'هنوز نمونهٔ قابل رسم برای این سنجه نداریم.';
+ for(const id of ['trend-svg','trend-png','trend-csv'])$(id).disabled=!count;
+ $('trend-svg').onclick=()=>$('svg').click();
+ $('trend-png').onclick=()=>exportCPlot($('chart'),'C-'+run.id+'-'+key,$('trend-info'));
+ $('trend-csv').onclick=()=>download('csv',['run_id,mode,metric,start_s,end_s,value',...values.map((v,i)=>[run.id,run.mode,key,i*step,Math.min(duration,(i+1)*step),v].join(','))].join('\r\n'),'text/csv;charset=utf-8');
  drawAtlas(run);
 }
 function show(r){
@@ -88,7 +103,7 @@ function show(r){
  const preview=r.mode==='preview',a=r.rows,valid=a.filter(x=>x.outcome==='valid'),sent=a.filter(x=>x.start!=null);
  if(!run||run.id!==r.id){
    $('metric').replaceChildren();
-   for(const [k,v] of Object.entries({planned:'نوبت‌های برنامه',sent:'ارسال واقعی',valid:'ثبت معتبر',p95:'تأخیر P95 نوشتن',kbps:'نرخ دادهٔ معتبر'})){
+   for(const [k,v] of Object.entries({planned:'نوبت‌های برنامه',sent:'ارسال واقعی',valid:'ثبت معتبر',p50:'تأخیر P50 نوشتن',p95:'تأخیر P95 نوشتن',p99:'تأخیر P99 نوشتن',kbps:'نرخ دادهٔ معتبر'})){
      if(!preview||k==='planned')$('metric').add(new Option(v,k));
    }
    if(!preview&&r.arrivals){
