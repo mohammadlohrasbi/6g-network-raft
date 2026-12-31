@@ -18,13 +18,98 @@ const fixedPopulation=Object.freeze({relay:true,bestSignal:true,distribute:true,
 function canResume(c){
  return Object.keys(fixedPopulation).every(k=>c?.population?.[k]===true)&&c.population.drain===true;
 }
+const seriesLabels={users:'تعداد گوشی',iot:'تعداد حسگر',mix:'تعداد حسگر با جمعیت ثابت',speed:'سرعت گوشی (m/s)',limit:'سقف هم‌زمانی',tps:'نرخ کل (TPS)'};
+for(const [k,label] of Object.entries(seriesLabels)){
+ const field=document.createElement('label'),input=document.createElement('input');
+ field.textContent=label;input.id='levels-'+k;input.dir='ltr';input.type='text';
+ input.placeholder=({users:'5, 10, 20',iot:'10, 20, 30',mix:'3, 6, 9',speed:'0, 15, 30',limit:'1, 3, 6',tps:'1, 2, 4'})[k];
+ if(k==='users')input.value='5, 10, 20';
+ field.append(input);$('levels').append(field);
+}
+function seriesSpec(){
+ if(!$('seriesOn').checked)return;
+ const levels={};
+ for(const k of Object.keys(seriesLabels)){
+   const raw=$('levels-'+k).value.trim();
+   if(raw)levels[k]=raw.replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776)).replace(/٫/g,'.').split(/[,،]/).map(v=>v.trim()?Number(v):NaN);
+ }
+ return {levels,repeat:+$('seriesRepeat').value,rest:+$('seriesRest').value};
+}
+function seriesBudget(){
+ const s=seriesSpec();
+ $('seriesSettings').disabled=!s;$('seriesSettings').hidden=!s;
+ $('start').textContent=s?'شروع کل سری روی Fabric':'شروع روی Fabric';
+ $('preview').textContent=s?'پیش‌نمایش سری':'پیش‌نمایش';
+ if(!s)return;
+ const c=values(),points=[c];
+ for(const [key,levels] of Object.entries(s.levels)){
+   for(const n of levels){
+     const base=key==='mix'?c.iot:key==='tps'?+(c.users*c.population.phone+c.iot*c.population.sensor).toFixed(3):c[key];
+     if(n!==base)points.push({...c,...(key==='mix'?{iot:n,users:c.users+c.iot-n}:{[key]:n})});
+   }
+ }
+ const n=points.length*s.repeat,slots=points.reduce((sum,v)=>sum+Math.round((v.tps??(v.users*c.population.phone+v.iot*c.population.sensor))*c.seconds),0)*s.repeat;
+ $('seriesEstimate').textContent=c.test?.name==='suite'?'برای سری نمودار، یک آزمون همراه یا فقط C را انتخاب کنید.':
+   points.length<2?'حداقل یک سطح متفاوت از پایه وارد کنید.':n>30?'بیش از ۳۰ اجرا؛ تعداد سطوح یا تکرارها را کم کنید.':
+   points.length+' تنظیم × '+s.repeat+' تکرار = '+n+' اجرا · '+slots+' نوبت در '+(c.test?'نمونهٔ یک چرخه از هر اجرا؛ مدت واقعی تابع ابزار همراه است.':'برنامهٔ اصلی · '+(n*c.seconds+(n-1)*s.rest)+' ثانیه با استراحت و پیش از تخلیه و تکمیل گوشی‌ها');
+}
+function seriesReport(r){
+ const report=r.series,box=$('seriesReport');box.hidden=!report;
+ if(!report)return;
+ const states={planned:'برنامه',running:'در حال اجرا',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'کامل',interrupted:'قطع سرویس'};
+ const header=document.createElement('strong');
+ header.textContent='سری نمودار · '+states[report.status]+' · '+report.stages.filter(t=>t.status==='finished').length+' کامل از '+report.stages.length+
+   (report.restLeft?' · استراحت '+report.restLeft+' ثانیه':'')+(report.error?' · '+report.error:'')+(r.mode==='preview'?' · نقشه و نوبت‌های پیش‌نمایش مربوط به پایه‌اند.':'');
+ const table=document.createElement('table');
+ for(const cells of [['محور','تکرار','گوشی','حسگر','سرعت','هم‌زمانی','TPS','نوبت چرخه','درخواست ابزار','وضعیت'],...report.stages.map(t=>[seriesLabels[t.axis]||'پایه',t.rep,t.users,t.iot,t.speed,t.limit,t.tps,t.slots,t.requests??'—',states[t.status]])]){
+   const tr=table.insertRow();for(const v of cells)tr.insertCell().textContent=v;
+ }
+ box.replaceChildren(header,table);
+ if(r.mode!=='preview'&&report.status!=='running'){
+   const a=document.createElement('a');a.href='#cf-panel';a.textContent='مشاهدهٔ منحنی‌ها و انتخاب محور ←';box.append(a);
+ }
+}
+$('seriesSaved').onclick=()=>action(async()=>{
+ if(active||!$('plan').reportValidity())return;
+ const input=values(),preview=await call('/preview',input);
+ if(!preview.configs)throw Error('پیش‌نمایش سری در دسترس نیست.');
+ const files=(await call()).files, wanted=preview.configs.map(c=>CFigures.stable(c));
+ const test=CFigures.stable(CFigures.describe(preview,catalog.targets).test);
+ let base,errors=0;
+ const matches=[];
+ for(const [i,f] of files.entries()){
+   $('seriesEstimate').textContent='بررسی گزارش '+(i+1)+' از '+files.length;
+   try{
+     const r=await call('/'+encodeURIComponent(f.id));
+     if(r.mode!=='fabric'||r.status!=='finished'||r.suite||r.id!==f.id)continue;
+     const index=wanted.indexOf(CFigures.stable(r.config));if(index<0)continue;
+     const desc=CFigures.describe(r,catalog.targets);
+     if(!desc.complete||!desc.m.sent||CFigures.stable(desc.test)!==test)continue;
+     if(index===0&&!base)base=r;
+     matches.push({index,desc,check:r.checkId});
+   }catch{errors++}
+ }
+ const msg=errors?' · خطای دریافت '+errors:'';
+ if(!base){$('seriesEstimate').textContent='اجرای کامل با تنظیمات پایه پیدا نشد. تنظیمات را بازبینی کنید یا سری تازه بسازید.'+msg;return}
+ const counts=wanted.map(()=>0);
+ const list=matches.filter(({index,desc,check})=>{
+   if(check!==base.checkId||CFigures.stable(desc.site)!==CFigures.stable(base.sites)||desc.layout!==base.layoutSeed||counts[index]>=input.series.repeat)return false;
+   counts[index]++;return true;
+ }).map(x=>x.desc);
+ $('seriesEstimate').textContent='گزارش‌های سازگار '+list.length+' از '+preview.series.stages.length+msg;
+ catalog.chartBatch={id:base.id,list,axes:preview.series.axes,notice:$('seriesEstimate').textContent};
+ try{show(base)}finally{delete catalog.chartBatch}
+ location.hash='cf-panel';
+});
+
 function values(){
  const test=pairedUI.values();
- return {test,population:{...fixedPopulation,requirePhones:true,phone:+$('phoneRate').value,sensor:+$('sensorRate').value,drain:!!test,follow:!!test},
+ return {series:seriesSpec(),test,population:{...fixedPopulation,requirePhones:true,phone:+$('phoneRate').value,sensor:+$('sensorRate').value,drain:!!test,follow:!!test},
    recordHeights:$('recordHeights').checked,seedPolicy:$('popSeed').checked,rest:+$('rest').value,
    ...Object.fromEntries(fields.map(([k])=>[k,+$(k).value]))};
 }
 function controls(){
+ $('seriesSaved').disabled=!!active||locked||!catalog;
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
  $('resume').disabled=!!active||locked;
@@ -32,6 +117,7 @@ function controls(){
  $('stop').disabled=!active||locked;
 }
 function budget(){
+ seriesBudget();
  const {seconds,users,iot,test,population:pop}=values();
    const phones=users*pop.phone,sensors=iot*pop.sensor,total=phones+sensors;
    const slots=Math.round(total*seconds);
@@ -99,7 +185,7 @@ function draw(){
  drawAtlas(run);
 }
 function show(r){
- pairedUI.show(r);ecoReport(r);
+ seriesReport(r);pairedUI.show(r);ecoReport(r);
  const preview=r.mode==='preview',a=r.rows,valid=a.filter(x=>x.outcome==='valid'),sent=a.filter(x=>x.start!=null);
  if(!run||run.id!==r.id){
    $('metric').replaceChildren();
@@ -136,6 +222,7 @@ function show(r){
  $('ecoResume').hidden=!left.length||!canResume(s?.plan?.config)||s.status==='running'||!!active;
  $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
  $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
+ if(r.series?.restLeft)$('state').textContent='استراحت بین اجراها';
  if(r.status==='running'&&r.phoneService?.state==='supplement')$('state').textContent='تکمیل سرویس گوشی‌ها';
  if(r.completedWithRejections&&r.status==='finished')$('state').textContent='کامل با رد رادیویی';
  const box=$('orgSummary'),totals=r.test?.orgTotals;
@@ -313,7 +400,7 @@ async function poll(){
  clearTimeout(timer);
  try{
    const r=await call('/'+active);show(r);
-   if(r.suite?.status!=='running'&&!['preparing','running','draining','resting'].includes(r.status)){active=null;await catalogLoad();if(!active)show(r);}
+   if(r.series?.status!=='running'&&r.suite?.status!=='running'&&!['preparing','running','draining','resting'].includes(r.status)){active=null;await catalogLoad();if(!active)show(r);}
  }catch(e){$('note').textContent=e.message;}
  controls();if(active)timer=setTimeout(poll,2500);
 }
@@ -336,7 +423,7 @@ $('redo').onclick=()=>action(async()=>{
  const s=run.suite,{config:c,spec,rest}=s.plan;
  const names=s.stages.filter(t=>t.dynamicId&&t.stageStatus!=='finished').map(t=>t.name);
  if(!names.length)return;
- $('pairName').value='suite';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
+ $('seriesOn').checked=false; $('pairName').value='suite';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
  $('testDetails').open=true;
  for(const k of ['users','iot','speed','seconds','seed','limit'])$(k).value=c[k];
  $('phoneRate').value=c.population.phone;$('sensorRate').value=c.population.sensor;
@@ -365,7 +452,13 @@ $('plan').onsubmit=e=>{e.preventDefault();if(!active)action(async()=>show(await 
 $('start').onclick=()=>action(async()=>{
  if(!$('plan').reportValidity()||!$('allow').checked||active)return;
  if((values().test?.name==='raft'||values().test?.names?.includes('raft'))&&!$('faultCheck').checked)throw Error('قطع گره را جداگانه تأیید کنید.');
- const r=await call('/start',{...values(),confirm:true});active=r.id;$('faultCheck').checked=false;$('allow').checked=false;await poll();
+ const input=values();
+ if(input.series){
+   const plan=await call('/preview',input),n=plan.series.stages.length;
+   const count=plan.series.stages.reduce((s,t)=>s+(t.requests||0),0);
+   if(!confirm('اجرای تازه و ثبت ماندگار '+n+' مرحله با '+input.series.rest+' ثانیه استراحت بین اجراها'+(count?' و '+count+' درخواست ابزار':'')+(input.test?.name==='raft'?' و '+n+' بار قطع موقت یک Orderer':'')+' را تأیید می‌کنید؟'))return;
+ }
+ const r=await call('/start',{...input,confirm:true});active=r.id;$('faultCheck').checked=false;$('allow').checked=false;await poll();
 });
 $('stop').onclick=()=>action(async()=>{await call('/stop',{id:active});$('note').textContent='ارسال تازه متوقف می‌شود. منتظر پاسخ درخواست‌های جاری بمانید.';});
 action(async()=>{

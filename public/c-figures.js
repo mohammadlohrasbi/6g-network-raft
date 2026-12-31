@@ -98,6 +98,10 @@ function describe(r,targets){
 const value=(c,x)=>x==='model'?(c.population?c.population.bestSignal?3:c.population.relay?2:Number(!!c.population.adaptive):null):x==='mix'?100*c.iot/(c.users+c.iot):c[x];
 function signature(a,x){
  const config={...a.config};
+ if(x==='tps'&&config.population){
+   const {phone,sensor,...fixed}=config.population;
+   config.population={...fixed,phoneToSensor:+(phone/sensor).toFixed(10)};
+ }
  if(x==='model'&&config.population){config.population={...config.population};delete config.population.adaptive;delete config.population.relay;delete config.population.bestSignal;}
  // At fixed per-device rates a population sweep necessarily changes the sum.
  if(config.population&&['users','iot','mix'].includes(x))delete config.tps;
@@ -181,22 +185,31 @@ const activeWindow=x=>x==='activeU'||x==='activeI';
 function show(r,catalog,call){
  const panel=$('panel');
  if(!panel)return;
- panel.hidden=r.mode!=='fabric'||!['finished','partial','failed','stopped','interrupted'].includes(r.status);
+ const batch=catalog?.chartBatch&&catalog.chartBatch.id===r.id?catalog.chartBatch:null;
+ panel.hidden=(!batch&&r.series?.status==='running')||r.mode!=='fabric'||!['finished','partial','failed','stopped','interrupted'].includes(r.status);
  if(panel.hidden){current=null;return}
- if(current?.id===r.id)return;
- const ref=describe(r,catalog.targets);current=ref;
- const pool=[ref],queue=[...new Set(catalog.files.map(f=>f.id).filter(id=>id!==r.id))];
+ if(current?.id===r.id&&!batch&&!current.savedOnly)return;
+ const selected=describe(r,catalog.targets);current=selected;
+ selected.savedOnly=!!batch;
+ let ref=selected;
+ const series=batch?null:r.series;
+ const preset=batch?.axes||series?.axes;
+ const notice=batch?.notice||'';
+ const ids=series?.stages.map(t=>t.id).filter(Boolean)||[];
+ const pool=batch?[...batch.list]:[ref],queue=batch||series?[]:[...new Set(catalog.files.map(f=>f.id).filter(id=>id!==r.id))];
  let errors=0;
  const channels=[...new Set(catalog.targets.map(t=>t.split('/')[0]))].sort();
  option('channel',channels.map(x=>[x,x]));
  option('axis',Object.entries(axes).map(([k,a])=>[k,a[0]]));
  $('partial').checked=false;
- if(!ref.complete)$('axis').value=r.elapsed>=10000?'activeU':'device';
+ if(preset?.length)$('axis').value=preset[0];
+ else if(!ref.complete)$('axis').value=r.elapsed>=10000?'activeU':'device';
  function changeAxis(){
   const x=$('axis').value,group=isGroup(x),last=$('topic').value;
   option('topic',Object.entries(topics).sort(([a],[b])=>Number(b==='rate')-Number(a==='rate')).filter(([,a])=>!activeWindow(x)||a[1].some(m=>windowKeys.includes(m[0]))).filter(([,a])=>a[1].some(m=>!group||!m[4])).map(([k,a])=>[k,a[0]]));
   if([...$('topic').options].some(o=>o.value===last))$('topic').value=last;
-  $('channel').parentElement.hidden=x!=='contract';$('policy').hidden=$('load').hidden=group||activeWindow(x);
+  $('channel').parentElement.hidden=x!=='contract';$('policy').hidden=group||activeWindow(x);
+  $('load').hidden=group||activeWindow(x)||!!preset;
   changeTopic();
  }
  function changeTopic(){
@@ -255,6 +268,7 @@ function show(r,catalog,call){
   if(energy&&!(watts>0))info='برای فعال شدن برآورد، توان فرضی مثبت را به وات وارد کنید.';
   if(k==='timely'&&!(deadline>0))info='مهلت مثبت بر حسب میلی‌ثانیه لازم است.';
   if(r.config.population&&['users','iot','mix'].includes(x))info+=' · نرخ هر دستگاه ثابت است و نرخ کل تابع جمعیت است.';
+  if(preset&&!group&&!active)info=(notice||'فقط مراحل همین سری')+' · محورهای طرح '+preset.map(k=>axes[k][0]).join('، ')+' · '+info;
   $('info').textContent=info;
   $('note').textContent=active?'بازهٔ ناقص آخر حذف می‌شود. تأخیر بر اساس ثبت‌های معتبر زمان‌دار هر بازه محاسبه می‌شود. میانگین صدک‌های بازه‌ها با صدک کل اجرا متفاوت است. زمان شروع، دستگاه فعال را تعیین می‌کند و زمان پاسخ، ثبت را. ممکن است ثبت مربوط به ارسال بازهٔ قبل باشد. این رابطهٔ مشاهده‌شده برای سنجش اثر علّی افزایش جمعیت کافی نیست.':note;
   const paper=energy?4:axis[2];
@@ -271,7 +285,7 @@ function show(r,catalog,call){
   }
   function csv(ext,h,data){
    const meta=['reference','status','axis','metric','unit','deadline_ms','model_watts','channel_scope'];
-   const prefix=[r.id,r.status,x,k,metric[3],k==='timely'?deadline:null,energy?watts:null,x==='contract'?$('channel').value:null];
+   const prefix=[group||active?r.id:ref.id,group||active?r.status:ref.status,x,k,metric[3],k==='timely'?deadline:null,energy?watts:null,x==='contract'?$('channel').value:null];
    exportFile(ext,'\uFEFF'+[[...meta,...h],...data.map(row=>[...prefix,...row])].map(row=>row.map(v=>'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n'),'text/csv;charset=utf-8');
   }
   $('svg').disabled=$('png').disabled=$('csv').disabled=!has;
@@ -304,10 +318,28 @@ function show(r,catalog,call){
  $('axis').onchange=changeAxis;$('topic').onchange=changeTopic;
  $('partial').onchange=$('metric').onchange=$('channel').onchange=draw;
  $('deadline').oninput=$('watts').oninput=draw;
+ if(ids.length>1){
+   (async()=>{
+     for(const id of ids){
+       if(id===r.id)continue;
+       if(current!==selected)return;
+       try{
+         const other=await call('/'+encodeURIComponent(id));
+         if(other.id!==id||other.series?.id!==series.id)throw Error();
+         const item=describe(other,catalog.targets);pool.push(item);
+         if(id===ids[0])ref=item;
+       }catch{errors++}
+     }
+     if(current!==selected)return;
+     if(ref.id!==ids[0]){ $('info').textContent='گزارش پایه در دسترس نیست.';return }
+     $('ref').textContent='پایهٔ سری '+ref.id.slice(0,8)+' · '+ref.config.users+' گوشی · '+ref.config.iot+' حسگر · '+ref.config.tps+' درخواست در ثانیه · اجرای انتخابی '+r.id.slice(0,8);
+     draw();
+   })();
+ }
  $('ref').textContent='مبنا '+r.id.slice(0,8)+' · '+r.config.users+' گوشی · '+r.config.iot+' حسگر · '+r.config.tps+' درخواست در ثانیه '+(r.config.population?'· بار جمعیتی · نرخ هر گوشی '+r.config.population.phone+' و حسگر '+r.config.population.sensor+' ':'')+'· بذر '+r.config.seed+' · '+(r.test?.name||'مستقل');
  changeAxis();
 }
 let current=null;
-return {windows,show,measure,aggregate,describe,signature,graph,get,axes,topics};
+return {stable,windows,show,measure,aggregate,describe,signature,graph,get,axes,topics};
 })();
 if(typeof module!=='undefined')module.exports=CFigures;

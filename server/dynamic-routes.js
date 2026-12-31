@@ -1,5 +1,6 @@
 'use strict';
 const fs=require('fs'),path=require('path');
+const series=require('./c-series');
 const suite=require('./dynamic-suite');
 const engine=require('./dynamic-c');
 const dir=path.resolve(__dirname,'../test-tools/dynamic-c');
@@ -28,6 +29,11 @@ function save(r){
  const dst=file(r.id);
  fs.writeFileSync(dst+'.tmp',JSON.stringify(r),{mode:0o600});
  fs.renameSync(dst+'.tmp',dst);
+ if(r.series){
+   const manifest=file(r.series.id)+'.series';
+   fs.writeFileSync(manifest+'.tmp',JSON.stringify(r.series),{mode:0o600});
+   fs.renameSync(manifest+'.tmp',manifest);
+ }
  if(r.suite){
    const manifest=file(r.suite.id)+'.suite';
    fs.writeFileSync(manifest+'.tmp',JSON.stringify(r.suite),{mode:0o600});
@@ -38,15 +44,23 @@ function mount(router,ready){
  require('./c-ledger').mount(router,file,()=>!!current);
  router.get('/dynamic-c',(req,res)=>{
    const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.json')&&uuid.test(n.slice(0,-5))).map(n=>({id:n.slice(0,-5),time:fs.statSync(path.join(dir,n)).mtimeMs})).sort((a,b)=>b.time-a.time):[];
-   res.json({groups:engine.groups,writable:engine.targets.filter(t=>t.writable&&!t.antennaDep).map(t=>t.id),targets:engine.targets.map(t=>t.id),files,active:current?.suite?.id||current?.id,last:last?.id});
+   res.json({groups:engine.groups,writable:engine.targets.filter(t=>t.writable&&!t.antennaDep).map(t=>t.id),targets:engine.targets.map(t=>t.id),files,active:current?.series?.id||current?.suite?.id||current?.id,last:last?.id});
  });
  router.get('/dynamic-c/:id',(req,res)=>{
    const id=req.params.id;
    if(!uuid.test(id))return res.sendStatus(404);
-   if(current?.id===id||current?.suite?.id===id)return res.json(current);
+   if(current?.id===id||current?.series?.id===id||current?.suite?.id===id)return res.json(current);
    if(last?.id===id&&!last.suite)return res.json(last);
    if(!fs.existsSync(file(id)))return res.sendStatus(404);
    const r=JSON.parse(fs.readFileSync(file(id),'utf8'));
+   if(r.series&&uuid.test(r.series.id)){
+     const manifest=file(r.series.id)+'.series';
+     if(fs.existsSync(manifest))r.series=JSON.parse(fs.readFileSync(manifest,'utf8'));
+     if(r.series.status==='running'&&current?.series?.id!==r.series.id){
+       r.series.status='interrupted';
+       for(const t of r.series.stages)if(t.status==='running')t.status='interrupted';
+     }
+   }
    if(r.suite){
      const manifest=file(r.suite.id)+'.suite';
      if(fs.existsSync(manifest))r.suite=JSON.parse(fs.readFileSync(manifest,'utf8'));
@@ -62,7 +76,7 @@ function mount(router,ready){
    res.json(r);
  });
  router.post('/dynamic-c/stop',(req,res)=>{
-   if(!current||(current.suite?.id||current.id)!==req.body?.id)return res.sendStatus(409);
+   if(!current||(current.series?.id||current.suite?.id||current.id)!==req.body?.id)return res.sendStatus(409);
    current.stop=true;paired?.cancel();
    res.json({id:current.id});
  });
@@ -80,6 +94,10 @@ function mount(router,ready){
    const batch=!!prior||req.body.test?.name==='suite';
    const prepare=check=>batch?suite.prepare(req.body.test,c,action==='start',check):require('./dynamic-tests').prepare(req.body.test,c,action==='start',check);
    if(action==='preview'){
+     if(req.body?.series)try{
+       const {report,stages}=series.plan(req.body);
+       return res.json({...engine.preview(c),series:report,test:stages[0].pair?.info,configs:stages.filter(t=>t.rep===1).map(t=>t.config)});
+     }catch(e){return res.status(400).json({error:e.message})}
      try{return res.json({...engine.preview(c),...(batch?{suite:prepare().report}:{test:prepare()?.info})});}
      catch(e){return res.status(400).json({error:e.message});}
    }
@@ -89,7 +107,10 @@ function mount(router,ready){
    const r=engine.newRun(c,'fabric');r.checkId=check;
    let pair,bundle;
    try{
-     if(batch){
+     if(req.body.series&&!prior){
+       bundle=series.plan(req.body,true,check);
+       r.series=bundle.report;r.series.id=r.id;pair=bundle.stages[0].pair;
+     }else if(batch){
        bundle=prior?suite.resume(prior,req.body.count,check,req.body.confirmFault):prepare(check);
        r.suite=bundle.report;r.suite.id??=r.id;pair=bundle.stages[0];
        if((c.eco||c.population)&&!prior){
@@ -112,7 +133,7 @@ function mount(router,ready){
        if(item.elapsed>=checkpoint){save(item);checkpoint=item.elapsed+15000;}
      },undefined,undefined,controller);
    }
-   const task=batch?suite.execute(bundle,r,{
+   const task=r.series?series.execute(bundle,r,{ready,save,run,activate(stage,controller){current=stage;paired=controller;}}):batch?suite.execute(bundle,r,{
      create:()=>engine.newRun(c,'fabric'),ready,save,run,
      activate(stage,controller){current=stage;paired=controller;}
    }):run(r,pair);
