@@ -19,6 +19,10 @@ function summarize(rows,tx,expected,distributed=false){
  return {executed,expected,success,rejected,successPct:pct(success,success+rejected),reasons,
    complete:expected>0&&rows.length===expected&&executed===expected};
 }
+function unfinished(r){
+ return !!(r.windowExpired||r.generation?.truncated||r.unstarted||!r.rows.length||r.rows.length<r.planned||
+   r.phoneService?.missing?.length||r.phoneService?.mainPlanned===0||r.rows.some(x=>['pending','busy','late'].includes(x.outcome)));
+}
 function finish(r){
  const t=r.test;
  if(!t||!['finished','partial'].includes(r.status))return;
@@ -46,8 +50,7 @@ function finish(r){
  if(r.status==='partial'&&!q&&!r.rows.some(x=>['invalid','endorsement_error'].includes(x.outcome))&&!issues.length)issues.push('اجرای ناقص');
  const final=issues.length?'partial':'finished';
  if(final!==r.status){r.originalStatus=r.status;r.status=final}
- r.execution={incomplete:!!(r.windowExpired||r.generation?.truncated||r.unstarted||!r.rows.length||r.rows.length<r.planned||
-   r.phoneService?.missing?.length||r.phoneService?.mainPlanned===0||r.rows.some(x=>['pending','busy','late'].includes(x.outcome))),
+ r.execution={incomplete:unfinished(r),
    deviceSuccess:outcomes.success,deviceTotal:outcomes.total,devicePct:pct(outcomes.success,outcomes.total),
    toolSuccess:q?.success,toolRejected:q?.rejected,toolPct:q?.successPct,executedRows:q?.executed,expectedRows:q?.expected,
    issues,withRejections:!!q?.rejected||outcomes.total>outcomes.success||r.rows.some(x=>x.outcome==='radio_rejected')};
@@ -56,11 +59,19 @@ function finish(r){
 function pilot(report,dir,selected){
  if(!report?.plan?.series?.pilot||report.stages.length!==3||!['partial','finished'].includes(report.status))return;
  for(const stage of report.stages){
-   if(stage.execution||!['finished','partial'].includes(stage.status)||!valid(stage.id))continue;
+   if((stage.execution&&(stage.status!=='partial'||stage.execution.incomplete!=null))||!['finished','partial'].includes(stage.status)||!valid(stage.id))continue;
    try{
      const r=selected?.id===stage.id?selected:JSON.parse(fs.readFileSync(path.join(dir,stage.id+'.json')));
      const t=r.test;
      if(r.series?.id!==report.id||r.id!==stage.id||!r.ended||r.status!==stage.status||t?.name!==stage.name||!valid(t.id)||stage.toolId!==t.id)continue;
+     if(stage.execution){
+       // Older saved summaries lacked the flag. Verify the original device rows in memory.
+       if(!count(r.planned)||r.unstarted!==0||r.stop||r.error||r.reason||t.error||t.status!=='finished'||!Array.isArray(r.rows))continue;
+       const incomplete=unfinished(r);
+       stage.execution={...stage.execution,incomplete};
+       if(r.execution)r.execution={...r.execution,incomplete};
+       continue;
+     }
      if(t.type==='research'){
        const job=JSON.parse(fs.readFileSync(path.join(dir,'..','research',t.id+'.json')));
        if(job.dynamicId!==r.id||job.id!==t.id||job.status!==t.status||job.stop||job.error||!job.ended||job.txNumber!==t.txNumber||job.rows.length!==t.rows)continue;

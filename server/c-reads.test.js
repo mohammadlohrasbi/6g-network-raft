@@ -40,3 +40,16 @@ test('missing evidence, incomplete work and Raft checks stay open',()=>{
    a.equal(q.endState({...stage,...p}),'incomplete');a.ok(!q.done({...stage,...p}));
  }
 });
+test('legacy pilot uses matched raw rows, preserves recorded scores and detects skipped work',()=>{
+ const id='a'.repeat(36),toolId='b'.repeat(36);
+ for(const outcome of ['unconfirmed','late']){
+   const execution={expectedRows:180,executedRows:180,devicePct:99.5};
+   const series={id,plan:{series:{pilot:true}},matrix:true,status:'partial',stages:[{...stage,id,toolId,execution},{status:'finished'},{status:'finished'}]};
+   const r={id,series,execution,status:'partial',ended:'yes',unstarted:0,planned:1,rows:[{outcome}],test:{id:toolId,name:'reads',status:'finished'}};
+   q.pilot(series,'.',r);
+   const view=q.present(r);
+   a.equal(view.series.endState,outcome==='late'?'incomplete':'completed_errors');
+   a.equal(view.endState,view.series.endState);a.equal(view.execution.devicePct,99.5);
+   a.equal(execution.incomplete,undefined);
+ }
+});

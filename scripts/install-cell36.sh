@@ -77,7 +77,7 @@ for f in "${files[@]}"; do
   if [[ -f "$f" ]]; then
     cp -p "$f" "$work/old/$f"
     if cmp -s "$f" "$work/new/$f"; then continue; fi
-    if ! git show "$base:$f" | cmp -s - "$f";then
+    if ! git show "$base:$f" | cmp -s - "$f" && ! git show 6b3f6d6fa9ad4e11b3065be89856a9a3d8ce487d:"$f" | cmp -s - "$f";then
       echo "STOP local changes $f"; git hash-object "$f";exit 1
     fi
   else
