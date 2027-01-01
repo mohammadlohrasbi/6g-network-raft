@@ -292,6 +292,24 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <button type="button" id="condReload">بازخوانی گزارش</button></div>
 <p id="condState" role="status">در انتظار انتخاب اجرا</p>
 <div class="row"><a hidden id="condStudy">تحلیل آزمون همراه ↗</a><a hidden id="condCsv">دانلود ردیف‌های آزمون CSV</a><a hidden id="netCsv">خلاصهٔ شبکه CSV</a></div>
+<div id="xyPanel" hidden>
+<style>
+#xyPanel{margin:18px 0;padding:clamp(12px,2vw,24px);background:white;border:1px solid #bed7dd;border-radius:16px}
+#xyPanel h3{margin:0;color:#075e5a}#xyPanel .chart-pickers{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+#xyPlot svg{min-width:760px}#xyMsg{color:#164962;line-height:1.9}
+</style>
+<h3>انتخاب محورها · کل شبکه</h3>
+<div class="chart-pickers">
+<label>محور افقی X<select id="xyX"></select></label>
+<label>محور عمودی Y<select id="xyY"></select></label>
+<label id="xyLevelBox" hidden>شرط ثابت ابزار<select id="xyLevel"></select></label>
+<label id="xyNodeBox" hidden>گرهٔ شبکه<select id="xyNode"></select></label>
+</div>
+<div class="row"><button type="button" class="primary" id="xyDraw">رسم نمودار</button>
+<span id="xyFiles" hidden><button type="button" id="xySvg">SVG</button> <button type="button" id="xyPng">PNG</button> <button type="button" id="xyCsv">CSV</button></span></div>
+<p class="chart-help" id="xyHelp"></p><p role="status" id="xyMsg"></p>
+<div id="xyPlot" class="scroll"></div>
+</div>
 <div id="condOptions" hidden>
 <div class="chart-pickers"><label class="field">نمای نمودار<select id="figureScope"><option value="target">شرایط هدف انتخابی</option><option value="channel">مقایسهٔ کانال‌ها</option><option value="contracts">مقایسهٔ همهٔ هدف‌ها</option></select></label><label class="field" id="conditionField" hidden>شرایط آزمایش<select id="figureCondition"></select></label><label class="field">هدف<select id="chartTarget"></select></label><label class="field">سنجه<select id="chartMetric"></select></label></div>
 <div class="chart-pickers"><label class="field">موضوع نمودار<select id="metricTopic"><option value="all">همهٔ سنجه‌ها</option><option value="rate">TPS و نرخ پاسخ</option><option value="latency">تأخیر</option><option value="data">نرخ داده</option><option value="tape">Tape و بلوک‌ها</option><option value="energy">انرژی</option></select></label>
@@ -524,6 +542,145 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
    }
    for(const id of ['chartTarget','figureScope','metricTopic','chartMetric','figureCondition'])by(id).onchange=draw;
    by('figureWatts').oninput=draw;
+   const horizontal={
+     tps:['نرخ هدف هر قرارداد','Target per contract','req/s'],
+     users:['تعداد گوشی‌ها','Phones','count'],iot:['تعداد حسگرها','Sensors','count'],
+     devices:['کل دستگاه‌ها با حسگر ثابت','Devices, fixed sensors','count'],
+     speed:['سرعت گوشی','Phone speed','m/s'],limit:['سقف درخواست هم‌زمان','In-flight limit','requests'],
+     traffic:['بار هدف دستگاه‌ها','Device load','req/s'],
+     argBytes:['حجم آرگومان','Argument size','bytes'],workers:['تعداد کارگر','Workers','count'],
+     width:['قراردادهای هم‌زمان','Parallel targets','count'],connections:['اتصال‌های Tape','Connections','count'],
+     burst:['ارسال اولیه','Burst','requests'],clientsPerConn:['کلاینت در اتصال','Clients per link','count']
+   };
+   const vertical={
+     rate:['گذردهی ثبت','Write throughput','TPS'],read:['نرخ پاسخ خواندن','Read responses','reads/s'],
+     success:['نرخ موفقیت','Success','%'],reject:['نرخ رد','Rejected','%'],rejected:['تعداد رد','Rejections','count'],
+     latency_avg_ms:['میانگین تأخیر هدف‌ها','Mean latency','ms'],
+     p50_ms:['میانگین میانه‌ها','Mean of P50','ms'],p95_ms:['میانگین صدک‌های ۹۵','Mean of P95','ms'],p99_ms:['میانگین صدک‌های ۹۹','Mean of P99','ms'],
+     committed_args_bps:['نرخ دادهٔ ثبت‌شده','Committed payload','bit/s'],
+     energy_counter_j:['انرژی اندازه‌گیری‌شده','Metered energy','J'],
+     cpu:['پردازندهٔ گره','Node CPU','% core'],ram:['حافظهٔ گره','Node RAM','MiB']
+   };
+   const X=by('xyX'),Y=by('xyY'),levelPick=by('xyLevel'),nodePick=by('xyNode'),plot=by('xyPlot'),msg=by('xyMsg');
+   const cross=x=>['users','iot','speed','limit','traffic','devices'].includes(x);
+   const nodeMetric=k=>k==='cpu'||k==='ram';
+   const desc=([fa,en,u])=>fa+' · '+en+' ('+u+')';
+   const fill=(el,entries,old)=>{el.replaceChildren(...entries.map(([k,v])=>new Option(v,k)));if(entries.some(([k])=>k===old))el.value=old};
+   fill(nodePick,Array.from({length:11},(_,i)=>[String(i),i<8?'Peer '+(i+1):'Orderer '+(i-7)]));
+   let baseRun,xyVersion=0;
+   function resetXY(){
+     ++xyVersion;
+     by('xyFiles').hidden=true;plot.replaceChildren();msg.textContent='';
+     by('xyDraw').disabled=false;
+   }
+   function chooseXY(){
+     resetXY();
+     const multi=cross(X.value);
+     fill(Y,Object.entries(vertical).filter(([k])=>nodeMetric(k)?multi:k==='rate'?data.profile!=='reads':k==='read'?data.profile==='reads':true).map(([k,v])=>[k,desc(v)]),Y.value);
+     const node=nodeMetric(Y.value);
+     by('xyNodeBox').hidden=!node;by('xyLevelBox').hidden=!multi||node;
+     by('xyHelp').textContent=(multi?'فقط مراحل کامل همین آزمون با سایر تنظیمات یکسان بررسی می‌شوند. '+(node?'مصرف گره در کل مرحله اندازه‌گیری می‌شود. ۱۰۰٪ پردازنده معادل یک هسته است.':'شرط ابزار در همهٔ مراحل ثابت است.'):'شرایط همین مرحله با یکدیگر مقایسه می‌شوند. زمان دسته‌های هم‌زمان فقط یک بار محاسبه می‌شود.')+
+       (['p50_ms','p95_ms','p99_ms'].includes(Y.value)?' میانگین صدک‌های هدف‌ها با صدک تجمیعی تفاوت دارد.':'')+
+       (['users','iot','devices'].includes(X.value)&&baseRun.config?.population?' با ثابت بودن نرخ هر دستگاه، بار کل با جمعیت تغییر می‌کند.':'');
+   }
+   function setupXY(r,report,keep){
+     baseRun=r;resetXY();
+     by('xyPanel').hidden=report.scope!=='network';
+     if(report.scope!=='network')return;
+     const keys=Object.entries(horizontal).filter(([k])=>cross(k)||report.conditions.every(c=>Number.isFinite(c[k]))&&new Set(report.conditions.map(c=>c[k])).size===report.conditions.length);
+     fill(X,keys.map(([k,v])=>[k,desc(v)]),keep?X.value:({payload:'argBytes',parallel:'width',workers:'workers',tapeConnections:'connections',tapeBurst:'burst',tapeClients:'clientsPerConn'}[report.profile]||'tps'));
+     fill(levelPick,report.conditions.map((c,i)=>[String(i),[i+1,c.tool,c.tps+' req/s',c.argBytes&&c.argBytes+' B',c.width&&'×'+c.width,c.workers&&'W'+c.workers].filter(Boolean).join(' · ')]),keep?levelPick.value:'0');
+     chooseXY();
+   }
+   X.onchange=Y.onchange=chooseXY;
+   levelPick.onchange=nodePick.onchange=resetXY;
+   const average=vs=>vs.reduce((a,b)=>a+b,0)/vs.length;
+   function measureXY(report,level,key){
+     const n=report.targets.length*report.txNumber;
+     const items=networkReport(report).rows.filter(o=>o.level===level);
+     const values=items.map(o=>{
+       const ok=o.responses_ok??o.committed;
+       if(key==='success')return Number.isFinite(ok)&&n>0?100*ok/n:null;
+       if(key==='reject')return Number.isFinite(o.rejected)&&n>0?100*o.rejected/n:null;
+       return o[{rate:'throughput_tps',read:'response_tps'}[key]||key];
+     });
+     return values.length===report.repeat&&values.every(Number.isFinite)?average(values):null;
+   }
+   function matchXY(r,x){
+     const t=r.test,axis=x==='devices'?'users':x==='traffic'?'tps':x;
+     return CFigures.signature({config:r.config,site:r.sites,layout:r.layoutSeed,managed:!!r.generation?.managed,readVersion:r.readControl?.version,
+       test:[t.name,t.scope,t.conditions,t.repeat,t.txNumber,t.policyMode,t.deadline_ms,t.targets,t.cycles]},axis);
+   }
+   function saveXY(text,type,filename){
+     const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+   }
+   async function drawXY(){
+     resetXY();
+     const ticket=xyVersion,r=baseRun,report=data,x=X.value,y=Y.value,level=Number(levelPick.value),node=Number(nodePick.value);
+     const entries=[],multi=cross(x);
+     let errors=0,checked=0;
+     function add(a,b,id){if(Number.isFinite(a)&&Number.isFinite(b))entries.push([a,b,id])}
+     by('xyDraw').disabled=true;
+     try{
+       if(!multi){
+         report.conditions.forEach((c,i)=>add(c[x],measureXY(report,i,y),report.id));
+       }else{
+         const sig=matchXY(r,x);
+         const stages=r.series?.stages?.filter(t=>t.id&&(!t.name||t.name===r.test.name)&&t.status==='finished').map(t=>t.id);
+         const ids=[...new Set([r.id,...(stages||catalog.files.slice(0,20).map(f=>f.id))])];
+         for(const id of ids){
+           if(ticket!==xyVersion)return;
+           msg.textContent='بررسی گزارش '+(++checked)+' از '+ids.length;
+           try{
+             const a=id===r.id?r:await call('/'+encodeURIComponent(id));
+             if(ticket!==xyVersion)return;
+             if(a.id!==id){errors++;continue}
+             if(a.mode!=='fabric'||a.status!=='finished'||a.test?.status!=='finished'||a.test.scope!=='network'||matchXY(a,x)!==sig)continue;
+             const c=a.config,n=x==='devices'?c.users+c.iot:x==='traffic'?c.tps:c[x];
+             if(nodeMetric(y)){
+               const p=CFigures.nodePlots({rows:[],samples:(a.samples||[]).map(s=>s?.fabric?.nodes?s:{fabric:{time:s?.fabric?.time,nodes:{}}})});
+               add(n,(y==='cpu'?p.nodeCpu:p.nodeMem).data[node][1],id);
+             }else{
+               let b=report;
+               if(id!==r.id){
+                 const res=await fetch('/api/network-ops/research/'+encodeURIComponent(a.test.id),{cache:'no-store'});
+                 if(!res.ok)throw Error();
+                 b=await res.json();
+               }
+               if(b.id!==a.test.id||b.scope!=='network'||b.status!=='finished'||b.txNumber!==report.txNumber||CFigures.stable(b.conditions)!==CFigures.stable(report.conditions))continue;
+               const targets=q=>q.targets.map(t=>t.channel+'/'+t.contract).sort().join('|');
+               if(targets(b)===targets(report))add(n,measureXY(b,level,y),id);
+             }
+           }catch{errors++}
+         }
+       }
+       if(ticket!==xyVersion)return;
+       const xs=[...new Set(entries.map(a=>a[0]))].sort((a,b)=>a-b);
+       const series=xs.map(n=>{
+         const vals=entries.filter(a=>a[0]===n).map(a=>a[1]);
+         return [n,average(vals),vals.length,null,Math.min(...vals),Math.max(...vals)];
+       });
+       msg.textContent=(multi?'بررسی‌شده '+checked+' · ':'')+'تعداد سطوح '+xs.length+' · خطای دریافت '+errors+
+         (xs.length===0?' · دادهٔ کامل برای این ترکیب موجود نیست. مرحله یا سنجهٔ دیگری انتخاب کنید.':xs.length===1?' · برای نمایش روند، سطح دوم با شرایط یکسان لازم است.':' · هر نقطه میانگین نمونه‌های همان سطح است.');
+       if(!xs.length)return;
+       const [xf,xe,xu]=horizontal[x],[yf,ye,yu]=vertical[y];
+       const context=nodeMetric(y)?nodePick.options[node].textContent:multi?levelPick.options[level].textContent:'All targets';
+       const axis=xe+' ('+xu+')';
+       const file='network-'+r.id+'-'+x+'-'+y+(multi?nodeMetric(y)?'-node'+(node+1):'-level'+(level+1):'');
+       plot.innerHTML=CFigures.graph(series,[xf,axis],[y,yf,ye,yu],r,'Network  /  '+report.profile+'  /  '+context+'  /  n = '+(multi?'stages':'conditions'),false);
+       const svg=plot.querySelector('svg');
+       const label=document.createElementNS(svg.namespaceURI,'text');
+       label.setAttribute('x','935');label.setAttribute('y','90');label.setAttribute('text-anchor','end');label.setAttribute('font-size','14');label.setAttribute('fill','#075e5a');
+       label.textContent='X · '+xf+' ('+xu+')     |     Y · '+yf+' ('+yu+')';
+       svg.append(label);
+       by('xySvg').onclick=()=>saveXY(svg.outerHTML,'image/svg+xml;charset=utf-8',file+'.svg');
+       by('xyPng').onclick=()=>exportCPlot(svg,file,msg);
+       by('xyCsv').onclick=()=>saveXY(['x_'+x+' ('+xu+'),y_'+y+' ('+yu+'),source_id',...entries.map(a=>a.join(','))].join('\r\n'),'text/csv;charset=utf-8',file+'.csv');
+       by('xyFiles').hidden=false;
+     }catch{if(ticket===xyVersion)msg.textContent='رسم نمودار ممکن نشد. گزارش مرحله را بازخوانی کنید.'}
+     finally{if(ticket===xyVersion)by('xyDraw').disabled=false}
+   }
+   by('xyDraw').onclick=drawXY;
    async function update(force=false){
      if(page!=='chart'||typeof run==='undefined'||!run)return;
      if(fileList!==catalog?.files||source!==run.id){
@@ -546,7 +703,8 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
      if(!force&&revision===key)return;
      revision=key;
      const ticket=++sequence;
-     data=null;
+     const sameLive=!force&&!by('xyPanel').hidden&&t?.id&&t.id===dataId&&(!stage.value||stage.value===run.id)&&data?.scope==='network';
+     if(!sameLive){data=null;resetXY();by('xyPanel').hidden=true}
      by('netCsv').hidden=box.hidden=csv.hidden=study.hidden=true;
      state.textContent='در حال دریافت گزارش…';
      try{
@@ -556,7 +714,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
        if(selected&&r.id!==selected)throw Error();
        const test=r.test;
        const label=(r.id||'').slice(0,8)+' · ';
-       if(!test||r.mode==='preview'){state.textContent='برای این انتخاب گزارش ابزار همراه وجود ندارد. مرحله‌ای مانند بار و تأخیر یا خواندن را انتخاب کنید.';return}
+       if(!test||r.mode==='preview'){state.textContent='برای انتخاب محورهای کل شبکه، مرحله‌ای مانند بار و تأخیر یا خواندن با دامنهٔ کل شبکه انتخاب کنید.';return}
        if(!test.id){state.textContent=label+'هنوز گزارشی از ابزار همراه ثبت نشده است.';return}
        const id=encodeURIComponent(test.id), research=test.type==='research';
        study.href='research.html?paired='+id+(research?'#results':'#cellular');
@@ -568,21 +726,26 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
        const report=await response.json();
        if(ticket!==sequence)return;
        if(report.id!==test.id||!Array.isArray(report.rows))throw Error();
-       if(!report.rows.length){state.textContent=label+'در انتظار نخستین ردیف ابزار همراه';return}
+       if(!report.rows.length&&report.scope!=='network'){state.textContent=label+'در انتظار نخستین ردیف ابزار همراه';return}
        const targets=report.targets?.length?report.targets:[report];
        const old=dataId===report.id?target.value:'';
+       const keep=dataId===report.id;
        dataId=report.id;
        target.replaceChildren(...(report.scope==='network'?[new Option('کل شبکه','network')]:[]),...targets.map(x=>new Option(x.channel+' / '+x.contract,JSON.stringify([x.channel,x.contract]))));
        if([...target.options].some(o=>o.value===old))target.value=old;
        if(report.scope==='network'&&!old)by('figureScope').value='target';
        data=report;
        draw();
-       state.textContent=label+'شناسهٔ ابزار '+report.id.slice(0,8)+' · '+report.rows.length+' ردیف'+(report.status==='running'?' · نتایج موقت':'');
+       if(sameLive){
+         baseRun=r;
+         if(!by('xyFiles').hidden&&!cross(X.value))drawXY();
+       }else setupXY(r,report,keep);
+       state.textContent=label+(report.scope==='network'?'':'برای انتخاب محورهای کل شبکه یک مرحلهٔ سراسری انتخاب کنید. ')+'شناسهٔ ابزار '+report.id.slice(0,8)+' · '+report.rows.length+' ردیف'+(report.status==='running'?' · نتایج موقت':'');
        csv.href=url+'/csv';
        csv.hidden=box.hidden=false;
      }catch{
        if(ticket!==sequence)return;
-       data=null;
+       resetXY();by('xyPanel').hidden=true;data=null;
        state.textContent='نمایش گزارش ممکن نشد. «بازخوانی گزارش» را بزنید.';
      }
    }
