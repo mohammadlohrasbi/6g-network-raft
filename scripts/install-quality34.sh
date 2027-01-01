@@ -70,7 +70,7 @@ work=$(mktemp -d /root/quality34-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
 mkdir -p "$work"/{old,new}/{scripts,docs} docs
-files=(public/c-figures.js public/c-progress.js public/dynamic-c.html public/dynamic-c.js public/dynamic-tests.js server/bench-runner.js server/c-matrix.test.js server/c-series.js server/dynamic-c.js server/dynamic-routes.js server/dynamic-suite.js server/dynamic-tests.js server/execution-quality.js server/execution-quality.test.js server/research.js)
+files=(server/cellular-studies.js server/c-adaptive.js public/c-figures.js public/c-progress.js public/dynamic-c.html public/dynamic-c.js public/dynamic-tests.js server/bench-runner.js server/c-matrix.test.js server/c-series.js server/dynamic-c.js server/dynamic-routes.js server/dynamic-suite.js server/dynamic-tests.js server/execution-quality.js server/execution-quality.test.js server/research.js)
 for f in "${files[@]}"; do
   [[ ! -L "$f" ]]
   git show "$rev:$f" > "$work/new/$f"
@@ -88,8 +88,8 @@ for f in server/*.js public/*.js; do
   if [[ ! -e "$work/new/$f" ]]; then cp "$f" "$work/new/$f"; fi
 done
 for f in "${files[@]}"; do if [[ $f == *.js ]];then node --check "$work/new/$f";fi;done
-for f in c-follow c-series; do git show "$rev:server/$f.test.js" > "$work/new/server/$f.test.js"; done
-node --test "$work/new/server/"{execution-quality,matrix-flow,c-series,c-follow}.test.js "$work/new/server/rejection-causes.test.js" "$work/new/server/compare30.test.js" "$work/new/server/c-matrix.test.js"
+for f in c-follow c-series c-adaptive; do git show "$rev:server/$f.test.js" > "$work/new/server/$f.test.js"; done
+node --test "$work/new/server/"{execution-quality,c-adaptive,matrix-flow,c-series,c-follow}.test.js "$work/new/server/rejection-causes.test.js" "$work/new/server/compare30.test.js" "$work/new/server/c-matrix.test.js"
 node -e "const a=require('./server/research-cpu');const g=a.observeFabric();console.log('Fabric counters:',Object.keys(a.sample(g)).length)"
 url=http://127.0.0.1:3000
 probe(){
@@ -159,3 +159,23 @@ node -e "const d=require('./server/dynamic-c');if(!d.config({test:{name:'spread'
 trap - ERR
 echo PASS_QUALITY34
 node server/rejection-causes.js
+if [[ -n ${2:-} ]]; then
+node - "$2" <<'NODE'
+const fs=require('fs'),assert=require('node:assert/strict');
+const id=process.argv[2],dir='test-tools/dynamic-c';
+assert.match(id,/^[a-f0-9-]{36}$/);
+const rep=JSON.parse(fs.readFileSync(dir+'/'+id+'.json.series'));
+assert.ok(rep.plan.series.pilot&&rep.id===id);
+require('./server/execution-quality').pilot(rep,dir);
+for(const x of rep.stages)console.log(x.name,x.status,x.execution?.toolPct,x.execution?.devicePct,x.execution?.executedRows,x.execution?.issues.length);
+const tool=rep.stages.find(x=>x.name==='spread')?.toolId;
+assert.match(tool,/^[0-9a-f-]{36}$/);
+const study=JSON.parse(fs.readFileSync('test-tools/cellular-studies/'+tool+'.json'));
+const tx=study.rows.find(x=>x.phase==='submit'&&x.outcome==='valid').txid;
+const {observePeer}=require('./server/cellular-studies');
+Promise.all(Array.from({length:8},(_,i)=>observePeer(i+1,tx))).then(codes=>{
+ console.log('READ_ONLY_QSCC',codes.join(','));
+ assert.ok(codes.every(code=>code===0));
+}).catch(e=>{console.log(e.message.slice(0,180));process.exitCode=1});
+NODE
+fi

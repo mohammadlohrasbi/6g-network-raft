@@ -25,6 +25,9 @@ function finish(r){
  const q=t.quality;
  const outcomes=require('./rejection-causes').dynamic(r.rows);
  const issues=[];
+ const rankFailures=r.rows.filter(x=>x.diagnostic==='rank_failed').length;
+ if(rankFailures)issues.push('خطای رتبه‌بندی سلول‌ها در '+rankFailures+' نوبت');
+ if(t.name==='spread'&&t.status==='partial')issues.push('مشاهدات انتشار را در گزارش همتاها بررسی کنید');
  if(r.unstarted||r.rows.length<r.planned||!r.rows.length)issues.push('نوبت ارسال‌نشده');
  if(r.windowExpired||r.generation?.truncated)issues.push('پایان مهلت یا سقف تولید');
  if(r.relayIssues)issues.push('خطای واسطه');
@@ -62,6 +65,8 @@ function pilot(report,dir,selected){
        t.quality=summarize(job.rows,t.txNumber,t.expectedRows,!!r.config.population?.distribute);
      }
      finish(r);
+     if(r.execution&&t.name==='load'&&!r.config.seedPolicy&&t.quality?.reasons.counts)
+       r.execution.issues.push('آماده‌سازی UpdatePolicy غیرفعال بوده است');
      stage.originalStatus=stage.status;stage.originalToolStatus=stage.toolStatus;stage.toolStatus=t.status;stage.status=r.status;stage.execution=r.execution;
    }catch{/* Missing evidence cannot promote a stage. */}
  }

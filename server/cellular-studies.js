@@ -29,6 +29,22 @@ function decodeStatus(protos,bytes){
   catch(e){if(bytes.at(-1)!==10)throw e;tx=protos.ProcessedTransaction.deserializeBinary(bytes.subarray(0,-1));}
   return typeof tx.getValidationCode==='function'?tx.getValidationCode():tx.getValidationcode();
 }
+function peerTypes(){
+  const api=require('@hyperledger/fabric-protos');
+  const types=api.peer??api.protos;
+  if(!types?.ProcessedTransaction?.deserializeBinary)throw Error('ProcessedTransaction decoder unavailable');
+  return types;
+}
+async function observePeer(org,txid){
+  const protos=peerTypes();
+  if(!Number.isInteger(org)||org<1||org>8||!/^[a-f0-9]{64}$/.test(txid))throw Error('Invalid peer or transaction');
+  const host='peer0.org'+org+'.example.com';
+  const reply=await execFile('docker',['exec','-e','CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/admin-msp','-e',
+  'CORE_PEER_ADDRESS='+host+':'+(6051+org*1000),host,'peer','chaincode','query','-C',audit[0],'-n','qscc',
+  '-c',JSON.stringify({Args:['GetTransactionByID',audit[0],txid]}),'--raw'],{encoding:'buffer',timeout:5000,maxBuffer:2*1024*1024});
+  const bytes=reply.stdout;
+  return decodeStatus(protos,bytes);
+}
 async function execute(run,save){
   const sessions=new Map();
   const cancelled=()=>run.stop;
@@ -106,6 +122,7 @@ async function execute(run,save){
     });
   }
   async function spread(){
+    peerTypes();
     for(let i=0;i<n&&!cancelled();i++){
       let observations=[];
       const row=await write(1,audit,'Log',log(prefix+i),{phase:'submit',seq:i},txid=>{
@@ -114,12 +131,7 @@ async function execute(run,save){
           let error;
           do{
             try{
-              const host='peer0.org'+org+'.example.com';
-              const reply=await execFile('docker',['exec','-e','CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/admin-msp','-e',
-                'CORE_PEER_ADDRESS='+host+':'+(6051+org*1000),host,'peer','chaincode','query','-C',audit[0],'-n','qscc',
-                '-c',JSON.stringify({Args:['GetTransactionByID',audit[0],txid]}),'--raw'],{encoding:'buffer',timeout:5000,maxBuffer:2*1024*1024});
-              const bytes=reply.stdout, {protos}=require('@hyperledger/fabric-protos');
-              const observed=clock(),code=decodeStatus(protos,bytes);
+              const code=await observePeer(org,txid),observed=clock();
               record({phase:'peer',seq:i,org,txid,end_ms:observed,code,outcome:code===0?'valid':'invalid'});return;
             }catch(e){error=errorText(e);}
             await sleep(200);
@@ -176,4 +188,4 @@ async function execute(run,save){
     for(const pending of sessions.values()){const s=await pending.catch(()=>null);if(s){s.gateway.close();s.client.close();}}
   }
 }
-module.exports={execute,clock,paced};
+module.exports={execute,clock,paced,observePeer,decodeStatus};

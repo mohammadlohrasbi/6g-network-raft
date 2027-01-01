@@ -77,3 +77,14 @@ test('pilot runs only the three original base configurations under matrix pacing
  a.throws(()=>s.plan({...body,test:{...body.test,names:['raft']}}),/Invalid pilot/);
  a.throws(()=>s.plan({...body,series:{...body.series,levels}}),/Invalid pilot/);
 });
+test('resuming a load pilot without a policy requires consent and skips completed stages',()=>{
+ const old=s.plan(input).report;old.plan=input;old.status='stopped';
+ const req=require('./pilot33').pilot(old);
+ const b=s.plan(req,true,'ok');
+ const prior=b.report;prior.id='test';prior.stages[1].status='finished';
+ const review={id:'test',revision:0,completed:1,reviewed:true};
+ a.throws(()=>s.resume(prior,review,'ok'),/UpdatePolicy/);
+ const next=s.resume(prior,{...review,preparePolicy:true},'ok');
+ a.deepEqual(next.stages.map(x=>x.name),['load','spread']);
+ a.ok(next.stages[0].pair.info.policyKey);
+});

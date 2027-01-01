@@ -33,7 +33,16 @@ async function transmit({row,task,client,sleep,elapsed,halt,smart,relay}){
    if(rankPhone){
      row.radioState='ranking';
      const query=spatial?row:{...row,contract:'LocationBasedAssignment',channel:'datachannel'};
-     const cells=await client.rank(query).catch(e=>{row.diagnostic='rank_failed';throw e});
+     // Only retry the read-only RankCells evaluation. Never replay a write.
+     let cells;
+     try{cells=await client.rank(query)}
+     catch(e){
+       if((e.code!==4&&!/DEADLINE_EXCEEDED/.test(e.message))||halt()){row.diagnostic='rank_failed';throw e}
+       await sleep(250);
+       if(halt())return 'late';
+       row.rankRetries=(row.rankRetries||0)+1;
+       try{cells=await client.rank(query)}catch(err){row.diagnostic='rank_failed';throw err}
+     }
      const best=choose(cells,quality?null:task.last);
      const top=quality?best:cells[0];
      row.radioChecks.push({at:elapsed(),x:row.x,y:row.y,top:top.servingCell,sinrDb:top.sinrMilliDb/1000,selected:best.servingCell,selectedDb:best.sinrMilliDb/1000});

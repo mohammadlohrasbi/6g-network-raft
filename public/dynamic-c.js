@@ -142,7 +142,9 @@ function seriesReport(r){
      retry.onclick=()=>action(async()=>{
        if(active||!confirm('مراحل کامل حفظ می‌شوند. '+left.length+' مرحله با ثبت ماندگار اجرا خواهد شد. '+left.filter(t=>t.id).length+' مرحلهٔ قبلی دوباره از ابتدا اجرا می‌شود و ممکن است اثر تکراری داشته باشد. گزارش‌ها و سلامت شبکه را بررسی کرده‌اید؟'))return;
        if(faults&&!confirm('سلامت گره‌ها بررسی شده و '+faults+' قطع واقعی و موقت Orderer را تأیید می‌کنید؟'))return;
-       const result=await call('/resume-series',{id:report.id,revision:report.revision,completed:all.length-left.length,reviewed:true,confirm:true,confirmFault:faults>0});
+       const preparePolicy=!report.plan?.seedPolicy&&left.some(t=>t.name==='load');
+       if(preparePolicy&&!confirm('اجرای قبلی کلید UpdatePolicy نداشت. ثبت کلیدهای آزمایشی جداگانه پیش از اندازه‌گیری در مراحل باقی‌مانده را تأیید می‌کنید؟'))return;
+       const result=await call('/resume-series',{preparePolicy,id:report.id,revision:report.revision,completed:all.length-left.length,reviewed:true,confirm:true,confirmFault:faults>0});
        active=result.id;await poll();
      });box.append(retry);
    }

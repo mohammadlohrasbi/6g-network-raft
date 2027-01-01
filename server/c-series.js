@@ -50,7 +50,9 @@ function resume(prior,request,check){
  if(!prior?.matrix||prior.id!==request.id||request.reviewed!==true||request.revision!==prior.revision||
     request.completed!==prior.stages.filter(t=>t.status==='finished').length)
    throw Error('گزارش را دوباره باز و مراحل باقی‌مانده را بررسی کنید.');
- return plan({...prior.plan,test:{...prior.plan.test,confirmFault:request.confirmFault===true}},true,check,prior);
+ const needsKey=prior.stages.some(t=>t.status!=='finished'&&t.name==='load');
+ if(needsKey&&!prior.plan.seedPolicy&&request.preparePolicy!==true)throw Error('برای اجرای بار، آماده‌سازی UpdatePolicy را تأیید کنید.');
+ return plan({...prior.plan,seedPolicy:prior.plan.seedPolicy===true||request.preparePolicy===true,test:{...prior.plan.test,confirmFault:request.confirmFault===true}},true,check,prior);
 }
 function plan(body,live=false,check,prior){
  const {series:s,test}=body;

@@ -42,3 +42,10 @@ test('uncertain commit never retries',async()=>{
 test('stop during backoff does not issue a new request',async()=>{
  const r=await simulate('cancel');a.equal(r.status,'stopped');a.equal(r.rows.find(x=>x.rejectInfo).attempts,1);
 });
+test('one timeout in read-only ranking retries evaluation but sends the transaction only once',async()=>{
+ let reads=0,writes=0;
+ const result=await require('./c-adaptive').transmit({row:{contract:'LocationBasedAssignment'},task:{args:[],select(){}},smart:true,
+  sleep:async()=>{},halt:()=>false,elapsed:()=>0,client:{rank:async()=>{if(++reads===1)throw Object.assign(Error('timeout'),{code:4});return cells},
+  send:async()=>{writes++;return 'valid'}}});
+ a.equal(result,'valid');a.equal(reads,2);a.equal(writes,1);
+});
