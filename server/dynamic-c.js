@@ -20,6 +20,10 @@ function config(body={}){
  if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Invalid configuration');
  if(body.weights!==undefined&&(!Array.isArray(body.weights)||body.weights.length!==groups.length))throw Error('Nine weights required');
  const c={};
+ if(body.policyMode!=null){
+   if(!['independent','shared'].includes(body.policyMode))throw Error('Invalid policy mode');
+   c.policyMode=body.policyMode;
+ }
  if(body.population!==undefined){
    const pop=body.population;
    if(!pop||typeof pop!=='object'||Array.isArray(pop)||body.eco||body.finishFlows||body.waitForSlot||(body.test?.name==='suite'&&!pop.queue))
@@ -341,8 +345,8 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    r.sites=await client.sites();
    if(r.stop)return r;
    if(c.seedPolicy){
-     for(const [name,key] of [['policySetup','dc-'+r.id],['pairedPolicySetup',pair?.info.policyKey]]){
-       if(!key)continue;
+     {
+       const name='policySetup',key='dc-'+r.id;
        sample(r);
        if(r.stop)return r;
        const setup=r[name]={key,org:1,channel:'policychannel',contract:'UpdatePolicy',fn:'CreateBenchmarkPolicy',op:'write',outcome:'pending'};
@@ -351,6 +355,8 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
        if(setup.outcome!=='valid')throw Error('ثبت اولیهٔ سیاست معتبر نبود.');
        if(r.stop)return r;
      }
+     if(pair?.info.policyKey&&!r.stop)
+       await require('./policy-keys').seed(client,r,pair.info.policyKey,pair.info.policyKeyCount,()=>sample(r));
    }
    if(c.recordHeights&&!r.stop)await require('./c-ledger').snapshot(r,'before');
    if(r.stop)return r;

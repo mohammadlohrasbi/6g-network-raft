@@ -26,10 +26,12 @@ for(const [k,label] of Object.entries(seriesLabels)){
  if(k==='users')input.value='5, 10, 20';
  field.append(input);$('levels').append(field);
 }
+$('phaseMain').onclick=()=>applyPreset(true,true,'main');
+$('phaseRaft').onclick=()=>applyPreset(true,true,'raft');
 $('matrixPlan').onclick=()=>applyPreset(true);
 $('matrixFast').onclick=()=>{applyPreset(true,true)};
 $('atlasPlan').onclick=()=>applyPreset(false);
-function applyPreset(matrix,fast=false){
+function applyPreset(matrix,fast=false,phase='all'){
  if(active||locked||!catalog)return;
  const {base,levels}=CFigures.atlasPlan();
  for(const [k,v] of Object.entries(base))$(k).value=v;
@@ -40,6 +42,8 @@ function applyPreset(matrix,fast=false){
  if(matrix){
    $('pairName').value='suite';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
    $('suiteAll').click();
+   if(phase!=='all')suiteUI.select(suiteUI.names().filter(n=>phase==='raft'?n==='raft':n!=='raft'));
+   if(phase!=='all')$('popSeed').checked=true;
    if(fast)pairedUI.width(2);
  }else if($('pairName').value==='suite'){
    $('pairName').value='';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
@@ -47,7 +51,8 @@ function applyPreset(matrix,fast=false){
  budget();controls();
  $('note').textContent='طرح شش‌محوره آماده است. نوع آزمون همراه و برآورد را بررسی کنید. هنوز درخواستی ارسال نشده است.';
  if(matrix){
-   $('note').textContent='طرح جامع آماده شد. مراحل را پیش‌نمایش بگیرید و پیش از شروع، قطع‌های موقت را بررسی کنید.';
+   $('note').textContent=phase==='main'?'فاز اصلی آماده شد. ۱۹۵ مرحله، بدون قطع گره. هنوز درخواستی ارسال نشده است.':
+     phase==='raft'?'فقط ۱۳ مرحلهٔ Raft انتخاب شد. قطع موقت گره به تأیید جداگانه نیاز دارد.':'طرح جامع آماده شد. مراحل و قطع‌های موقت را پیش از شروع بررسی کنید.';
    $('pairPanel').scrollIntoView({block:'start'});
  }else $('seriesEstimate').scrollIntoView({block:'center'});
 };
@@ -203,11 +208,11 @@ $('seriesSaved').onclick=()=>action(async()=>{
 function values(){
  const test=pairedUI.values();
  return {series:seriesSpec(),test,population:{...fixedPopulation,requirePhones:true,phone:+$('phoneRate').value,sensor:+$('sensorRate').value,drain:!!test,follow:!!test},
-   recordHeights:$('recordHeights').checked,seedPolicy:$('popSeed').checked,rest:+$('rest').value,
+   policyMode:$('policyMode').value||'independent',recordHeights:$('recordHeights').checked,seedPolicy:$('popSeed').checked,rest:+$('rest').value,
    ...Object.fromEntries(fields.map(([k])=>[k,+$(k).value]))};
 }
 function controls(){
- $('matrixFast').disabled=$('matrixPlan').disabled=$('atlasPlan').disabled=$('seriesSaved').disabled=!!active||locked||!catalog;
+ $('phaseMain').disabled=$('phaseRaft').disabled=$('matrixFast').disabled=$('matrixPlan').disabled=$('atlasPlan').disabled=$('seriesSaved').disabled=!!active||locked||!catalog;
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
  $('resume').disabled=!!active||locked;
@@ -403,7 +408,7 @@ function show(r){
      tiles['جمع انتظار (s)']=num(sent.reduce((v,x)=>v+(x.waitMs||0),0)/1000);
    }
    tiles['مسیر کامل']=new Set(valid.filter(x=>x.kind==='flow'&&x.step===4&&!x.handover).map(x=>x.device)).size+'/'+(r.config.users+r.config.iot);
-   if(r.pairedPolicySetup)tiles['سیاست آزمون همراه']=r.pairedPolicySetup.outcome;
+   if(r.pairedPolicySetup)tiles['سیاست آزمون همراه']=(r.test?.policyMode==='independent'?'مستقل':'مشترک')+' · '+(r.pairedPolicySetups?.filter(x=>x.outcome==='valid').length??(r.pairedPolicySetup.outcome==='valid'?1:0))+' / '+(r.test?.policyKeyCount||1);
    if(r.policySetup)tiles['ثبت اولیهٔ سیاست']=r.policySetup.outcome;
    if(a.some(x=>x.diagnostic==='policy_missing'))tiles['سیاست یافت نشد']=a.filter(x=>x.diagnostic==='policy_missing').length;
    $('meta').textContent+=' · '+(r.config.population?(r.config.population.queue?'بار جمعیتی با صف':'بار جمعیتی با حذف'):r.config.eco?'کم‌مصرف':r.config.waitForSlot?'انتظار برای ظرفیت':'زمان‌بندی ثابت')+(r.config.finishFlows?' · اولویت مسیر':'');
@@ -529,7 +534,7 @@ $('redo').onclick=()=>action(async()=>{
  for(const k of ['users','iot','speed','seconds','seed','limit'])$(k).value=c[k];
  $('phoneRate').value=c.population.phone;$('sensorRate').value=c.population.sensor;
  $('recordHeights').checked=!!c.recordHeights;
- $('rest').value=rest;$('popSeed').checked=!!c.seedPolicy;
+ $('rest').value=rest;$('popSeed').checked=!!c.seedPolicy;$('policyMode').value=c.policyMode||'shared';
  suiteUI.select(names);
  for(const [key,value] of Object.entries(spec)){
    const field=$('pair_'+key);
@@ -558,6 +563,8 @@ $('start').onclick=()=>action(async()=>{
    if(!confirm('بدون آماده‌سازی، UpdatePolicy کلید معتبری ندارد. ثبت سیاست آزمایشی جداگانه پیش از سنجش برای هر اجرا و در صورت نیاز ابزار همراه را تأیید می‌کنید؟ برای بازگشت به طراحی، لغو را بزنید.'))return;
    input.seedPolicy=true;
  }
+ if(input.policyMode==='independent'&&input.test&&(!input.test.names||input.test.names.some(n=>['load','payload','workers','parallel','tools'].includes(n)))&&
+    !confirm('آماده‌سازی جداگانهٔ حداکثر '+(input.test.txNumber||10)+' سیاست برای هر مرحلهٔ نوشتن UpdatePolicy با Caliper، پیش از سنجش، روی دفترکل ثبت می‌شود. ادامه می‌دهید؟'))return;
  if(input.series){
    const plan=await call('/preview',input),n=plan.series.stages.length;
    const faults=plan.series.stages.filter(t=>t.name==='raft'||input.test?.name==='raft').length;

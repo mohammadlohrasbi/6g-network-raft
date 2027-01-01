@@ -66,6 +66,14 @@ test('design preset sends actual suite fields and clears both consents',()=>{
  a.equal(fast.test.width,2);a.equal(fast.test.confirmFault,false);a.equal(get("allow").checked,false);
  const b=s.plan(fast);a.equal(b.stages.length,208);a.equal(b.stages[0].pair.info.conditions[0].width,2);
  a.deepEqual(b.report.stages.map(x=>x.requests),s.plan(req).report.stages.map(x=>x.requests));
+ for(const [button,n] of [['phaseMain',195],['phaseRaft',13]]){
+   const input=vm.runInContext("$('"+button+"').click();values()",ctx);
+   const stages=s.plan(input).report.stages;
+   a.equal(stages.length,n);a.ok(stages.every(t=>(t.name==='raft')===(n===13)));
+   a.equal(input.policyMode,'independent');a.ok(!input.test.confirmFault);a.equal(get('faultCheck').checked,false);
+   a.equal(get('allow').checked,false);
+   if(n===13)a.throws(()=>s.plan(input,true,'ok'),/Orderer/);
+ }
 });
 test('pilot runs only the three original base configurations under matrix pacing',()=>{
  const prior=s.plan(input).report;
@@ -100,4 +108,18 @@ test('explicit fast pilot preserves measured workload, seeds policy and excludes
  a.ok(bundle.stages.slice(0,2).every(t=>t.pair.info.conditions.every(c=>c.width===2)));
  a.equal(previous.plan.test.width,1);
  a.throws(()=>pilot(previous));
+});
+test('guarded main series keeps fast settings, splits off Raft and seeds separate Caliper keys',()=>{
+ const {pilot}=require('./pilot33'),{mainPlan}=require('./phase38');
+ const prior=s.plan(input).report;prior.status='stopped';prior.plan=input;
+ const p=s.plan(pilot(prior),true,'ok').report;p.status='partial';
+ const fast=s.plan(pilot(p,'--fast-with-policy'),true,'ok').report;
+ fast.status='finished';for(const t of fast.stages)Object.assign(t,{status:'finished',unstarted:0});
+ const main=mainPlan(fast);
+ const b=s.plan(main,true,'ok');
+ a.equal(b.stages.length,195);a.equal(b.stages[0].pair.info.policyKeyCount,10);
+ a.equal(s.plan({...main,policyMode:'shared'}).stages[0].pair.info.policyKeyCount,1);
+ a.equal(b.stages.find(t=>t.name==='blocks').pair.info.policyKeyCount,1);
+ a.equal(b.stages.find(t=>t.name==='reads').pair.info.policyKeyCount,undefined);
+ fast.stages[0].unstarted=1;a.throws(()=>mainPlan(fast));
 });

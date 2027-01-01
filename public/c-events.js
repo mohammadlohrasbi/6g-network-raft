@@ -34,7 +34,8 @@ const CEvents=(()=>{
  function rows(r){
    const a=[];
    if(r.policySetup)a.push({...r.policySetup,kind:'setup'});
-   if(r.pairedPolicySetup)a.push({...r.pairedPolicySetup,kind:'paired'});
+   if(r.pairedPolicySetups)for(const tx of r.pairedPolicySetups)a.push({...tx,kind:'paired'});
+   else if(r.pairedPolicySetup)a.push({...r.pairedPolicySetup,kind:'paired'});
    return a.concat(r.rows);
  }
  function csv(r,list){

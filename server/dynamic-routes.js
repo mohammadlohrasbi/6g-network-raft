@@ -205,6 +205,10 @@ function mount(router,ready){
      if(!check||current||require('./gossip').busy()||require('./ledger-admin').busy())
        throw Error('Network not ready or busy');
      if(!body.seedPolicy)throw Error('Pilot needs explicit UpdatePolicy setup. Use dashboard resume with confirmation.');
+     if(body.consoleAction==='--check38'){
+       health();
+       return require('./phase38').probe(check);
+     }
      const bundle=series.plan(body,true,check),{pair,config}=bundle.stages[0];
      const r=engine.newRun(config,'fabric');
      r.checkId=check;r.series=bundle.report;r.series.id=r.id;r.test=pair.info;

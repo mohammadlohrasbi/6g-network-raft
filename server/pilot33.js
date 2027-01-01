@@ -25,6 +25,10 @@ function read(dir,id,mode){
  assert.match(id,/^[0-9a-f-]{36}$/);
  const prior=JSON.parse(fs.readFileSync(path.join(dir,id+'.json.series')));
  assert.equal(prior.id,id);
+ if(mode==='--check38'||mode==='--main195'){
+   const body=require('./phase38').mainPlan(prior);
+   return {...body,consoleAction:mode};
+ }
  return pilot(prior,mode);
 }
 function listen(dir,launch){
@@ -42,9 +46,16 @@ function listen(dir,launch){
      const st=fs.lstatSync(file);
      assert.ok(st.isFile()&&st.uid===0&&Math.abs(Date.now()-st.mtimeMs)<10000);
      fs.renameSync(file,root+'/used');
-     const [inv,id,mode]=fs.readFileSync(root+'/used','utf8').trim().split(' ');
+     const [inv,id,mode,probeId]=fs.readFileSync(root+'/used','utf8').trim().split(' ');
      assert.equal(inv,process.env.INVOCATION_ID);
-     const run=launch(read(dir,id,mode));
+     const body=read(dir,id,mode);
+     if(mode==='--main195'){
+       assert.match(probeId,/^[a-f0-9-]{36}$/);
+       const result=JSON.parse(fs.readFileSync(path.join(dir,'../research',probeId+'.json')));
+       assert.equal(result.id,probeId);
+       require('./phase38').verifyProbe(result);
+     }
+     const run=launch(body);
      fs.writeFileSync(root+'/result',run+'\n');
    }catch(e){fs.writeFileSync(root+'/result','STOP '+e.message+'\n');}
  },500).unref();

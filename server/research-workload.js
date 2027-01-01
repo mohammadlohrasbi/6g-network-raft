@@ -11,7 +11,10 @@ exports.createWorkloadModule = () => {
     async initializeWorkloadModule(index, workers, round, args, adapter, context) {
       file = args.traceDirectory && path.join(args.traceDirectory, 'trace-' + index + '.json');
       const measured = Object.create(adapter);
-      let cursor=index, sequence=0;
+      let cursor=index, sequence=0, policyCursor=index;
+      if(args.policyKeys&&(!Number.isInteger(workers)||workers<1||!Number.isInteger(index)||index<0||index>=workers||
+         args.contractName!=='UpdatePolicy'||args.queryOnly||!args.policyKey||args.policyKeys[0]!==args.policyKey||
+         new Set(args.policyKeys).size!==args.policyKeys.length))throw Error('Invalid policy workload');
       measured.sendRequests = async request => {
         // Existing installations can have an older generated generic-write.js.
         // Correct typed parameters before measuring bytes or adding padding.
@@ -20,7 +23,13 @@ exports.createWorkloadModule = () => {
           if(args.contractName==='VerifyIdentity')request.contractArguments[1]=i%5===0?'false':'true';
           if(args.contractName==='LocationBasedAntennaConfig')request.contractArguments[0]='antenna-'+(1+i%8);
         }
-        if(args.policyKey && !args.queryOnly)request.contractArguments[0]=args.policyKey;
+        if(args.policyKey && !args.queryOnly){
+          // Each worker owns a disjoint stride; reserve the slot before any await.
+          const key=args.policyKeys?args.policyKeys[policyCursor]:args.policyKey;
+          if(!key)throw Error('UpdatePolicy key pool exhausted');
+          policyCursor+=workers;
+          request.contractArguments[0]=key;
+        }
         const size = request.contractArguments.reduce((sum, arg) => sum + Buffer.byteLength(String(arg)), 0);
         let bytes = size;
         if (args.argBytes) {

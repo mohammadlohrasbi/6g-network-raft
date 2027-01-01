@@ -623,7 +623,7 @@ function runCaliperTarget(target, opts, job) {
           workload.arguments.routing={orgs,msps};
         }
         if(opts.policyKey && target.channel==='policychannel' && target.contract==='UpdatePolicy' && !opts.queryOnly)
-          workload.arguments.policyKey=opts.policyKey;
+          Object.assign(workload.arguments,{policyKey:opts.policyKey,...(opts.policyKeys?{policyKeys:opts.policyKeys}:{})});
         workload.arguments.argBytes = opts.argBytes;
         workload.arguments.queryOnly = opts.queryOnly;
         if (opts.queryOnly) benchmark.test.rounds[0].label = 'read-' + target.contract;
@@ -910,6 +910,7 @@ function startJob(body = {}, researchTrace = false) {
   options.researchTrace = researchTrace;
   if (researchTrace) {
     if(body.policyKey && /^dc-[a-f0-9-]{36}$/.test(body.policyKey))options.policyKey=body.policyKey;
+    if(body.policyKeys)options.policyKeys=require('./policy-keys').verify(body.policyKeys,options.policyKey,options.txNumber);
     if(body.routing)options.routing=body.routing;
     options.argBytes = body.argBytes;
     options.queryOnly = body.queryOnly === true;

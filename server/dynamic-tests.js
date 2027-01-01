@@ -54,7 +54,12 @@ function prepare(spec,c,live,check,adapter,width){
  if(type==='research'){
    info.expectedRows=info.targets*info.conditions.length*info.repeat;
    if(c.seedPolicy&&child.targets.some(t=>t.channel==='policychannel'&&t.contract==='UpdatePolicy')&&
-     info.conditions.some(x=>!x.queryOnly))info.policyKey='dc-'+child.id;
+     info.conditions.some(x=>!x.queryOnly)){
+     info.policyKey='dc-'+child.id;
+     // Unversioned saved plans retain the historical shared-key workload.
+     info.policyMode=c.policyMode==='independent'&&info.conditions.some(x=>x.tool==='caliper'&&!x.queryOnly)?'independent':'shared';
+     info.policyKeyCount=info.policyMode==='independent'?child.txNumber:1;
+   }
  }
  let task,done=false;
  function sync(){
@@ -77,6 +82,9 @@ function prepare(spec,c,live,check,adapter,width){
        if(parent.pairedPolicySetup?.outcome!=='valid'||parent.pairedPolicySetup.key!==info.policyKey)
          throw Error('سیاست آزمون همراه آماده نیست.');
        child.policyKey=info.policyKey;
+       child.policyMode=info.policyMode;
+       const pool=require('./policy-keys').committed(parent,info);
+       if(info.policyMode==='independent')child.policyKeys=pool;
      }
      child.dynamicId=parent.id;
      if(type==='research'&&c.population?.distribute){

@@ -72,7 +72,7 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
   let minFreeBytes = os.freemem();
   let peakSwap=swapUsed();
   const energy=startCounter(process.env.RESEARCH_ENERGY_COUNTER_UJ);
-  const job = runner.startJob({...condition,routing, policyKey:run.policyKey, repeat:1, concurrency:width, org:1, policy:'any',
+  const job = runner.startJob({...condition,routing, policyKey:run.policyKey, policyKeys:condition.tool==='caliper'?run.policyKeys:undefined, repeat:1, concurrency:width, org:1, policy:'any',
     keyPrefix:'r' + run.id + '-' + rep + '-' + level + '-' + offset, txNumber:run.txNumber,
     selection:{mode:'targets',targets:batch,includeAntennaDep:true,includeReadOnly:condition.queryOnly===true}}, true);
   run.current = {job:job.id, level, rep, batch};
@@ -124,6 +124,8 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
     }
     const valid = job.status === 'finished' && !!row?.ok && verified;
     run.rows.push({
+      policyMode:target.contract==='UpdatePolicy'&&!condition.queryOnly&&run.policyKey?
+        (condition.tool==='caliper'?run.policyMode||'shared':'shared'):undefined,
       ...target,...measured,...row?.peerBlocks,...routed,causes:row?.causes??null,
       tape_connections:condition.connections ?? null,
       tape_clients_per_connection:condition.clientsPerConn ?? null,
@@ -155,6 +157,13 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
 async function execute(run) {
   try {
     const groups=fabricCpu.observeFabric();
+    if(run.setupOnlyPolicy){
+      const client=require('./dynamic-c').gatewayClient();
+      try{
+        run.policyKeys=await require('./policy-keys').seed(client,run,run.policyKey,run.txNumber,()=>save(run));
+      }finally{await client.close()}
+      run.started=stamp();save(run);
+    }
     for (let rep = 1; rep <= run.repeat; rep++) {
       // Rotate the first condition to distribute startup and ledger growth across levels.
       for (let i = 0; i < run.conditions.length; i++) {
