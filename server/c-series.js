@@ -138,6 +138,7 @@ async function execute({report,stages},first,{save,run,activate,ready,health,wai
        stage.peakWaiting=r.generation?.peakWaiting;
        stage.drainBudgetMs=r.generation?.drainBudgetMs;
        stage.unstarted=r.unstarted;
+       stage.execution=r.execution;
        stage.toolId=pair.info.id;stage.toolStatus=pair.info.status;
        stage.error=r.error||pair.info.error||r.reason;
        if(r.status==='finished'&&pair.info.status!=='finished')r.status='partial';

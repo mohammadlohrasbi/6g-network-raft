@@ -62,6 +62,10 @@ test('design preset sends actual suite fields and clears both consents',()=>{
  const req=vm.runInContext("catalog={};pairedUI.init(catalog);$('seed').value=42;$('matrixPlan').click();values()",ctx);
  a.equal(s.plan(req).stages.length,208);a.equal(req.test.confirmFault,false);a.equal(get('allow').checked,false);
  a.match(get('matrixHint').textContent,/208/);
+ const fast=vm.runInContext("$('matrixFast').click();values()",ctx);
+ a.equal(fast.test.width,2);a.equal(fast.test.confirmFault,false);a.equal(get("allow").checked,false);
+ const b=s.plan(fast);a.equal(b.stages.length,208);a.equal(b.stages[0].pair.info.conditions[0].width,2);
+ a.deepEqual(b.report.stages.map(x=>x.requests),s.plan(req).report.stages.map(x=>x.requests));
 });
 test('pilot runs only the three original base configurations under matrix pacing',()=>{
  const prior=s.plan(input).report;

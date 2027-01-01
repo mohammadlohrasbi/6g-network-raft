@@ -94,7 +94,10 @@ const pairedUI=(()=>{
    line('p',(t.follow?'تولید تا پایان ابزار · سقف ایمنی '+Math.floor(t.maxSeconds)+' ثانیه · ':'سقف '+t.cycles+' چرخه · '+t.maxSeconds+' ثانیهٔ اسمی · '+(t.timeLimit?'مهلت '+t.timeLimit+' ثانیه · ':''))+(t.requests?
      t.targets+' هدف × '+t.conditions.length+' شرط × '+t.repeat+' تکرار × '+t.txNumber+' درخواست = '+t.requests:
      t.role||t.count+' نمونه در مرحله'));
-   if(t.expectedRows)line('p','ردیف‌های مورد انتظار '+t.expectedRows+(t.completeRows==null?'':' · کامل '+t.completeRows+' · ناقص '+t.incompleteRows+' · بدون نتیجه تا این لحظه '+t.remainingRows));
+   if(t.quality){
+     const q=t.quality;
+     line('p','اجرای ابزار '+q.executed+' از '+q.expected+' ردیف · موفق '+q.success+' · رد '+q.rejected+' · نرخ موفقیت در نتایج دارای شمارش کامل '+(q.successPct==null?'—':q.successPct+'٪'));
+   }else if(t.expectedRows)line('p','ردیف‌های مورد انتظار '+t.expectedRows+(t.completeRows==null?'':' · کامل '+t.completeRows+' · ناقص '+t.incompleteRows+' · بدون نتیجه تا این لحظه '+t.remainingRows));
    if(t.nominalSeconds){
      const note=line('p','زمان اسمی ارسال بار همراه '+t.nominalSeconds+' ثانیه، بدون راه‌اندازی و انتظار پاسخ. '+(t.nominalSeconds>=(t.follow?t.maxSeconds:(t.timeLimit??t.maxSeconds))?'سقف زمان کوتاه است. نرخ دستگاه یا حجم آزمون را کاهش دهید.':'برای اجرای کامل زمان اضافه در نظر بگیرید.'));
      if(t.nominalSeconds>=(t.follow?t.maxSeconds:(t.timeLimit??t.maxSeconds)))note.style.color='#ad3400';
@@ -103,6 +106,11 @@ const pairedUI=(()=>{
    if(t.conditions)line('small',t.conditions.map(c=>[c.tool,c.tps+' TPS',c.workers&&'W'+c.workers,c.argBytes&&c.argBytes+' B',c.width&&'×'+c.width,c.burst&&'B'+c.burst+' C'+c.connections+' U'+c.clientsPerConn].filter(Boolean).join(' ')).join('  |  ')).dir='ltr';
    if(t.minPreparation)line('p','حداقل '+t.minPreparation+' نوبت آماده‌سازی · زودترین شروع نظری ابزار در ثانیهٔ '+t.earliestSeconds+' · تأخیر پاسخ و رومینگ می‌تواند شروع را عقب بیندازد.');
    if(!t.id){line('p',r.mode==='preview'?'فقط طرح آزمون · نمودار زیر مربوط به یک چرخهٔ C است.':t.status==='not_started'?'آزمون همراه شروع نشد. علت را در نتایج ببینید.':'آزمون همراه هنوز شروع نشده است.');return;}
+   if(r.execution){
+     const e=r.execution;
+     line('p','درخواست‌های دستگاه‌ها · '+e.deviceSuccess+' موفق از '+e.deviceTotal+' ارسال · '+(e.devicePct==null?'—':e.devicePct+'٪'));
+     if(e.issues.length)line('p',e.issues.join(' · '));
+   }
    line('p',[t.status,t.rows+' ردیف',t.started,t.id,t.error].filter(Boolean).join(' · '));
    const a=line('div','');a.className='row';
    const research=t.type==='research';
@@ -115,5 +123,5 @@ const pairedUI=(()=>{
    for(const [k,v] of Object.entries(formats))link(v,'/api/network-ops/'+t.type+'/'+encodeURIComponent(t.id)+'/'+k);
    line('small','خروجی‌های بخش بعد فقط برای جریان C هستند. توقف را از همین صفحه انجام دهید.');
  }
- return {init,values,show};
+ return {init,values,show,width:n=>{inputs.width.value=String(n)}};
 })();

@@ -112,6 +112,7 @@ function mount(router,ready){
      r.status='interrupted';if(r.test?.status==='running')r.test.status='interrupted';
      for(const row of r.rows)if(row.outcome==='pending')row.outcome='unconfirmed';
    }
+   require('./execution-quality').pilot(r.series,dir,r);
    respond(r);
  });
  router.post('/dynamic-c/stop',(req,res)=>{
@@ -127,6 +128,7 @@ function mount(router,ready){
        if(current||!uuid.test(req.body.id)||req.body.confirm!==true)return res.sendStatus(409);
        prior=JSON.parse(fs.readFileSync(file(req.body.id)+'.series','utf8'));
        if(!prior.matrix||prior.id!==req.body.id)throw Error('سری جامع پیدا نشد.');
+       require('./execution-quality').pilot(prior,dir);
        c=engine.config(prior.plan);
      }else if(action==='resume'){
        if(current||!uuid.test(req.body.id)||req.body.reviewed!==true)return res.sendStatus(409);

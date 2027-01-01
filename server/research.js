@@ -77,12 +77,19 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
     selection:{mode:'targets',targets:batch,includeAntennaDep:true,includeReadOnly:condition.queryOnly===true}}, true);
   run.current = {job:job.id, level, rep, batch};
   save(run);
-  while (job.status === 'running') {
-    await new Promise(resolve => setTimeout(resolve, 500));
+  function sampleResources(){
     energy?.sample();
     const swap=swapUsed();
     if(swap!=null)peakSwap=Math.max(peakSwap??0,swap);
     minFreeBytes = Math.min(minFreeBytes, os.freemem());
+  }
+  // Keep the 500 ms resource sampling interval without delaying the next wave.
+  if(job.completion){
+    const timer=setInterval(sampleResources,500);
+    try{await job.completion}finally{clearInterval(timer)}
+    sampleResources();
+  }else while(job.status==='running'){
+    await new Promise(resolve=>setTimeout(resolve,500));sampleResources();
   }
   const joules=energy?.finish() ?? null;
   const cpuEnd = cpuTotals();
@@ -132,7 +139,7 @@ async function measureWave(run, condition, rep, level, width, offset, groups) {
       responses_ok:condition.queryOnly?row?.reported?.committed:null,
       ...(condition.queryOnly?{client_valid_tps:null,committed_args_bps:null}:{}), requested_kbps:condition.requested_kbps??null, measured_send_tps:row?.reported?.sendRate ?? null, rep, level, tool:condition.tool, target_tps:condition.tps,
       workers:condition.tool === 'caliper' ? condition.workers : null,
-      job:job.id, start:job.startedAt, end:job.finishedAt, ok:valid,
+      job:job.id, jobStatus:job.status, start:job.startedAt, end:job.finishedAt, ok:valid,
       throughput_tps:condition.queryOnly?null:row?.reported?.throughput ?? null, latency_avg_ms:valid && row.latencyReported ? row.latencyAvg : null,
       host_cpu_pct:ticks > 0 ? 100 * (1 - (cpuEnd.idle - cpuStart.idle) / ticks) : null,
       host_min_free_bytes:minFreeBytes, committed:condition.queryOnly?null:row?.reported?.committed ?? null, rejected:row?.reported?.rejected ?? null,
@@ -162,7 +169,8 @@ async function execute(run) {
       }
       if (run.stop) break;
     }
-    run.status = run.stop ? 'cancelled' : run.rows.every(r => r.ok && (r.responses_ok??r.committed) === run.txNumber) ? 'finished' : 'partial';
+    run.quality=require('./execution-quality').summarize(run.rows,run.txNumber,run.targets.length*run.conditions.length*run.repeat,!!run.distribution);
+    run.status=run.stop?'cancelled':run.quality.complete?'finished':'partial';
   } catch (err) {
     run.status = 'failed';
     run.error = err.message;

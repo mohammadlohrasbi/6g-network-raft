@@ -12,7 +12,7 @@ async function run(name,until,delay=0,status='finished',stop=Infinity,rate=1){
    async launch(job){
      starts++;job.status='running';
      await sleep(until);
-     job.rows.push({ok:true,committed:1});
+     job.rows.push({tool:'caliper',ok:true,committed:1,rejected:0});
      job.status=job.stop?'cancelled':status;
    }};
  const pair=tools.prepare({name,scope:'network',confirmFault:true},c,true,null,adapter);

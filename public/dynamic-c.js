@@ -27,8 +27,9 @@ for(const [k,label] of Object.entries(seriesLabels)){
  field.append(input);$('levels').append(field);
 }
 $('matrixPlan').onclick=()=>applyPreset(true);
+$('matrixFast').onclick=()=>{applyPreset(true,true)};
 $('atlasPlan').onclick=()=>applyPreset(false);
-function applyPreset(matrix){
+function applyPreset(matrix,fast=false){
  if(active||locked||!catalog)return;
  const {base,levels}=CFigures.atlasPlan();
  for(const [k,v] of Object.entries(base))$(k).value=v;
@@ -39,6 +40,7 @@ function applyPreset(matrix){
  if(matrix){
    $('pairName').value='suite';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
    $('suiteAll').click();
+   if(fast)pairedUI.width(2);
  }else if($('pairName').value==='suite'){
    $('pairName').value='';$('pairName').dispatchEvent(new Event('change',{bubbles:true}));
  }
@@ -80,7 +82,7 @@ function seriesBudget(){
  if(multi){
    const names=c.test.names,total=n*names.length;
    $('seriesEstimate').textContent=$('matrixHint').textContent=!total?'آزمون انتخاب کنید.':n>30||total>208?'حداکثر ۳۰ وضعیت و ۲۰۸ مرحله مجاز است.':
-     n+' وضعیت × '+names.length+' آزمون = '+total+' مرحله · '+(names.includes('raft')?n:0)+' قطع موقت · استراحت بین مراحل '+s.rest+' ثانیه · زمان واقعی تابع ابزار است.';
+     n+' وضعیت × '+names.length+' آزمون = '+total+' مرحله · '+(names.includes('raft')?n:0)+' قطع موقت · استراحت بین مراحل '+s.rest+' ثانیه · '+(c.test.width===2?'دو قرارداد هم‌زمان در آزمون‌های پژوهشی، به‌جز آزمون موازی · بار هم‌زمان بیشتر':'اجرای عادی');
    $('start').textContent='شروع طرح جامع روی Fabric';
    return;
  }
@@ -115,10 +117,20 @@ function seriesReport(r){
    }
    box.append(intro);
    const progress=document.createElement('progress');progress.max=all.length;progress.value=all.length-left.length;progress.style.width='100%';box.append(progress);
+   const extra=['executedRows','expectedRows','toolSuccess','toolRejected','toolPct','deviceSuccess','deviceTotal','devicePct'];
+   const percent=v=>v==null?'—':v+'٪';
+   for(const [i,t] of all.entries()){
+     const cells=i===0?['اجرای ابزار','موفقیت ابزار','موفقیت دستگاه‌ها']:null;
+     if(cells)for(const v of cells)table.rows[0].insertCell().textContent=v;
+     const e=t.execution;
+     for(const v of [e?.expectedRows?e.executedRows+'/'+e.expectedRows:'—',percent(e?.toolPct),percent(e?.devicePct)])table.rows[i+1].insertCell().textContent=v;
+     if(e?.withRejections&&t.status==='finished')table.rows[i+1].cells[10].append(' با رد درخواست');
+     if(e?.issues?.length)table.rows[i+1].cells[10].append(' · '+e.issues.join('، '));
+   }
    const csv=document.createElement('button');csv.type='button';csv.textContent='جدول مراحل CSV';
    csv.onclick=()=>{
-     const keys='name axis rep users iot speed limit tps slots requests status id toolId toolStatus sent valid valid_tps kbps p95_ms successful durationMs clockDelayMs generatedTps peakWaiting drainBudgetMs unstarted'.split(' ');
-     download('csv','\uFEFF'+[keys,...all.map(t=>keys.map(k=>t[k]??''))].map(a=>a.join(',')).join('\r\n'),'text/csv');
+     const keys='name axis rep users iot speed limit tps slots requests status id toolId toolStatus sent valid valid_tps kbps p95_ms successful durationMs clockDelayMs generatedTps peakWaiting drainBudgetMs unstarted'.split(' ').concat(extra);
+     download('csv','\uFEFF'+[keys,...all.map(t=>keys.map(k=>t[k]??t.execution?.[k]??''))].map(a=>a.join(',')).join('\r\n'),'text/csv');
    };
    box.append(csv);
    const label=k=>Array.from($('pairName').options).find(x=>x.value===k)?.textContent||k;
@@ -136,11 +148,11 @@ function seriesReport(r){
    }
    for(const [i,t] of all.entries()){
      const row=table.rows[i+1];row.cells[0].textContent=(i+1)+' · '+label(t.name);
-     if(t.error)row.lastChild.append(' · '+t.error);
+     if(t.error)row.cells[10].append(' · '+t.error);
      if(t.id&&report.status!=='running'){
        const button=document.createElement('button');button.type='button';button.textContent='نتایج و نمودار';
        button.onclick=()=>action(async()=>{if(!active){show(await call('/'+t.id));location.hash='cf-panel'}});
-       row.lastChild.append(button);
+       row.cells[10].append(button);
      }
    }
  }
@@ -189,7 +201,7 @@ function values(){
    ...Object.fromEntries(fields.map(([k])=>[k,+$(k).value]))};
 }
 function controls(){
- $('matrixPlan').disabled=$('atlasPlan').disabled=$('seriesSaved').disabled=!!active||locked||!catalog;
+ $('matrixFast').disabled=$('matrixPlan').disabled=$('atlasPlan').disabled=$('seriesSaved').disabled=!!active||locked||!catalog;
  $('start').disabled=!!active||locked||!$('allow').checked||!catalog;
  $('preview').disabled=!!active||locked||!catalog;
  $('resume').disabled=!!active||locked;
@@ -304,7 +316,8 @@ function show(r){
  $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
  if(r.series?.restLeft)$('state').textContent='استراحت بین اجراها';
  if(r.status==='running'&&r.phoneService?.state==='supplement')$('state').textContent='تکمیل سرویس گوشی‌ها';
- if(r.completedWithRejections&&r.status==='finished')$('state').textContent='کامل با رد رادیویی';
+ if(r.execution?.withRejections&&r.status==='finished')$('state').textContent='اجرا کامل شد، برخی درخواست‌ها رد شدند';
+ else if(r.completedWithRejections&&r.status==='finished')$('state').textContent='کامل با رد رادیویی';
  const box=$('orgSummary'),totals=r.test?.orgTotals;
  box.hidden=!r.config.population?.distribute;
  box.replaceChildren();
@@ -393,7 +406,7 @@ function show(r){
    const prep=r.preparation,goal=r.config.users+r.config.iot;
    const hit=new Set(a.filter(x=>['valid','read_ok'].includes(x.outcome)).map(x=>x.channel+'/'+x.contract)).size;
    const done=new Set(valid.filter(x=>x.kind==='flow'&&x.step===4&&!x.handover).map(x=>x.device)).size;
-   const label=({planned:'در انتظار',not_started:'شروع نشد',running:'در حال اجرا',finished:'پایان موفق',failed:'خطا',partial:'ناقص',cancelled:'لغو شد'})[r.test.status]||r.test.status;
+   const label=({planned:'در انتظار',not_started:'شروع نشد',running:'در حال اجرا',finished:'پایان اجرا',failed:'خطا',partial:'ناقص',cancelled:'لغو شد'})[r.test.status]||r.test.status;
    panel.textContent=['پوشش موفق '+hit+' از '+catalog.targets.length,'مسیر کامل '+done+' از '+goal,'ابزار همراه '+label,
      prep?.pairedStart!=null?'شروع ابزار در ثانیهٔ '+num(prep.pairedStart/1000):'',
      r.status==='partial'&&done<goal?'مسیر '+(goal-done)+' دستگاه کامل نشد.':'',

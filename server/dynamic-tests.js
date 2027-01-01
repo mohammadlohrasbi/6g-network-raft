@@ -62,6 +62,7 @@ function prepare(spec,c,live,check,adapter,width){
    if(type==='research'){
      if(child.orgTotals)info.orgTotals=child.orgTotals;
      info.causes=require('./rejection-causes').companion(child.rows);
+     info.quality=child.quality??require('./execution-quality').summarize(child.rows,child.txNumber,info.expectedRows,!!child.distribution);
      info.completeRows=child.rows.filter(row=>row.ok&&(row.responses_ok??row.committed)===child.txNumber).length;
      info.incompleteRows=child.rows.length-info.completeRows;
      info.remainingRows=Math.max(0,info.expectedRows-child.rows.length);

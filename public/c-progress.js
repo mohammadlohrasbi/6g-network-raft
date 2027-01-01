@@ -14,9 +14,9 @@ function scenarioProgress(r,targets){
     const t=r.test;
     const closed=rows.filter(x=>x.outcome&&x.outcome!=='pending').length;
     const byRows=t.expectedRows>0;
-    const tool=byRows?pct(t.completeRows||0,t.expectedRows):t.status==='finished'?100:null;
+    const tool=byRows?pct(t.quality?.executed??t.completeRows??0,t.expectedRows):t.status==='finished'?100:null;
     return {goal:tool,capacity:pct(closed,limit),
-      goalNote:byRows?(t.completeRows||0)+' از '+t.expectedRows+' ردیف کامل · '+(t.incompleteRows||0)+' ناقص':
+      goalNote:byRows?(t.quality?.executed??t.completeRows??0)+' از '+t.expectedRows+' ردیف اجراشده · '+(t.completeRows||0)+' ردیف با موفقیت کامل':
        t.status==='finished'?'مطالعه پایان یافت':'پیشرفت عددی برای این مطالعه گزارش نمی‌شود.',
       capacityNote:closed+' تعیین‌تکلیف از '+limit+' نوبت تولیدشده · '+ok.length+' موفق · '+
        (r.generation.state==='live'?'تولید ادامه دارد':'تولید بسته شد')};
@@ -34,7 +34,7 @@ function scenarioProgress(r,targets){
   }
   if((!t||r.config.population?.drain)&&!r.config.eco)phase('پاسخ موفق',ok.length,limit);
   if(t){
-    if(t.expectedRows>0)phase('ردیف کامل ابزار',t.completeRows??0,t.expectedRows);
+    if(t.expectedRows>0)phase('ردیف اجراشدهٔ ابزار',t.quality?.executed??t.completeRows??0,t.expectedRows);
     else phase('پایان موفق ابزار',Number(t.status==='finished'),1);
   }
   const score=phases.reduce((v,p)=>v+p[1],0);

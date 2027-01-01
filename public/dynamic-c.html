@@ -142,7 +142,10 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div>هر بار یک آزمون اجرا می‌شود. این طرح طولانی است و ۱۳ قطع موقت Orderer در انتها دارد. با حذف Raft، ۱۹۵ مرحله باقی می‌ماند.</div>
 <p>در طرح جامع، هنگام پر شدن صف، تولید بار دستگاه‌ها کند می‌شود. نرخ واقعی تولید را در جدول CSV با نرخ هدف مقایسه کنید. سقف تولید هر مرحله ۱۲٬۰۰۰ نوبت یا ۱۰ ساعت است. برای تخلیهٔ صف، بسته به سرعت پردازش، ۱۰ دقیقه تا ۴ ساعت زمان در نظر گرفته می‌شود.</p>
 <p>پس از مرحلهٔ ناقص، در صورت سلامت گره‌ها و پایان عادی ابزار، سری ادامه می‌یابد. توقف دستی، خطای ابزار یا ناقص ماندن آزمون Raft سری را متوقف می‌کند. با انتخاب ادامه، فقط مراحل ناتمام از ابتدا اجرا می‌شوند.</p>
-<button type="button" id="matrixPlan"  disabled style="margin:.7rem 0;background:#a5f3db;color:#11394a">آماده‌سازی طرح جامع ۲۰۸ مرحله‌ای</button>
+<p>اجرای کامل یعنی برای همهٔ درخواست‌ها نتیجه ثبت شده است. درخواست ردشده در نرخ موفقیت و علت‌های رد گزارش می‌شود. نتیجهٔ نامشخص یا مفقود همچنان نیاز به بررسی دارد.</p>
+<button type="button" id="matrixFast" disabled>آماده‌سازی طرح سریع با دو قرارداد هم‌زمان</button>
+<p>در حالت سریع، تعداد مراحل و درخواست‌های ابزار ثابت است. هم‌زمانی بیشتر می‌تواند بار کل شبکه و تأخیر را تغییر دهد. این نتایج را جدا از اجرای عادی تحلیل کنید. پیش از تأیید، طرح را در پیش‌نمایش بررسی کنید.</p>
+<button type="button" id="matrixPlan"   disabled style="margin:.7rem 0;background:#a5f3db;color:#11394a">آماده‌سازی طرح جامع ۲۰۸ مرحله‌ای</button>
 <a style="color:white" href="c-lab-guide.html?v=matrix28#atlas8">راهنمای اجرا و ادامه ↗</a>
 <div id="matrixHint" role="status"></div></section>
 <div id="pairPanel"><div class="row"><h2>۲　آزمون همراه</h2><a href="test-guide-fa.html?v=20#dc-tests">راهنمای ۱۶ آزمون</a></div>
@@ -327,7 +330,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش خدمات و قراردادهای شبکه</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=access21"></script><script src="dynamic-tests.js?v=follow20"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=signal16"></script><script src="c-figures.js?v=matrix32"></script><script src="c-study.js?v=causes31"></script><script src="c-progress.js?v=follow20"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=matrix32"></script><script>
+<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=access21"></script><script src="dynamic-tests.js?v=quality34"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=signal16"></script><script src="c-figures.js?v=quality34"></script><script src="c-study.js?v=causes31"></script><script src="c-progress.js?v=quality34"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=quality34"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){

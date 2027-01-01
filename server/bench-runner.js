@@ -946,12 +946,13 @@ function startJob(body = {}, researchTrace = false) {
   fs.mkdirSync(path.join(RUN_DIR, job.id), { recursive: true });
 
   // Kick off without blocking the response.
-  runJob(job).catch((err) => {
+  const completion=runJob(job).catch((err) => {
     job.status = 'failed';
     job.error = err.message;
     job.finishedAt = new Date().toISOString();
   });
 
+  Object.defineProperty(job,'completion',{value:completion});
   return job;
 }
 

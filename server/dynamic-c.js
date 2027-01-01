@@ -614,6 +614,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      if((r.windowExpired||r.generation.truncated)&&r.status==='finished')r.status='partial';
    }
    phones?.finish();
+   if(follow&&pair.info.id)require('./execution-quality').finish(r);
    r.ended=new Date().toISOString();
  }
  return r;

@@ -78,7 +78,7 @@ async function execute(bundle,first,{create,save,activate,run,ready}){
      activate(r,pair);save(r);
      await run(r,pair);
      r.test.coverage=coverage(r);
-     if(r.config?.population&&r.status==='finished'&&(
+     if(!r.execution&&r.config?.population&&r.status==='finished'&&(
        r.rows.length!==r.planned||r.rows.some(x=>!['valid','read_ok','radio_rejected'].includes(x.outcome))||
        r.test.status!=='finished'||r.test.expectedRows&&r.test.completeRows!==r.test.expectedRows))r.status='partial';
      r.test.stageStatus=r.status;
