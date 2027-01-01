@@ -3,7 +3,7 @@
 set -euo pipefail
 cd /root/6g-network-raft
 rev=${1:?release SHA}
-base=aec92a4a39e39482e6005c0d25b412c97c4937f4
+base=646c4ac2429f7dec726b432fe5e5493714c42396
 [[ $rev =~ ^[a-f0-9]{40}$ ]]
 git merge-base --is-ancestor "$base" "$rev"
 exec 9>/run/lock/6g-dynamic-install.lock
@@ -64,12 +64,13 @@ NODE
   echo 'STOP: dashboard changed during checks'; exit 1; }
 }
 check_idle
+if [[ ${3:-} == --start ]];then [[ ${4:-} == --fast-with-policy ]];fi
 umask 077
 work=$(mktemp -d /root/pilot33-backup.XXXXXXXX)
 echo "Backup: $work"
 mkdir -p "$work"/{old,new}/{public,server}
 mkdir -p "$work"/{old,new}/{scripts,docs} docs
-files=(server/c-series.js server/dynamic-routes.js server/c-matrix.test.js server/pilot33.js)
+files=(server/c-matrix.test.js server/pilot33.js)
 [[ $(systemctl show dashboard.service -p User --value) =~ ^(root)?$ ]]
 [[ $2 =~ ^[0-9a-f-]{36}$ ]]
 for f in "${files[@]}"; do
@@ -139,7 +140,7 @@ for f in "${files[@]}"; do
   if [[ -x "$f" ]]; then mode=755; fi
   install -m "$mode" "$work/new/$f" "$f"
 done
-node server/pilot33.js "$2"
+node server/pilot33.js "$2" "${4:-}"
 ticket=/run/6g-pilot33
 if [[ ${3:-} == --start ]];then
   mkdir -m 700 "$ticket"
@@ -154,7 +155,7 @@ pid=$(systemctl show dashboard.service -p MainPID --value)
 inv=$(systemctl show dashboard.service -p InvocationID --value)
 [[ $pid =~ ^[1-9][0-9]*$ && $inv =~ ^[a-f0-9]{32}$ ]]
 flock -u 8
-echo "$inv $2" > "$ticket/request"
+echo "$inv $2 ${4:-}" > "$ticket/request"
 mv "$ticket/request" "$ticket/start-$pid"
 for n in {1..25};do
   if [[ -s $ticket/result ]];then break;fi

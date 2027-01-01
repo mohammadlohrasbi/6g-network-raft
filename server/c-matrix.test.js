@@ -88,3 +88,16 @@ test('resuming a load pilot without a policy requires consent and skips complete
  a.deepEqual(next.stages.map(x=>x.name),['load','spread']);
  a.ok(next.stages[0].pair.info.policyKey);
 });
+test('explicit fast pilot preserves measured workload, seeds policy and excludes faults',()=>{
+ const prior=s.plan(input).report;prior.status='stopped';prior.plan=input;
+ const {pilot}=require('./pilot33');
+ const previous=s.plan(pilot(prior),true,'ok').report;previous.status='partial';
+ const body=pilot(previous,'--fast-with-policy'),bundle=s.plan(body,true,'ok');
+ a.equal(body.test.confirmFault,false);
+ a.equal(bundle.stages.length,3);
+ a.ok(bundle.stages[0].pair.info.policyKey);
+ a.ok(bundle.stages.every(t=>t.config.seedPolicy));
+ a.ok(bundle.stages.slice(0,2).every(t=>t.pair.info.conditions.every(c=>c.width===2)));
+ a.equal(previous.plan.test.width,1);
+ a.throws(()=>pilot(previous));
+});
