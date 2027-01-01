@@ -291,14 +291,14 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <div class="row"><label style="flex:1">مرحلهٔ شبکهٔ پویا<select id="condStage"><option value="">همگام با اجرای انتخابی</option></select></label>
 <button type="button" id="condReload">بازخوانی گزارش</button></div>
 <p id="condState" role="status">در انتظار انتخاب اجرا</p>
-<div class="row"><a hidden id="condStudy">تحلیل آزمون همراه ↗</a><a hidden id="condCsv">دانلود ردیف‌های آزمون CSV</a></div>
+<div class="row"><a hidden id="condStudy">تحلیل آزمون همراه ↗</a><a hidden id="condCsv">دانلود ردیف‌های آزمون CSV</a><a hidden id="netCsv">خلاصهٔ شبکه CSV</a></div>
 <div id="condOptions" hidden>
-<div class="chart-pickers"><label class="field">نمای نمودار<select id="figureScope"><option value="target">شرایط یک هدف</option><option value="channel">مقایسهٔ کانال‌ها</option><option value="contracts">مقایسهٔ همهٔ هدف‌ها</option></select></label><label class="field" id="conditionField" hidden>شرایط آزمایش<select id="figureCondition"></select></label><label class="field">هدف<select id="chartTarget"></select></label><label class="field">سنجه<select id="chartMetric"></select></label></div>
+<div class="chart-pickers"><label class="field">نمای نمودار<select id="figureScope"><option value="target">شرایط هدف انتخابی</option><option value="channel">مقایسهٔ کانال‌ها</option><option value="contracts">مقایسهٔ همهٔ هدف‌ها</option></select></label><label class="field" id="conditionField" hidden>شرایط آزمایش<select id="figureCondition"></select></label><label class="field">هدف<select id="chartTarget"></select></label><label class="field">سنجه<select id="chartMetric"></select></label></div>
 <div class="chart-pickers"><label class="field">موضوع نمودار<select id="metricTopic"><option value="all">همهٔ سنجه‌ها</option><option value="rate">TPS و نرخ پاسخ</option><option value="latency">تأخیر</option><option value="data">نرخ داده</option><option value="tape">Tape و بلوک‌ها</option><option value="energy">انرژی</option></select></label>
 <label class="field" id="powerField" hidden>توان متوسط فرضی برای مدل انرژی (وات)<input type="number" id="figureWatts" min="0" step="any" placeholder="اختیاری"></label></div>
 <p class="chart-help" id="tapeWarning" hidden>خلاصهٔ Tape شمار گزارش‌شدهٔ ابزار را نشان می‌دهد. برای تأیید ثبت معتبر هر تراکنش، کد اعتبارسنجی آن را بررسی کنید.</p>
 <p id="topicHint" class="chart-help"></p>
-<p class="chart-help">هر نقطه میانگین ردیف‌های دارای مقدار عددی است. ستون n تعداد این ردیف‌ها و ستاره وجود اجرای ناقص را نشان می‌دهد. میانگین صدک‌ها، صدک تجمیعی نیست.</p><div id="researchFigure"></div></div>
+<p id="netHint" class="chart-help" hidden></p><p id="rowHint" class="chart-help">هر نقطه میانگین ردیف‌های دارای مقدار عددی است. ستون n تعداد این ردیف‌ها و ستاره وجود اجرای ناقص را نشان می‌دهد. میانگین صدک‌ها، صدک تجمیعی نیست.</p><div id="researchFigure"></div></div>
 </section>
 <section id="cf-panel">
 <style>
@@ -458,10 +458,68 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
  function conditionPanel(){
    const stage=by('condStage'), state=by('condState'), target=by('chartTarget');
    const box=by('condOptions'), csv=by('condCsv'), study=by('condStudy');
-   let data, revision, sequence=0, fileList, source;
+   let data, dataId, revision, sequence=0, fileList, source;
+   function networkReport(report){
+     const id=x=>JSON.stringify([x.channel,x.contract]);
+     const expected=new Set(report.targets.map(id)), rows=[];
+     const sum=(list,fn)=>list.length&&list.every(x=>Number.isFinite(fn(x)))?list.reduce((n,x)=>n+fn(x),0):null;
+     const groups=new Map();
+     for(const row of report.rows){
+       const key=row.level+'/'+row.rep;
+       if(!groups.has(key))groups.set(key,[]);
+       groups.get(key).push(row);
+     }
+     let coverage=0;
+     for(const batch of groups.values()){
+       const {rep,level}=batch[0],condition=report.conditions[level];
+       const seen=new Set(batch.map(id).filter(k=>expected.has(k)));
+       coverage+=seen.size;
+       if(!condition||seen.size!==expected.size||batch.length!==expected.size)continue;
+       const waves=(report.waves||[]).filter(w=>w.level===level&&w.rep===rep);
+       const jobs=new Set(batch.map(x=>x.job));
+       const mapped=waves.length===jobs.size&&new Set(waves.map(w=>w.job)).size===jobs.size&&waves.every(w=>jobs.has(w.job));
+       const elapsed=mapped&&waves.every(w=>w.wall_s>0)?sum(waves,w=>w.wall_s):null;
+       const read=condition.queryOnly||report.profile==='reads';
+       const total=sum(batch,x=>read?x.responses_ok:x.committed);
+       const rate=elapsed>0&&total!=null?total/elapsed:null;
+       const item={channel:'Network',contract:'All targets',rep,level,tool:condition.tool,
+         ok:batch.every(x=>x.ok),rejected:sum(batch,x=>x.rejected),within_deadline:sum(batch,x=>x.within_deadline),
+         energy_counter_j:mapped?sum(waves,w=>w.energy_counter_j):null};
+       item[read?'responses_ok':'committed']=total;
+       item[read?'response_tps':'throughput_tps']=rate;
+       for(const key of ['latency_avg_ms','p50_ms','p95_ms','p99_ms','tape_configured_bps','tool_duration_s','avg_block_size']){
+         const value=sum(batch,x=>x[key]);
+         if(value!=null)item[key]=value/batch.length;
+       }
+       if(elapsed>0){
+         const bits=sum(batch,x=>x.last_response_ms>x.first_submit_ms&&Number.isFinite(x.committed_args_bps)?x.committed_args_bps*(x.last_response_ms-x.first_submit_ms)/1000:null);
+         if(bits!=null)item.committed_args_bps=bits/elapsed;
+       }
+       rows.push(item);
+     }
+     return {rows,coverage,expected:expected.size};
+   }
    function draw(){
      if(!data)return;
-     const [channel,contract]=JSON.parse(target.value);
+     const network=target.value==='network'&&by('figureScope').value==='target';
+     by('netHint').hidden=!network;
+     by('netCsv').hidden=!network||data.profile==='reads';
+     by('netCsv').href='/api/network-ops/research/'+encodeURIComponent(data.id)+'/network.csv';
+     by('rowHint').hidden=network;
+     if(network){
+       const result=networkReport(data);
+       const {rows,coverage,expected}=result;
+       const note=by('netHint');
+       note.textContent='کل شبکه · '+expected+' هدف در هر شرط · '+coverage+' از '+(expected*data.repeat*data.conditions.length)+' ردیف · '+rows.length+' ترکیب شرط و تکرار با پوشش همهٔ هدف‌ها. ';
+       ResearchFigures.research({...data,targets:[{channel:'Network',contract:'All targets'}],rows,txNumber:data.txNumber*expected},'Network','All targets');
+       by('powerField').hidden=true;
+       by('topicHint').textContent='نرخ هدف برای هر قرارداد است. گذردهی کل از تقسیم تعداد موفق بر مجموع زمان اجرای دسته‌ها با احتساب راه‌اندازی ابزار به دست می‌آید. زمان هر دستهٔ هم‌زمان یک بار حساب می‌شود.';
+       note.textContent+='هر نقطه میانگین تکرارهای دارای داده است. n شمار تکرارها و ستاره نشانهٔ نتیجهٔ ناقص است. تأخیرها و مقادیر اختصاصی Tape میانگین هدف‌ها هستند. میانگین صدک‌ها صدک کل شبکه نیست.';
+       if(by('metricTopic').value==='energy')by('topicHint').textContent='انرژی اندازه‌گیری‌شده برای هر دسته فقط یک بار شمرده می‌شود. مدل توان فرضی برای هدف مجزا در دسترس است.';
+       if(!rows.length)by('researchFigure').textContent='هنوز همهٔ هدف‌های یک شرط در گزارش ثبت نشده‌اند.';
+       return;
+     }
+     const [channel,contract]=target.value==='network'?[data.channel,data.contract]:JSON.parse(target.value);
      ResearchFigures.research(data,channel,contract);
    }
    for(const id of ['chartTarget','figureScope','metricTopic','chartMetric','figureCondition'])by(id).onchange=draw;
@@ -489,7 +547,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
      revision=key;
      const ticket=++sequence;
      data=null;
-     box.hidden=csv.hidden=study.hidden=true;
+     by('netCsv').hidden=box.hidden=csv.hidden=study.hidden=true;
      state.textContent='در حال دریافت گزارش…';
      try{
        const selected=stage.value;
@@ -512,9 +570,11 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
        if(report.id!==test.id||!Array.isArray(report.rows))throw Error();
        if(!report.rows.length){state.textContent=label+'در انتظار نخستین ردیف ابزار همراه';return}
        const targets=report.targets?.length?report.targets:[report];
-       const old=target.value;
-       target.replaceChildren(...targets.map(x=>new Option(x.channel+' / '+x.contract,JSON.stringify([x.channel,x.contract]))));
+       const old=dataId===report.id?target.value:'';
+       dataId=report.id;
+       target.replaceChildren(...(report.scope==='network'?[new Option('کل شبکه','network')]:[]),...targets.map(x=>new Option(x.channel+' / '+x.contract,JSON.stringify([x.channel,x.contract]))));
        if([...target.options].some(o=>o.value===old))target.value=old;
+       if(report.scope==='network'&&!old)by('figureScope').value='target';
        data=report;
        draw();
        state.textContent=label+'شناسهٔ ابزار '+report.id.slice(0,8)+' · '+report.rows.length+' ردیف'+(report.status==='running'?' · نتایج موقت':'');
