@@ -273,6 +273,33 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <section id="popReport" hidden><div class="row"><h3>کارنامهٔ دستگاه‌ها</h3><button type="button" id="popCsv">CSV دستگاه‌ها</button></div>
 <p id="popNote"></p><div class="scroll" tabindex="0"><table><thead id="popHead"></thead><tbody id="popBody"></tbody></table></div></section>
 <p><a href="c-lab-guide.html?v=cell36#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html?v=cell36#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>مقایسه سنجه‌ها بین اجراها و گره‌ها ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<section id="conditions" aria-labelledby="comparisonTitle">
+<style>
+#conditions{scroll-margin-top:110px;background:linear-gradient(120deg,#f2f7ff,#f4fbf9);border:1px solid #d0dfe9;padding:clamp(14px,3vw,30px)}
+#conditions [hidden]{display:none!important}
+#conditions .chart-pickers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px;margin:14px 0}
+#conditions label{font-weight:700;color:#153951;min-width:0}
+#conditions :is(input,select){width:100%;display:block;margin-top:6px;min-height:46px;background:white;font-size:16px}
+#conditions .paper-tools{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+#conditions .paper-frame{overflow:auto;max-height:70vh;border-radius:12px;background:white}
+#conditions svg{display:block;width:100%;min-width:640px;height:auto}
+#conditions .chart-help{font-size:.92em;line-height:1.95;color:#35516a}
+#condState{border-inline-start:4px solid #08786e;padding:8px 12px;background:#e5f4f1}
+</style>
+<h2 id="comparisonTitle">مقایسهٔ شرایط آزمایش</h2>
+<p>این نمودار از نتایج ابزار همراه رسم می‌شود. برای بررسی ترافیک گوشی‌ها و حسگرها به <a href="#cf-panel">مقایسهٔ اجراها و گره‌ها</a> بروید.</p>
+<div class="row"><label style="flex:1">مرحلهٔ شبکهٔ پویا<select id="condStage"><option value="">همگام با اجرای انتخابی</option></select></label>
+<button type="button" id="condReload">بازخوانی گزارش</button></div>
+<p id="condState" role="status">در انتظار انتخاب اجرا</p>
+<div class="row"><a hidden id="condStudy">تحلیل آزمون همراه ↗</a><a hidden id="condCsv">دانلود ردیف‌های آزمون CSV</a></div>
+<div id="condOptions" hidden>
+<div class="chart-pickers"><label class="field">نمای نمودار<select id="figureScope"><option value="target">شرایط یک هدف</option><option value="channel">مقایسهٔ کانال‌ها</option><option value="contracts">مقایسهٔ همهٔ هدف‌ها</option></select></label><label class="field" id="conditionField" hidden>شرایط آزمایش<select id="figureCondition"></select></label><label class="field">هدف<select id="chartTarget"></select></label><label class="field">سنجه<select id="chartMetric"></select></label></div>
+<div class="chart-pickers"><label class="field">موضوع نمودار<select id="metricTopic"><option value="all">همهٔ سنجه‌ها</option><option value="rate">TPS و نرخ پاسخ</option><option value="latency">تأخیر</option><option value="data">نرخ داده</option><option value="tape">Tape و بلوک‌ها</option><option value="energy">انرژی</option></select></label>
+<label class="field" id="powerField" hidden>توان متوسط فرضی برای مدل انرژی (وات)<input type="number" id="figureWatts" min="0" step="any" placeholder="اختیاری"></label></div>
+<p class="chart-help" id="tapeWarning" hidden>خلاصهٔ Tape شمار گزارش‌شدهٔ ابزار را نشان می‌دهد. برای تأیید ثبت معتبر هر تراکنش، کد اعتبارسنجی آن را بررسی کنید.</p>
+<p id="topicHint" class="chart-help"></p>
+<p class="chart-help">هر نقطه میانگین ردیف‌های دارای مقدار عددی است. ستون n تعداد این ردیف‌ها و ستاره وجود اجرای ناقص را نشان می‌دهد. میانگین صدک‌ها، صدک تجمیعی نیست.</p><div id="researchFigure"></div></div>
+</section>
 <section id="cf-panel">
 <style>
 #cf-panel{padding:0;overflow:hidden;scroll-margin-top:100px;border:1px solid #cbdde5}
@@ -394,7 +421,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش خدمات و قراردادهای شبکه</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=cell36"></script><script src="dynamic-tests.js?v=cell36"></script><script src="c-trees.js?v=cell36"></script><script src="c-events.js?v=policy38"></script><script src="c-figures.js?v=cell36"></script><script src="c-study.js?v=cell36"></script><script src="c-progress.js?v=quality34"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=policy38"></script><script>
+<script src="research-figures.js?v=39"></script><script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=cell36"></script><script src="dynamic-tests.js?v=cell36"></script><script src="c-trees.js?v=cell36"></script><script src="c-events.js?v=policy38"></script><script src="c-figures.js?v=cell36"></script><script src="c-study.js?v=cell36"></script><script src="c-progress.js?v=quality34"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=policy38"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){
@@ -412,14 +439,14 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 (()=>{
  const by=id=>document.getElementById(id),nav=document.querySelector('.c-switch'),links=[...nav.children];
  const chart=by('chart').closest('section'),map=by('map').closest('section');
- const pages={plan:[by('plan')],results:['results','pairResult','ecoResume','redoBox','ecoStatus'].map(by),atlas:[map],chart:[chart,by('cf-panel'),by('cs-panel')],events:[by('events'),by('targets')]};
- const aliases={accessC:'results',popCard:'plan',pairPanel:'plan',targets:'events','cf-panel':'chart','cs-panel':'chart',pairResult:'results',history:'results'};
+ const pages={plan:[by('plan')],results:['results','pairResult','ecoResume','redoBox','ecoStatus'].map(by),atlas:[map],chart:[chart,by('conditions'),by('cf-panel'),by('cs-panel')],events:[by('events'),by('targets')]};
+ const aliases={conditions:'chart',accessC:'results',popCard:'plan',pairPanel:'plan',targets:'events','cf-panel':'chart','cs-panel':'chart',pairResult:'results',history:'results'};
  const key=()=>location.hash.slice(1);
  let page;
  const jump=document.createElement('nav');
  jump.className='row';jump.setAttribute('aria-label','بخش‌های نمودار');
- jump.innerHTML='<a href="#cf-panel">مقایسه سنجه‌ها بین اجراها و گره‌ها</a><a href="#cs-panel">نمودارهای اجرای انتخابی</a><a href="#chart">روند بار</a>';
- by('cf-panel').before(jump);pages.chart.push(jump);
+ jump.innerHTML='<a href="#conditions">مقایسهٔ شرایط آزمایش</a><a href="#cf-panel">مقایسه سنجه‌ها بین اجراها و گره‌ها</a><a href="#cs-panel">نمودارهای اجرای انتخابی</a><a href="#chart">روند بار</a>';
+ by('conditions').before(jump);pages.chart.push(jump);
  by('c-bar').append(by('stop'));
  nav.after(by('note'));
  by('results').after(by('pairResult'));
@@ -428,11 +455,87 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
    fold.className='c-report';summary.textContent=label;panel.before(fold);fold.append(summary,panel);
    if(id==='targets')pages.events[1]=fold;
  }
+ function conditionPanel(){
+   const stage=by('condStage'), state=by('condState'), target=by('chartTarget');
+   const box=by('condOptions'), csv=by('condCsv'), study=by('condStudy');
+   let data, revision, sequence=0, fileList, source;
+   function draw(){
+     if(!data)return;
+     const [channel,contract]=JSON.parse(target.value);
+     ResearchFigures.research(data,channel,contract);
+   }
+   for(const id of ['chartTarget','figureScope','metricTopic','chartMetric','figureCondition'])by(id).onchange=draw;
+   by('figureWatts').oninput=draw;
+   async function update(force=false){
+     if(page!=='chart'||typeof run==='undefined'||!run)return;
+     if(fileList!==catalog?.files||source!==run.id){
+       source=run.id;
+       fileList=catalog?.files;
+       const old=stage.value;
+       stage.length=1;
+       const named=new Set();
+       for(const [i,item] of (run.series?.stages||[]).entries()){
+         if(!item.id)continue;
+         named.add(item.id);
+         const name=Array.from(by('pairName').options).find(o=>o.value===item.name)?.textContent||item.name||'دستگاه‌ها';
+         stage.add(new Option('مرحلهٔ '+(i+1)+' · '+name+' · '+item.id.slice(0,8),item.id));
+       }
+       for(const f of fileList||[])if(!named.has(f.id))stage.add(new Option(f.id.slice(0,8)+' · '+new Date(f.time).toLocaleString('fa-IR'),f.id));
+       if(old&&[...stage.options].some(o=>o.value===old))stage.value=old;
+     }
+     const t=run.test;
+     const key=stage.value&&stage.value!==run.id?stage.value:[run.id,t?.id,t?.status,t?.rows,run.mode].join('/');
+     if(!force&&revision===key)return;
+     revision=key;
+     const ticket=++sequence;
+     data=null;
+     box.hidden=csv.hidden=study.hidden=true;
+     state.textContent='در حال دریافت گزارش…';
+     try{
+       const selected=stage.value;
+       const r=selected&&selected!==run.id?await call('/'+encodeURIComponent(selected)):run;
+       if(ticket!==sequence)return;
+       if(selected&&r.id!==selected)throw Error();
+       const test=r.test;
+       const label=(r.id||'').slice(0,8)+' · ';
+       if(!test||r.mode==='preview'){state.textContent='برای این انتخاب گزارش ابزار همراه وجود ندارد. مرحله‌ای مانند بار و تأخیر یا خواندن را انتخاب کنید.';return}
+       if(!test.id){state.textContent=label+'هنوز گزارشی از ابزار همراه ثبت نشده است.';return}
+       const id=encodeURIComponent(test.id), research=test.type==='research';
+       study.href='research.html?paired='+id+(research?'#results':'#cellular');
+       study.hidden=false;
+       if(!research){state.textContent=label+'این مطالعه نمودار تخصصی دارد. برای مشاهدهٔ آن «تحلیل آزمون همراه» را باز کنید یا مرحلهٔ بار و تأخیر یا خواندن را برگزینید.';return}
+       const url='/api/network-ops/research/'+id;
+       const response=await fetch(url,{cache:'no-store'});
+       if(!response.ok)throw Error();
+       const report=await response.json();
+       if(ticket!==sequence)return;
+       if(report.id!==test.id||!Array.isArray(report.rows))throw Error();
+       if(!report.rows.length){state.textContent=label+'در انتظار نخستین ردیف ابزار همراه';return}
+       const targets=report.targets?.length?report.targets:[report];
+       const old=target.value;
+       target.replaceChildren(...targets.map(x=>new Option(x.channel+' / '+x.contract,JSON.stringify([x.channel,x.contract]))));
+       if([...target.options].some(o=>o.value===old))target.value=old;
+       data=report;
+       draw();
+       state.textContent=label+'شناسهٔ ابزار '+report.id.slice(0,8)+' · '+report.rows.length+' ردیف'+(report.status==='running'?' · نتایج موقت':'');
+       csv.href=url+'/csv';
+       csv.hidden=box.hidden=false;
+     }catch{
+       if(ticket!==sequence)return;
+       data=null;
+       state.textContent='نمایش گزارش ممکن نشد. «بازخوانی گزارش» را بزنید.';
+     }
+   }
+   stage.onchange=by('condReload').onclick=()=>update(true);
+   return update;
+ }
+ const updateConditions=conditionPanel();
  function refresh(){
+   updateConditions();
    const ready=!!by('meta').textContent;
    by('c-empty').hidden=page==='plan'||page==='results'||(ready&&(page!=='events'||!by('events').hidden));
    by('c-context').textContent=page==='plan'||!ready?'':(by('state').textContent+'　·　'+(by('meta').textContent.match(/[a-f0-9]{8}(?=-[a-f0-9]{4}-)/i)?.[0]||'خروجی جاری'));
-   for(const [id,els] of Object.entries(pages))for(const el of els)el.classList.toggle('c-away',page!==id||(!ready&&!['plan','results'].includes(id)&&el!==jump&&el.id!=='cf-panel'));
+   for(const [id,els] of Object.entries(pages))for(const el of els)el.classList.toggle('c-away',page!==id||(!ready&&!['plan','results'].includes(id)&&el!==jump&&el.id!=='conditions'&&el.id!=='cf-panel'));
  }
  function open(id,scroll){
    page=aliases[id]|| (Object.hasOwn(pages,id)?id:'plan');
