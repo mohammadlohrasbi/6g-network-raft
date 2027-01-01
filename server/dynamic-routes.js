@@ -76,14 +76,22 @@ function health(){
  if(states.length!==11||states.some(x=>!/^true false false( healthy)?$/.test(x.trim())))throw Error(error);
 }
 function mount(router,ready){
+ const history=require('./c-history')(dir);
+ router.post('/dynamic-c/history/:action',(req,res)=>{
+   try{
+     const entry=history.change(req.params.action,req.body,current);
+     res.json({id:entry.id});
+   }catch(e){res.status(409).json({error:e.code||e instanceof SyntaxError?'امکان به‌روزرسانی تاریخچه وجود ندارد.':e.message});}
+ });
  require('./c-ledger').mount(router,file,()=>!!current);
  router.get('/dynamic-c',(req,res)=>{
    const files=fs.existsSync(dir)?fs.readdirSync(dir).filter(n=>n.endsWith('.json')&&uuid.test(n.slice(0,-5))).map(n=>({id:n.slice(0,-5),time:fs.statSync(path.join(dir,n)).mtimeMs})).sort((a,b)=>b.time-a.time):[];
-   res.json({groups:engine.groups,writable:engine.targets.filter(t=>t.writable&&!t.antennaDep).map(t=>t.id),targets:engine.targets.map(t=>t.id),files,active:current?.series?.id||current?.suite?.id||current?.id,last:last?.id});
+   const trash=history.read(),hidden=new Set(trash.flatMap(e=>e.ids));
+   res.json({historyVersion:1,trash,groups:engine.groups,writable:engine.targets.filter(t=>t.writable&&!t.antennaDep).map(t=>t.id),targets:engine.targets.map(t=>t.id),files:files.filter(f=>!hidden.has(f.id)),active:current?.series?.id||current?.suite?.id||current?.id,last:hidden.has(last?.id)?null:last?.id});
  });
  router.get('/dynamic-c/:id',(req,res)=>{
    const id=req.params.id;
-   if(!uuid.test(id))return res.sendStatus(404);
+   if(!uuid.test(id)||history.lookup(history.read(),id))return res.sendStatus(404);
    const respond=run=>{
      if(run.series?.matrix&&run.series.status==='running')run.series.eta=require('./matrix-flow').eta(run.series);
      return res.json(require('./execution-quality').present(require('./rejection-causes').report(run,path.dirname(dir))));
@@ -122,6 +130,7 @@ function mount(router,ready){
  });
  router.post('/dynamic-c/:action',(req,res)=>{
    const action=req.params.action;
+   if(['resume-series','resume'].includes(action)&&history.lookup(history.read(),req.body?.id))return res.status(409).json({error:'ابتدا گزارش را از سطل بازیافت بازگردانید.'});
    let c,prior;
    try{
      if(action==='resume-series'){

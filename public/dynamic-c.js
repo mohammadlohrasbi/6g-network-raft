@@ -7,7 +7,7 @@ async function call(suffix='',body){
  const res=await fetch(api+suffix,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
  const data=await res.json().catch(()=>null);
  if(!res.ok||!data)throw Error(data?.error||'دسترسی یا وضعیت سرویس را بررسی کنید. HTTP '+res.status);
- return data;
+ return !suffix&&!body&&window.historyCatalog43?window.historyCatalog43(data):data;
 }
 function input(box,key,title,v,min,max){
  const el=document.createElement('label');el.textContent=title;

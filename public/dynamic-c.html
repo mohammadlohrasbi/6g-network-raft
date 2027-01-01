@@ -248,7 +248,18 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <div id="ecoStatus" role="status"></div><section id="ecoResume" hidden><h2>ادامه از نقطهٔ ذخیره‌شده</h2><p id="remaining"></p>
 <button type="button" id="resume">بررسی و ادامهٔ مراحل شروع‌نشده</button></section>
 <section id="redoBox" hidden><h3>بازبینی مراحل ناقص</h3><p id="redoNote"></p><button type="button" id="redo">آماده‌سازی اجرای جدید فقط برای مراحل ناقص</button></section>
-<section id="pairResult"  hidden></section><section id="results"><div class="scroll" hidden id="seriesReport" style="max-height:min(68vh,42rem);overflow:auto;line-height:2.2"></div><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><div id="orgSummary" hidden style="overflow:auto;padding-block:1rem"></div><div class="c-meters" id="cMeters" hidden>
+<section id="pairResult"  hidden></section><section id="results">
+<details id="historyManage" style="border:1px solid #cbdde5;border-radius:14px;background:#f7fafc;margin:12px 0;padding:14px">
+<summary style="font-weight:700;color:#11586a">مدیریت اجراهای قبلی و سطل بازیافت</summary>
+<p>حذف از تاریخچه قابل بازگشت است و فضای دیسک آزاد نمی‌کند. همهٔ مراحل یک سری با هم حذف می‌شوند. گزارش‌های ابزار همراه و تراکنش‌های دفترکل باقی می‌مانند.</p>
+<div class="row"><label>دامنهٔ تغییر <select id="historyMode"><option value="shared" disabled>تاریخچهٔ مشترک سرور</option><option value="local" selected>همین مرورگر</option></select></label>
+<label>اجرای قبلی <select id="historyPick"></select></label>
+<button id="historyRemove" type="button" disabled style="color:#982e1e;border-color:#e7b5ac">حذف از تاریخچه</button></div>
+<p id="historyInfo" role="status"></p>
+<strong id="historyCount"></strong>
+<div id="historyRestoreBox" hidden><div class="row"><label>گزارش حذف‌شده <select id="historyBin"></select></label><button id="historyUndo" type="button" disabled>بازگردانی</button></div></div>
+</details>
+<div class="scroll" hidden id="seriesReport" style="max-height:min(68vh,42rem);overflow:auto;line-height:2.2"></div><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><div id="orgSummary" hidden style="overflow:auto;padding-block:1rem"></div><div class="c-meters" id="cMeters" hidden>
 <div><label for="goalProgress"><span id="goalTitle">پیشرفت اهداف آزمایش</span> <b id="goalPercent"></b></label><progress id="goalProgress" max="100" value="0"></progress><small id="goalNote"></small></div>
 <div><label for="progress"><span id="budgetTitle">مصرف ظرفیت نوبت‌ها</span> <b id="budgetPercent"></b></label><progress id="progress" max="100" value="0"></progress><small id="budgetNote"></small></div>
 <details id="liveHelp" hidden><summary>چگونه دو نوار را بخوانم؟</summary>نوار دستگاه‌ها تعداد نوبت‌های تعیین‌تکلیف‌شده را بر تعداد تولیدشده تا همین لحظه تقسیم می‌کند. با ورود نوبت تازه ممکن است درصد کاهش یابد. تعیین تکلیف شامل پاسخ ناموفق هم می‌شود. نوار ابزار سهم ردیف‌های کامل را نشان می‌دهد. اگر شمار ردیف معلوم نباشد، تا پایان مطالعه درصدی اعلام نمی‌شود.</details><details id="fixedHelp"><summary>چرا ممکن است دو درصد متفاوت باشند؟</summary>
@@ -449,7 +460,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش خدمات و قراردادهای شبکه</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="research-figures.js?v=39"></script><script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=cell36"></script><script src="dynamic-tests.js?v=cell36"></script><script src="c-trees.js?v=cell36"></script><script src="c-events.js?v=policy38"></script><script src="c-figures.js?v=cell36"></script><script src="c-study.js?v=cell36"></script><script src="c-progress.js?v=quality34"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=policy38"></script><script>
+<script src="research-figures.js?v=39"></script><script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=cell36"></script><script src="dynamic-tests.js?v=cell36"></script><script src="c-trees.js?v=cell36"></script><script src="c-events.js?v=policy38"></script><script src="c-figures.js?v=cell36"></script><script src="c-study.js?v=cell36"></script><script src="c-progress.js?v=quality34"></script><script src="c-access.js?v=22"></script><script src="c-history.js?v=43"></script><script src="dynamic-c.js?v=43"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){
