@@ -16,7 +16,7 @@ function choose(cells,last){
  const old=cells.find(a=>a.servingCell===last);
  return old&&ready(old)&&(old.sinrMilliDb>=-3000||best.sinrMilliDb-old.sinrMilliDb<(old.sinrMilliDb<-5000?500:2000))?old:best;
 }
-async function transmit({row,task,client,sleep,elapsed,halt,smart,relay}){
+async function transmit({row,task,client,sleep,elapsed,halt,smart,relay,reads}){
  const quality=smart&&relay?.bestSignal&&!row.sensor;
  const spatial=smart&&row.contract.startsWith('LocationBased');
  const rankPhone=quality||spatial;
@@ -33,16 +33,10 @@ async function transmit({row,task,client,sleep,elapsed,halt,smart,relay}){
    if(rankPhone){
      row.radioState='ranking';
      const query=spatial?row:{...row,contract:'LocationBasedAssignment',channel:'datachannel'};
-     // Only retry the read-only RankCells evaluation. Never replay a write.
+     reads??=require('./c-reads').controller(client,1,sleep,elapsed);
      let cells;
-     try{cells=await client.rank(query)}
-     catch(e){
-       if((e.code!==4&&!/DEADLINE_EXCEEDED/.test(e.message))||halt()){row.diagnostic='rank_failed';throw e}
-       await sleep(250);
-       if(halt())return 'late';
-       row.rankRetries=(row.rankRetries||0)+1;
-       try{cells=await client.rank(query)}catch(err){row.diagnostic='rank_failed';throw err}
-     }
+     try{cells=await reads.read(row,halt,'RankCells',query)}
+     catch(e){if(halt())return 'late';row.diagnostic='rank_failed';throw e}
      const best=choose(cells,quality?null:task.last);
      const top=quality?best:cells[0];
      row.radioChecks.push({at:elapsed(),x:row.x,y:row.y,top:top.servingCell,sinrDb:top.sinrMilliDb/1000,selected:best.servingCell,selectedDb:best.sinrMilliDb/1000});

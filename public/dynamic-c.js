@@ -93,20 +93,23 @@ function seriesBudget(){
 function seriesReport(r){
  const report=r.series,box=$('seriesReport');box.hidden=!report;
  if(!report)return;
- const states={planned:'برنامه',running:'در حال اجرا',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'کامل',interrupted:'قطع سرویس'};
+ const states={completed_errors:'پایان با خطا',incomplete:'ناتمام',planned:'برنامه',running:'در حال اجرا',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'کامل',interrupted:'قطع سرویس'};
  const header=document.createElement('strong');
- header.textContent='سری نمودار · '+states[report.status]+' · '+report.stages.filter(t=>t.status==='finished').length+' کامل از '+report.stages.length+
+ const ended=t=>t.status==='finished'||t.endState==='completed_errors';
+ header.textContent='گزارش مراحل · '+states[report.endState||report.status]+' · '+report.stages.filter(ended).length+' پایان‌یافته از '+report.stages.length+
    (report.restLeft?' · استراحت '+report.restLeft+' ثانیه':'')+(report.error?' · '+report.error:'')+(r.mode==='preview'?' · نقشه و نوبت‌های پیش‌نمایش مربوط به پایه‌اند.':'');
  const table=document.createElement('table');
- for(const cells of [['آزمون','محور','تکرار','گوشی','حسگر','سرعت','هم‌زمانی','TPS','نوبت چرخه','درخواست ابزار','وضعیت'],...report.stages.map(t=>[t.name||r.test?.name||'C',seriesLabels[t.axis]||'پایه',t.rep,t.users,t.iot,t.speed,t.limit,t.tps,t.slots,t.requests??'—',states[t.status]])]){
+ for(const cells of [['آزمون','محور','تکرار','گوشی','حسگر','سرعت','هم‌زمانی','TPS','نوبت چرخه','درخواست ابزار','وضعیت'],...report.stages.map(t=>[t.name||r.test?.name||'دستگاه‌ها',seriesLabels[t.axis]||'پایه',t.rep,t.users,t.iot,t.speed,t.limit,t.tps,t.slots,t.requests??'—',states[t.endState||t.status]])]){
    const tr=table.insertRow();for(const v of cells)tr.insertCell().textContent=v;
  }
  box.replaceChildren(header);
  if(report.matrix){
-   const all=report.stages,left=all.filter(t=>t.status!=='finished'),faults=left.filter(t=>t.name==='raft').length;
+   const all=report.stages,left=all.filter(t=>!ended(t)),faults=left.filter(t=>t.name==='raft').length;
    const intro=document.createElement('div');
-   intro.textContent='درصد مراحل کامل '+((1-left.length/all.length)*100).toFixed(1)+'٪ · '+all.reduce((n,t)=>n+(t.requests||0),0)+' درخواست پژوهشی، جدا از بار دستگاه‌ها و مطالعات شبکه · '+all.filter(t=>t.name==='raft').length+' قطع در طرح';
-   intro.append(' · '+all.filter(t=>t.status==='partial').length+' مرحلهٔ ناقص');
+   intro.textContent='پیشرفت اجرا '+((1-left.length/all.length)*100).toFixed(1)+'٪ · '+all.reduce((n,t)=>n+(t.requests||0),0)+' درخواست پژوهشی، جدا از بار دستگاه‌ها و مطالعات شبکه · '+all.filter(t=>t.name==='raft').length+' قطع در طرح';
+   intro.append(' · '+all.filter(t=>t.endState==='completed_errors').length+' پایان با خطا · '+all.filter(t=>t.endState==='incomplete').length+' ناتمام');
+   const read=r.readControl;
+   if(read)intro.append(' · سقف فعلی دستگاه‌ها '+read.current+' از '+read.limit+' · مهلت خواندن '+(read.deadlineMs/1000).toFixed(1)+' ثانیه · بازیابی '+read.recovered+' خواندن پس از تلاش مجدد');
    if(report.status==='running'){
      const e=report.eta,g=r.generation;
      if(e){
@@ -125,12 +128,13 @@ function seriesReport(r){
      const e=t.execution;
      for(const v of [e?.expectedRows?e.executedRows+'/'+e.expectedRows:'—',percent(e?.toolPct),percent(e?.devicePct)])table.rows[i+1].insertCell().textContent=v;
      if(e?.withRejections&&t.status==='finished')table.rows[i+1].cells[10].append(' با رد درخواست');
-     if(e?.issues?.length)table.rows[i+1].cells[10].append(' · '+e.issues.join('، '));
+     if(e?.issues?.length)table.rows[i+1].cells[10].append(' · '+e.issues.map(x=>t.endState==='completed_errors'&&x==='نتیجهٔ نامشخص یا نوبت اجرا نشده'?'نتیجهٔ نامشخص':x).join('، '));
    }
+   const head=table.createTHead();head.append(table.rows[0]);
    const csv=document.createElement('button');csv.type='button';csv.textContent='جدول مراحل CSV';
    csv.onclick=()=>{
-     const keys='name axis rep users iot speed limit tps slots requests status id toolId toolStatus sent valid valid_tps kbps p95_ms successful durationMs clockDelayMs generatedTps peakWaiting drainBudgetMs unstarted'.split(' ').concat(extra);
-     download('csv','\uFEFF'+[keys,...all.map(t=>keys.map(k=>t[k]??t.execution?.[k]??''))].map(a=>a.join(',')).join('\r\n'),'text/csv');
+     const keys='name axis rep users iot speed limit tps slots requests status endState id toolId toolStatus sent valid valid_tps kbps p95_ms successful durationMs clockDelayMs generatedTps peakWaiting drainBudgetMs unstarted minimum reductions retries recovered failures peakDeadlineMs'.split(' ').concat(extra);
+     download('csv','\uFEFF'+[keys,...all.map(t=>keys.map(k=>t[k]??t.execution?.[k]??t.readControl?.[k]??''))].map(a=>a.join(',')).join('\r\n'),'text/csv');
    };
    box.append(csv);
    const label=k=>Array.from($('pairName').options).find(x=>x.value===k)?.textContent||k;
@@ -140,7 +144,7 @@ function seriesReport(r){
    if(r.mode==='fabric'&&report.status!=='running'&&!active&&left.length){
      const retry=document.createElement('button');retry.type='button';retry.textContent='ادامهٔ '+left.length+' مرحلهٔ باقی‌مانده';
      retry.onclick=()=>action(async()=>{
-       if(active||!confirm('مراحل کامل حفظ می‌شوند. '+left.length+' مرحله با ثبت ماندگار اجرا خواهد شد. '+left.filter(t=>t.id).length+' مرحلهٔ قبلی دوباره از ابتدا اجرا می‌شود و ممکن است اثر تکراری داشته باشد. گزارش‌ها و سلامت شبکه را بررسی کرده‌اید؟'))return;
+       if(active||!confirm('مراحل پایان‌یافته، از جمله موارد دارای خطا، حفظ می‌شوند. '+left.length+' مرحله با ثبت ماندگار اجرا خواهد شد. '+left.filter(t=>t.id).length+' مرحلهٔ قبلی دوباره از ابتدا اجرا می‌شود و ممکن است اثر تکراری داشته باشد. گزارش‌ها و سلامت شبکه را بررسی کرده‌اید؟'))return;
        if(faults&&!confirm('سلامت گره‌ها بررسی شده و '+faults+' قطع واقعی و موقت Orderer را تأیید می‌کنید؟'))return;
        const preparePolicy=!report.plan?.seedPolicy&&left.some(t=>t.name==='load');
        if(preparePolicy&&!confirm('اجرای قبلی کلید UpdatePolicy نداشت. ثبت کلیدهای آزمایشی جداگانه پیش از اندازه‌گیری در مراحل باقی‌مانده را تأیید می‌کنید؟'))return;
@@ -297,7 +301,7 @@ function show(r){
  $('queueLive').hidden=!wait;
  if(wait){
    const label=r.admissionEnd!=null?'باقی در پایان پذیرش':'منتظر';
-   $('queueLine').textContent=[r.status==='running'&&r.phoneService?.state==='supplement'?'نوبت‌های تکمیلی گوشی‌ها':r.generation?(r.generation.state==='live'?'تولید تا پایان ابزار':r.status==='running'?'تخلیهٔ صف پس از ابزار':'تولید پایان یافت'):r.waitingForCompanion?'انتظار برای پایان ابزار':r.test?.status==='finished'&&r.status==='running'?'ادامهٔ جریان C پس از ابزار':'',
+   $('queueLine').textContent=[r.status==='running'&&r.phoneService?.state==='supplement'?'نوبت‌های تکمیلی گوشی‌ها':r.generation?(r.generation.state==='live'?'تولید تا پایان ابزار':r.status==='running'?'تخلیهٔ صف پس از ابزار':'تولید پایان یافت'):r.waitingForCompanion?'انتظار برای پایان ابزار':r.test?.status==='finished'&&r.status==='running'?'ادامهٔ ترافیک دستگاه‌ها پس از ابزار':'',
      label+' '+wait.waiting,'اوج '+wait.peak,'انتظار قدیمی‌ترین نوبت '+num(wait.oldest/1000)+' ثانیه',
      'تولید '+wait.generated,'ارسال '+sent.length,'ثبت معتبر '+valid.length].filter(Boolean).join(' · ');
  }
@@ -316,6 +320,8 @@ function show(r){
  $('ecoResume').hidden=!left.length||!canResume(s?.plan?.config)||s.status==='running'||!!active;
  $('remaining').textContent=left.length+' مرحله باقی مانده · مراحل شروع‌شده دوباره اجرا نمی‌شوند. تنظیمات از گزارش بازیابی می‌شود.';
  $('state').textContent=({resting:'استراحت بین مراحل',preview:'فقط برنامهٔ فرضی · بدون اتصال به Fabric',preparing:'آماده‌سازی',running:'در حال اجرا',draining:'انتظار برای پاسخ‌ها',stopped:'متوقف',failed:'خطا',partial:'ناقص',finished:'پایان اجرا',interrupted:'قطع سرویس'})[r.status];
+ if(r.endState==='completed_errors')$('state').textContent='پایان با خطا';
+ if(r.endState==='incomplete')$('state').textContent='ناتمام';
  if(r.series?.restLeft)$('state').textContent='استراحت بین اجراها';
  if(r.status==='running'&&r.phoneService?.state==='supplement')$('state').textContent='تکمیل سرویس گوشی‌ها';
  if(r.execution?.withRejections&&r.status==='finished')$('state').textContent='اجرا کامل شد، برخی درخواست‌ها رد شدند';
@@ -344,7 +350,7 @@ function show(r){
    $('cMeters').hidden=preview;
    const continuous=!!r.generation;
    $('goalTitle').textContent=continuous?'پیشرفت آزمون همراه':'پیشرفت اهداف آزمایش';
-   $('budgetTitle').textContent=continuous?'تعیین تکلیف نوبت‌های C':'مصرف ظرفیت نوبت‌ها';
+   $('budgetTitle').textContent=continuous?'تعیین تکلیف نوبت‌های دستگاه‌ها':'مصرف ظرفیت نوبت‌ها';
    $('liveHelp').hidden=!continuous;$('fixedHelp').hidden=continuous;
    const percent=v=>v==null?'—':new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2}).format(v)+'٪';
    for(const [id,label,v] of [['goalProgress','goalPercent',m.goal],['progress','budgetPercent',m.capacity]]){
@@ -468,7 +474,7 @@ function deviceReport(r){
  const tr=(a,tag)=>{const line=document.createElement('tr');for(const v of a){const cell=document.createElement(tag);cell.textContent=typeof v==='number'?Number(v.toFixed(4)):v??'—';line.append(cell);}return line;};
  $('popHead').replaceChildren(tr(titles,'th'));
  $('popBody').replaceChildren(...series.map(a=>tr(a,'td')));
- $('popNote').textContent=(preview?'برنامهٔ فرضی با پاسخ فوری و موفق؛ هیچ ارسال واقعی انجام نشده است.':'نرخ ثبت هر دستگاه بر کل زمان واقعی جریان C محاسبه شده است. ')+
+ $('popNote').textContent=(preview?'برنامهٔ فرضی با پاسخ فوری و موفق؛ هیچ ارسال واقعی انجام نشده است.':'نرخ ثبت هر دستگاه بر کل زمان واقعی ترافیک دستگاه‌ها محاسبه شده است. ')+
  ' U گوشی و S حسگر است. نرخ هر گوشی '+pop.phone+' و هر حسگر '+pop.sensor+' درخواست در ثانیه. '+(pop.radio?'توان دریافتی و انرژی تخمینی‌اند.':'مدل رادیویی خاموش است.');
  $('popCsv').onclick=()=>download('csv','\uFEFF'+[['run_id','mode','status',...header],...series.map(a=>[r.id,r.mode,r.status,...a])].map(a=>a.join(',')).join('\r\n'),'text/csv');
 }

@@ -19,18 +19,18 @@
  const nav=document.querySelector('.workspace-nav');
  if(nav){
    const research=nav.querySelector('[href="research.html"]');
-   if(research)research.after(link('dynamic-c','شبکهٔ پویا'),link('gossip','آزمایش Gossip'));
-   nav.append(link('papers','مقالات علمی'),link('c-lab-guide','راهنمای سناریوی C'));
+   if(research)research.after(link('dynamic-c','آزمایش پویای 6G'),link('gossip','آزمایش Gossip'));
+   nav.append(link('papers','مقالات علمی'),link('c-lab-guide','راهنمای آزمایش 6G'));
  }else{
    const bar=document.querySelector('nav');
    const home=mk('a','lab-brand','Fabric 6G');home.href='index.html';home.dir='ltr';
    bar.querySelector('b')?.replaceWith(home);
-   if(document.body.classList.contains('gp'))bar.append(link('c-lab-guide','راهنمای C'));
+   if(document.body.classList.contains('gp'))bar.append(link('c-lab-guide','راهنمای آزمایش 6G'));
  }
  const mast=document.querySelector('.mast,.lab-banner');
  if(mast&&['index','network-ops'].includes(document.body.dataset.view)){
    const grid=mk('div','lab-launch');
-   for(const [key,title,sub] of [['network-ops','آمادگی شبکه','استقرار و بررسی خواندن'],['dynamic-c','سناریوی C','حرکت دستگاه‌ها و بار هم‌زمان'],['research','آزمایشگاه','مقایسهٔ نرخ، تأخیر و ظرفیت']]){
+   for(const [key,title,sub] of [['network-ops','آمادگی شبکه','استقرار و بررسی خواندن'],['dynamic-c','آزمایش پویای 6G','حرکت دستگاه‌ها و بار هم‌زمان'],['research','آزمایشگاه','مقایسهٔ نرخ، تأخیر و ظرفیت']]){
      const a=link(key,title);a.lastChild.append(mk('small','',sub));a.append(mk('b','','↖'));grid.append(a);
      if(key===document.body.dataset.view){a.href='#atlasOrg';a.lastChild.textContent='↓';}
    }

@@ -20,7 +20,7 @@ const CStudy=(()=>{
  const ok=x=>x.outcome==='valid'||x.outcome==='read_ok', finite=x=>Number.isFinite(x)&&x>=0;
  const ratio=(n,d)=>d>0?100*n/d:null;
  const reasons=[['radio','خارج از پوشش','Coverage'],['fabric','ارتباط با Fabric','Fabric transport'],['contract','قرارداد یا ورودی','Contract'],['unknown','نامشخص یا بی‌تأیید','Unclassified']];
- const streams=[['dynamic','جریان C'],['caliper','Caliper']];
+ const streams=[['dynamic','ترافیک دستگاه‌ها'],['caliper','Caliper']];
  function breakdown(r){
    const table=el('breakdown');table.replaceChildren();
    el('causes').hidden=!r.causes;
@@ -39,7 +39,7 @@ const CStudy=(()=>{
      line([label,a.total,a.success,...reasons.map(([key])=>a.total?a[key]+' ('+ratio(a[key],a.total).toFixed(2)+'٪)':'—')],'td');
    }
    const a=r.causes.dynamic,b=r.causes.caliper;
-   el('evidence').textContent='در انتظار پاسخ در جریان C '+a.pending+' · بازیابی موفق پس از رد رادیویی '+a.recovered+
+   el('evidence').textContent='در انتظار پاسخ در ترافیک دستگاه‌ها '+a.pending+' · بازیابی موفق پس از رد رادیویی '+a.recovered+
      (b?' · ردیف‌های Caliper بدون شمارش معتبر '+b.missingRows:' · گزارش همراه Caliper در دسترس نیست.')+
      ' · پایان مهلت یا رد عمومی تأیید، به‌تنهایی نشانهٔ خرابی Fabric نیست.';
  }
@@ -68,7 +68,7 @@ const CStudy=(()=>{
    function plot(id,label,title,unit,names,data,note,ref,lines=false){
      plots[id]={label,title,unit,names,data,note,ref,lines};
    }
-   const causeNote='ترتیب داده‌ها در خروجی، جریان C و ابزار Caliper است. پوشش رادیویی به رد قطعی ناشی از SINR محدود است. خطای ارتباط با Fabric به پیام صریح قطع ارتباط نیاز دارد. دادهٔ ناموجود خالی می‌ماند.';
+   const causeNote='ترتیب داده‌ها در خروجی، ترافیک دستگاه‌ها و ابزار Caliper است. پوشش رادیویی به رد قطعی ناشی از SINR محدود است. خطای ارتباط با Fabric به پیام صریح قطع ارتباط نیاز دارد. دادهٔ ناموجود خالی می‌ماند.';
    for(const [stream] of streams){
      const a=r.causes?.[stream];
      metrics.push(metric(stream+'_denominator','requests',a?.total??null));
@@ -148,7 +148,7 @@ const CStudy=(()=>{
    const parts=[sent.filter(x=>x.phase!=='phone_service'),sent.filter(x=>x.phase==='phone_service')];
    plot('extra','بار اصلی و تکمیلی گوشی‌ها','Main and supplemental traffic','requests',['Submitted','Valid writes','Read OK'],
      parts.map((a,i)=>[i?'Supplement':'Main',...([a.length,n(a,'valid'),n(a,'read_ok')].map(v=>r.phoneService?v:null))]),
-     'بار اصلی همهٔ درخواست‌های C به‌جز مرحلهٔ تکمیلی است. هر گوشی ممکن است برای احراز هویت و تخصیص چند درخواست بفرستد. ستون‌ها تعداد گوشی نیستند.','8');
+     'بار اصلی همهٔ درخواست‌های دستگاه‌ها به‌جز مرحلهٔ تکمیلی است. هر گوشی ممکن است برای احراز هویت و تخصیص چند درخواست بفرستد. ستون‌ها تعداد گوشی نیستند.','8');
    const first=new Map(),known=new Set(access?.devices.filter(p=>p.type==='U').map(p=>'dc-'+r.id+'-'+p.id));
    for(const x of valid)if(known.has(x.device)&&x.kind==='flow'&&!x.handover&&x.channel==='datachannel'&&x.contract==='LocationBasedAssignment'&&finite(x.end)&&x.end<=r.elapsed)
      first.set(x.device,Math.min(x.end,first.get(x.device)??Infinity));
@@ -178,7 +178,7 @@ const CStudy=(()=>{
    trend('memory','حافظه و فضای آزاد','Minimum available capacity','MiB',['RAM','Swap','Disk'],b=>[b.mem,b.swap,b.disk].map(a=>a.length?Math.min(...a):null),'کمترین مقدار در دسترس هر منبع در بازه.','4');
    plot('block','بلوک‌های مشاهده‌شده در هر کانال','Blocks by channel','count',['Distinct blocks','Valid writes'],channels.map(c=>{
      const a=valid.filter(x=>x.channel===c);return [c,a.length&&a.every(x=>/^\d+$/.test(String(x.block)))?new Set(a.map(x=>String(x.block))).size:null,a.length];
-   }),'در هر کانال، تعداد بلوک‌های متمایز حاوی ثبت معتبر C با تعداد ثبت‌ها مقایسه می‌شود. اگر شمارهٔ بلوک کامل نباشد، تعداد بلوک گزارش نمی‌شود.','1');
+   }),'در هر کانال، تعداد بلوک‌های متمایز حاوی ثبت معتبر دستگاه‌ها با تعداد ثبت‌ها مقایسه می‌شود. اگر شمارهٔ بلوک کامل نباشد، تعداد بلوک گزارش نمی‌شود.','1');
    metrics.push(metric('phones_served','phones',phone?.served??null),metric('phones_unserved','phones',phone?phone.total-phone.served:null),metric('via_sensor','phones',access?.routes[1]??null),metric('sensors_served','sensors',sensor?.served??null));
    return {plots,metrics,covered,sent:sent.length,busy,late,valid:valid.length,reads,unknown,lat:lat.length};
  }

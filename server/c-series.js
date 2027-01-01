@@ -1,6 +1,7 @@
 'use strict';
 const engine=require('./dynamic-c');
 const tests=require('./dynamic-tests');
+const {done}=require('./execution-quality');
 const axes=['users','iot','mix','speed','limit','tps'];
 function matrix(body,points,live,check,prior){
  const suite=require('./dynamic-suite'),spec=body.test;
@@ -24,7 +25,7 @@ function matrix(body,points,live,check,prior){
      name,axis,rep,users:c.users,iot:c.iot,limit:c.limit,speed:c.speed,tps:c.tps,
      slots:Math.round(c.tps*c.seconds),requests:pair.info.requests,status:'planned'}))};
  if(!live)return {report,stages};
- const remaining=stages.filter(t=>prior?.stages[t.index]?.status!=='finished');
+ const remaining=stages.filter(t=>!done(prior?.stages[t.index]));
  if(!remaining.length)throw Error('همهٔ مراحل کامل شده‌اند.');
  if(remaining.some(t=>t.name==='raft')&&spec.confirmFault!==true)
    throw Error('قطع موقت Orderer برای مراحل Raft به تأیید جداگانه نیاز دارد.');
@@ -36,7 +37,7 @@ function matrix(body,points,live,check,prior){
      throw Error('شبکه یا طرح تغییر کرده است. سری تازه بسازید.');
    report.id=prior.id;report.revision=prior.revision+1;
    prior.stages.forEach((old,i)=>{
-     if(old.status==='finished')report.stages[i]=old;
+     if(done(old))report.stages[i]=old;
      else if(old.id||old.attempts)report.stages[i].attempts=[...(old.attempts||[]),...(old.id?[old.id]:[])];
    });
  }
@@ -48,9 +49,9 @@ function matrix(body,points,live,check,prior){
 }
 function resume(prior,request,check){
  if(!prior?.matrix||prior.id!==request.id||request.reviewed!==true||request.revision!==prior.revision||
-    request.completed!==prior.stages.filter(t=>t.status==='finished').length)
+    request.completed!==prior.stages.filter(done).length)
    throw Error('گزارش را دوباره باز و مراحل باقی‌مانده را بررسی کنید.');
- const needsKey=prior.stages.some(t=>t.status!=='finished'&&t.name==='load');
+ const needsKey=prior.stages.some(t=>!done(t)&&t.name==='load');
  if(needsKey&&!prior.plan.seedPolicy&&request.preparePolicy!==true)throw Error('برای اجرای بار، آماده‌سازی UpdatePolicy را تأیید کنید.');
  return plan({...prior.plan,seedPolicy:prior.plan.seedPolicy===true||request.preparePolicy===true,test:{...prior.plan.test,confirmFault:request.confirmFault===true}},true,check,prior);
 }
@@ -140,7 +141,7 @@ async function execute({report,stages},first,{save,run,activate,ready,health,wai
        stage.peakWaiting=r.generation?.peakWaiting;
        stage.drainBudgetMs=r.generation?.drainBudgetMs;
        stage.unstarted=r.unstarted;
-       stage.execution=r.execution;
+       stage.execution=r.execution;stage.readControl=r.readControl;
        stage.toolId=pair.info.id;stage.toolStatus=pair.info.status;
        stage.error=r.error||pair.info.error||r.reason;
        if(r.status==='finished'&&pair.info.status!=='finished')r.status='partial';

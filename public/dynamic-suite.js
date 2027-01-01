@@ -51,18 +51,18 @@ const suiteUI=(()=>{
    const pop=r.config.population;
    const total=s.stages.reduce((n,t)=>n+(t.requests||0),0);
    node(p,'h2','کل شبکهٔ پویا · '+s.stages.length+' آزمون');
-   node(p,'p',[states[s.status],s.index!=null?'مرحلهٔ '+(s.index+1):'',total+' درخواست ابزارها، بدون شش مطالعه و ترافیک C',s.error].filter(Boolean).join(' · '));
+   node(p,'p',[states[s.status],s.index!=null?'مرحلهٔ '+(s.index+1):'',total+' درخواست ابزارها، بدون شش مطالعه و ترافیک دستگاه‌ها',s.error].filter(Boolean).join(' · '));
    if(pop){
      const incomplete=s.stages.filter(t=>t.dynamicId&&t.stageStatus&&t.stageStatus!=='finished');
      const count=s.stages.filter(t=>t.stageStatus==='finished').length;
-     node(p,'p','کامل '+count+' · نیازمند بررسی '+incomplete.length+' · شروع‌نشده '+s.stages.filter(t=>!t.dynamicId).length+' · تکمیل بر اساس پاسخ تمام نوبت‌های C و نتیجهٔ ابزار است. پوشش هر ۹۰ جفت کانال و قرارداد شرط نیست.');
+     node(p,'p','کامل '+count+' · نیازمند بررسی '+incomplete.length+' · شروع‌نشده '+s.stages.filter(t=>!t.dynamicId).length+' · تکمیل بر اساس پاسخ تمام نوبت‌های دستگاه‌ها و نتیجهٔ ابزار است. پوشش هر ۹۰ جفت کانال و قرارداد شرط نیست.');
      const first=s.stages[0];
      node(p,'p',first.follow?'هر مرحله تا پایان ابزار بار تولید می‌کند. سپس صف همان مرحله تخلیه می‌شود.':'هر مرحله '+first.maxSeconds+' ثانیه تولید · مهلت ارسال و ابزار '+first.timeLimit+' ثانیه · زمان پاسخ‌های باز، بازگردانی و استراحت جداست.');
      if(s.stages.some(t=>t.nominalSeconds>=(t.follow?t.maxSeconds:t.timeLimit)))node(p,'strong','زمان اسمی منحنی بار از مهلت مرحله بیشتر است. پیش از شروع نرخ دستگاه یا حجم آزمون را کاهش دهید.');
    }
    const wrap=node(p,'div','');wrap.style.overflow='auto';
    const table=node(wrap,'table',''),head=node(table,'tr','');
-   for(const k of ['آزمون','هدف ابزار','درخواست ابزار','وضعیت مرحله','کانال موفق C','خدمات موفق C','خدمات فراخوانی‌شده حین آزمون',...(pop?['تولید / برنامه','ارسال حین ابزار','ارسال پس از ابزار','هم‌پوشانی (s)','اوج صف','انتظار P95 (ms)','تولید/s','ارسال/s']:[]),'TPS معتبر C','P95 (ms)','kb/s','گزارش'])node(head,'th',k);
+   for(const k of ['آزمون','هدف ابزار','درخواست ابزار','وضعیت مرحله','کانال موفق دستگاه‌ها','خدمات موفق دستگاه‌ها','خدمات فراخوانی‌شده حین آزمون',...(pop?['تولید / برنامه','ارسال حین ابزار','ارسال پس از ابزار','هم‌پوشانی (s)','اوج صف','انتظار P95 (ms)','تولید/s','ارسال/s']:[]),'TPS معتبر دستگاه‌ها','P95 (ms)','kb/s','گزارش'])node(head,'th',k);
    const fmt=x=>Number.isFinite(x)?+x.toFixed(2):'—';
    for(const t of s.stages){
      const tr=node(table,'tr',''),m=t.coverage||{};
@@ -73,10 +73,10 @@ const suiteUI=(()=>{
        fmt(m.valid_tps),fmt(m.p95_ms),fmt(m.kbps)])node(tr,'td',String(val));
      const links=node(tr,'td','');
      if(t.id)node(links,'a','آزمون').href='research.html?paired='+encodeURIComponent(t.id)+(t.type==='research'?'#results':'#cellular');
-     if(t.dynamicId&&s.status!=='running')node(links,'a','جریان C').href='dynamic-c.html?stage='+encodeURIComponent(t.dynamicId);
+     if(t.dynamicId&&s.status!=='running')node(links,'a','ترافیک دستگاه‌ها').href='dynamic-c.html?stage='+encodeURIComponent(t.dynamicId);
    }
-   if(preview){node(p,'small','فقط برنامه است. پیش‌نمایش پایین صفحه یک چرخهٔ C را نشان می‌دهد.');return;}
-   node(p,'p','سنجه‌های C کل مرحله را شامل می‌شوند. ستون حین آزمون فقط هدف‌هایی را می‌شمارد که در بازهٔ اجرای ابزار یا مطالعه ارسال شده‌اند.');
+   if(preview){node(p,'small','فقط برنامه است. پیش‌نمایش پایین صفحه یک چرخهٔ دستگاه‌ها را نشان می‌دهد.');return;}
+   node(p,'p','سنجه‌های دستگاه‌ها کل مرحله را شامل می‌شوند. ستون حین آزمون فقط هدف‌هایی را می‌شمارد که در بازهٔ اجرای ابزار یا مطالعه ارسال شده‌اند.');
    const csv=node(p,'button','دریافت CSV مقایسهٔ مراحل');csv.type='button';
    csv.onclick=()=>{
      const keys=['sent','channels','attempted','successful','during','duringChannels','valid','elapsed_ms','valid_tps','p95_ms','kbps',...(pop?['planned','generated','peak_queue','waiting_at_close','unstarted','overlap_sent','after_tool_sent','overlap_ms','wait95_ms','generated_rps','sent_rps']:[])];

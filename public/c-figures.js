@@ -5,7 +5,7 @@ const axes={
 
  users:['تعداد کاربران (گوشی)','Configured phones',7],iot:['تعداد حسگرها','Configured IoT sensors',7],
  activeU:['گوشی فعال در بازه‌های ۱۰ ثانیه‌ای','Active phones / 10 s',7],activeI:['حسگر فعال در بازه‌های ۱۰ ثانیه‌ای','Active sensors / 10 s',7],
- mix:['سهم حسگرها با جمعیت ثابت','Sensor share (%)',7],tps:['بار هدف جریان C','Target rate (requests/s)',2],
+ mix:['سهم حسگرها با جمعیت ثابت','Sensor share (%)',7],tps:['بار هدف ترافیک دستگاه‌ها','Target rate (requests/s)',2],
  limit:['سقف درخواست باز','In-flight limit',8],speed:['سرعت گوشی','Phone speed (m/s)',3],
  device:['گوشی و حسگر در یک اجرا','Device class',7],org:['سازمان ارسال‌کننده','Submitting org',2],
  channel:['کانال','Channel',1],contract:['هدف در یک کانال','Contract',1],
@@ -28,7 +28,7 @@ const topics={
  ['success','موفقیت از ارسال‌ها','Success','%'],['timely','موفقیت در مهلت','On-time success','%'],['unknown','بی‌تأیید از ارسال‌ها','Unconfirmed','%'],['invalid','نامعتبر از ارسال‌ها','Invalid','%'],
  ['drop','حذف از نوبت‌های پردازش‌شده','Skipped slots','%',1],['coverage','پوشش موفق هدف‌ها','Target coverage','%',1],['flows','تکمیل مسیر دستگاه‌ها','Completed flows','%',1]]],
  data:['نرخ داده', [['offered','دادهٔ ارسالی','Offered payload','kbit/s'],['good','دادهٔ ثبت معتبر','Committed payload','kbit/s']]],
- block:['دفترکل و بلوک',[['blocks','بلوک‌های دارای ثبت معتبر C','Observed blocks','blocks'],['density','میانگین ثبت معتبر C در هر بلوک مشاهده‌شده','Valid writes per block','tx/block']]],
+ block:['دفترکل و بلوک',[['blocks','بلوک‌های دارای ثبت معتبر دستگاه‌ها','Observed blocks','blocks'],['density','میانگین ثبت معتبر دستگاه‌ها در هر بلوک مشاهده‌شده','Valid writes per block','tx/block']]],
  resources:['منابع سرور',[['cpu','میانگین نمونه‌های پردازنده','Mean sampled host CPU','%',1],['ram','کمترین حافظهٔ در دسترس','Minimum available RAM','MiB',1],['swap','بیشینهٔ Swap مصرفی','Peak swap','MiB',1]]],
  energy:['انرژی تخمینی',[['uplink','انرژی ارسال دستگاه‌ها (مدل رادیویی)','Modeled uplink energy','mJ',1],['energy','انرژی با توان ثابت','Modeled energy','J',1],['cost','انرژی تخمینی به ازای هر ثبت','Modeled energy per write','J/write',1]]],
  relay:['همکاری حسگرها',[
@@ -121,7 +121,7 @@ function nodePlots(r){
    return ['Org '+(i+1),[rate(sent.length),rate(valid.length),rate(sent.filter(a=>a.outcome==='read_ok').length)],
      [q(lat,50),q(lat),q(lat,99)],[pct(sent.filter(ok).length,sent.length),pct(sent.filter(a=>a.outcome==='unconfirmed').length,sent.length)]];
  });
- const info='بر اساس سازمان ارسال‌کنندهٔ درخواست C. این سنجه عملکرد مستقل همتا یا ترتیب‌دهنده را اندازه نمی‌گیرد.';
+ const info='بر اساس سازمان ارسال‌کنندهٔ درخواست دستگاه‌ها. این سنجه عملکرد مستقل همتا یا ترتیب‌دهنده را اندازه نمی‌گیرد.';
  for(const [i,id,label,title,unit,names] of [
    [1,'orgRate','نرخ هر سازمان','Org throughput','1/s',['Sent','Valid writes','Read OK']],
    [2,'orgDelay','تأخیر هر سازمان','Org write latency','ms',['P50','P95','P99']],
@@ -153,7 +153,7 @@ function studyValue(plots,k,deadline){
 function describe(r,targets){
  const t=r.test;
  const test=t?Object.fromEntries('name type cycles scope channel contract conditions targets repeat txNumber reports_per_second record_bytes role count tps deadline_ms'.split(' ').map(k=>[k,t[k]])):null;
- return {id:r.id,status:r.status,mode:r.mode,config:r.config,created:r.created,test,site:r.sites,layout:r.layoutSeed,managed:!!r.generation?.managed,suite:!!r.suite,
+ return {id:r.id,status:r.status,mode:r.mode,config:r.config,created:r.created,test,site:r.sites,layout:r.layoutSeed,readVersion:r.readControl?.version||0,managed:!!r.generation?.managed,suite:!!r.suite,
  complete:r.status==='finished'&&(!t||t.status==='finished'&&(!t.expectedRows||(t.quality?.executed??t.completeRows)===t.expectedRows)),m:{...measure(r,targets),plots:studyPlots(r,targets)}};
 }
 const value=(c,x)=>x==='model'?(c.population?c.population.bestSignal?3:c.population.relay?2:Number(!!c.population.adaptive):null):x==='mix'?100*c.iot/(c.users+c.iot):c[x];
@@ -167,7 +167,7 @@ function signature(a,x){
  // At fixed per-device rates a population sweep necessarily changes the sum.
  if(config.population&&['users','iot','mix'].includes(x))delete config.tps;
  if(x==='mix'){if(config.population)config.deviceRates=config.population;config.population=config.users+config.iot;delete config.users;delete config.iot}else delete config[x];
- return stable({config,test:a.test,site:a.site,layout:a.layout,managed:!!a.managed,suite:a.suite});
+ return stable({config,test:a.test,site:a.site,layout:a.layout,readVersion:a.readVersion||0,managed:!!a.managed,suite:a.suite});
 }
 function aggregate(list,ref,x,k,deadline,watts,partial=false,full=false){
  const base=signature(ref,x),bins=new Map(),audit=[],seen=new Set();
@@ -216,7 +216,7 @@ function graph(series,axis,metric,ref,caption,group){
  const text=(x,y,s,anchor='start',size=14,color='#234057')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" fill="'+color+'">'+esc(s)+'</text>';
  const line=(a,b,c,d,col='#dfe7ed',width=1)=>'<path d="M'+a+' '+b+'L'+c+' '+d+'" stroke="'+col+'" stroke-width="'+width+'"/>';
  let svg='<svg xmlns="http://www.w3.org/2000/svg" width="960" height="'+h+'" viewBox="0 0 960 '+h+'" role="img" aria-label="'+esc(metric[2]+' by '+axis[1])+'" direction="ltr" font-family="Arial,sans-serif"><rect width="100%" height="100%" fill="#fff"/>';
- svg+=text(25,35,metric[2]+' ('+metric[3]+')', 'start',Math.min(22,875/(metric[2].length+metric[3].length+3)))+text(935,33,axis[1],'end',17,'#007469')+text(25,64,caption)+text(25,h-12,'Scenario C   /   '+ref.id+'   /   '+ref.status,'start',12);
+ svg+=text(25,35,metric[2]+' ('+metric[3]+')', 'start',Math.min(22,875/(metric[2].length+metric[3].length+3)))+text(935,33,axis[1],'end',17,'#007469')+text(25,64,caption)+text(25,h-12,'6G Cellular Lab   /   '+ref.id+'   /   '+ref.status,'start',12);
  const max=metric[3]==='%'?100:Math.max(0,...series.map(a=>a[5]).filter(finite))*1.08||1;
  if(group){
   const dy=(bottom-top)/series.length;
@@ -429,14 +429,14 @@ function show(r,catalog,call){
   const note=p?(id==='cdf'?'درصد نوشتن‌های معتبر زمان‌دار که تا مهلت انتخابی تأیید شدند.':p.lines?'هر اجرا به ۳۰ بازهٔ هم‌اندازه تقسیم شده است. بازهٔ ۱۵ تا نیمهٔ اجراست. زمان مطلق بین اجراها ممکن است فرق کند. '+(id==='served'?'تعداد تجمعی تا انتهای بازه.':'فقط مقدار همان بازه مقایسه می‌شود.'):'مقدار گروه انتخابی را در هر اجرا جداگانه محاسبه می‌کنیم.')+' '+p.note:k==='peakQueue'?'بیشترین تعداد نوبت‌های رسیده و منتظر پذیرش. جایگاه‌های در حال اجرا جدا هستند.':k==='generated'?'تعداد نوبت‌های رسیده تقسیم بر زمان واقعی مرحله با احتساب تخلیه.':k==='uplink'?'انرژی مدل‌شدهٔ ارسال آرگومان‌ها در پیوند بالارونده، بر حسب میلی‌ژول. تنها برای مدل جمعیتی با رادیوی روشن.':{
    service:'هر دستگاه فقط یک بار شمرده می‌شود. سهم مسیر بر اساس آخرین تخصیص معتبر هر گوشی است. اگر مسیر نامشخص باشد جمع سهم مستقیم و حسگری ممکن است کمتر از صد شود. نوبت‌های تکمیلی فقط در نسخه‌های دارای گزارش تکمیل گوشی ثبت می‌شوند.',
    relay:'مخرج موفقیت تعداد جست‌وجوهاست. انرژی و پاداش فقط برای معاملات معتبر با مقادیر ثبت‌شده محاسبه می‌شوند.',
-   rate:'نرخ بر کل زمان واقعی C تا آخرین پاسخ محاسبه می‌شود. ثبت معتبر فقط نوشتن موفق است. ارسال شامل خواندن هم هست.',
+   rate:'نرخ بر کل زمان واقعی دستگاه‌ها تا آخرین پاسخ محاسبه می‌شود. ثبت معتبر فقط نوشتن موفق است. ارسال شامل خواندن هم هست.',
    delay:'صدک با رتبهٔ رو به بالا برای هر اجرا محاسبه می‌شود. انتظار ظرفیت فقط از waitMs ثبت‌شده و تأخیر از موعد فقط از ردیف‌های معتبر دارای زمان‌بندی به دست می‌آید.',
    link:'رد نهایی از نوبت‌های ارسالی محاسبه می‌شود. بازیابی فقط برای نوبت‌هایی است که رد صریح داشته‌اند. زمان بازیابی از اولین رد تا ثبت معتبر است. انرژی مربوط به ارسال مدل‌شده است.',
    quality:'رومینگ فقط با ثبت معتبر شمارش می‌شود. صدک آن فاصلهٔ ارسال به Fabric تا تأیید است. موفقیت شامل خواندن موفق و ثبت معتبر است. مخرجِ در مهلت، همهٔ ارسال‌هاست. حذف بر نوبت‌های پردازش‌شده بدون تلاش تکمیلی تقسیم می‌شود. پوشش نسبت به فهرست فعلی و مسیر نسبت به کل دستگاه‌هاست.',
    data:'مجموع بایت آرگومان‌ها × ۸ تقسیم بر ۱۰۰۰ و زمان واقعی اجرا به ثانیه. حجم بلوک، پاسخ و سربار ارتباط در آن نیست.',
-   block:'کلید بلوک ترکیب کانال و شمارهٔ بلوک است. فقط نوشتن معتبر C شمرده می‌شود. تراکنش‌های دیگر بلوک و ابزار همراه در این اعداد نیستند.',
+   block:'کلید بلوک ترکیب کانال و شمارهٔ بلوک است. فقط نوشتن معتبر دستگاه‌ها شمرده می‌شود. تراکنش‌های دیگر بلوک و ابزار همراه در این اعداد نیستند.',
    resources:'نمونه‌های کل سرور در طول اجرا، شامل سرویس‌های دیگر. میانگین CPU ساده است و نمونه‌های بدون مقدار کنار گذاشته می‌شوند.',
-   energy:'توان ثابت فرضی میزبان × زمان واقعی C. برای هزینهٔ هر ثبت، حاصل بر تعداد نوشتن معتبر تقسیم می‌شود. این برآورد اندازه‌گیری انرژی دستگاه یا قرارداد نیست.'
+   energy:'توان ثابت فرضی میزبان × زمان واقعی دستگاه‌ها. برای هزینهٔ هر ثبت، حاصل بر تعداد نوشتن معتبر تقسیم می‌شود. این برآورد اندازه‌گیری انرژی دستگاه یا قرارداد نیست.'
   }[$('topic').value];
   let series,audit=[],caption,info,rows=[];
   const active=activeWindow(x);
@@ -446,7 +446,7 @@ function show(r,catalog,call){
    for(const [,,n,v] of rows){if(!finite(v))continue;if(!groups.has(n))groups.set(n,[]);groups.get(n).push(v)}
    series=[...groups].sort(([a],[b])=>a-b).map(([n,vs])=>[n,mean(vs),vs.length,null,Math.min(...vs),Math.max(...vs)]);
    caption='10 s windows   |   n = windows   |   mean and range   |   C stream';
-   info=rows.length?'تعداد بازه‌های کامل '+rows.length+' · تعداد مقادیر متمایز '+series.length+' · تعداد دستگاه فعال بر اساس شناسهٔ یکتای فرستنده در هر بازه است. محور عمودی میانگین سنجهٔ انتخابی جریان C در بازه‌های هم‌تعداد است. خط عمودی دامنه و n تعداد بازه‌هاست.':'بازهٔ کامل ۱۰ ثانیه‌ای یا اطلاعات دستگاه و زمان کافی نیست.';
+   info=rows.length?'تعداد بازه‌های کامل '+rows.length+' · تعداد مقادیر متمایز '+series.length+' · تعداد دستگاه فعال بر اساس شناسهٔ یکتای فرستنده در هر بازه است. محور عمودی میانگین سنجهٔ انتخابی ترافیک دستگاه‌ها در بازه‌های هم‌تعداد است. خط عمودی دامنه و n تعداد بازه‌هاست.':'بازهٔ کامل ۱۰ ثانیه‌ای یا اطلاعات دستگاه و زمان کافی نیست.';
   }else if(group){
    const channel=$('channel').value;
    const names=x==='org'?Array.from({length:8},(_,i)=>'Org '+(i+1)):x==='device'?['Phone','IoT','Unknown']:x==='channel'?channels:catalog.targets.filter(t=>t.startsWith(channel+'/')).map(t=>t.split('/')[1]);

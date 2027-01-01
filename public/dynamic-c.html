@@ -1,5 +1,5 @@
 <!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>سناریوی C | شبکهٔ پویا</title>
+<title>آزمایش پویای شبکهٔ سلولی 6G</title>
 <style>
 @font-face{font-family:G;src:url(assets/arabic-regular.woff)}@font-face{font-family:G;src:url(assets/arabic-bold.woff);font-weight:bold}
 *{box-sizing:border-box}body{margin:auto;background:#f1f5f8;color:#132d45;font:17px/1.9 G,Tahoma,sans-serif;max-width:1220px;padding:1.3em}
@@ -57,9 +57,11 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 #popReport table{white-space:nowrap;min-width:100%}#popReport .scroll{overflow:auto;max-height:380px}
 #popReport th{position:sticky;top:0;background:#113951;color:white}
 #plan [hidden], #queueLive[hidden],#redoBox[hidden],#popReport[hidden]{display:none!important}
-</style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=population18"></script><link rel="stylesheet" href="nexus.css?v=1"><script defer src="nexus.js?v=1" data-page="dynamic-c"></script><body class="dc">
-<nav><b dir="ltr">FABRIC 6G &nbsp; / &nbsp; C</b><a href="gossip.html">آزمایش Gossip</a> <a href="research.html">آزمایشگاه</a><a href="network-ops.html">مرکز عملیات</a><a href="test-guide-fa.html#dynamic-c">راهنمای سناریو</a><a href="ledger-admin.html">مدیریت دفترکل</a></nav>
-<header class="lab-banner"><b>SCENARIO C  /  FABRIC</b><h1>آزمایش شبکهٔ پویا</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
+ .dc #seriesReport thead td{position:sticky;top:0;z-index:3;background:#edf6f6;color:#15344b;white-space:nowrap;font-weight:700;padding:.6rem}
+.dc #seriesReport td:nth-child(11){min-width:16rem;white-space:normal}
+</style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=cell36"></script><link rel="stylesheet" href="nexus.css?v=1"><script defer src="nexus.js?v=cell36" data-page="dynamic-c"></script><body class="dc">
+<nav><b dir="ltr">6G CELLULAR LAB</b><a href="gossip.html">آزمایش Gossip</a> <a href="research.html">آزمایشگاه</a><a href="network-ops.html">مرکز عملیات</a><a href="test-guide-fa.html#dynamic-c">راهنمای سناریو</a><a href="ledger-admin.html">مدیریت دفترکل</a></nav>
+<header class="lab-banner"><b>6G CELLULAR LAB  /  FABRIC</b><h1>آزمایش پویای شبکهٔ سلولی 6G</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
 <style>
 .dc .c-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:white;padding:5px;border:1px solid #d8e4eb;border-radius:16px;margin:16px 0}
 .dc .c-switch a{padding:12px 2px;color:#365371;text-decoration:none;text-align:center;border-radius:11px;font-weight:700}
@@ -91,7 +93,7 @@ html[data-nexus] body.dc .lab-banner h1{font-size:25px;margin:0}
 html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 @media(max-width:760px){.dc #stats,.dc #c-extra{grid-template-columns:repeat(2,minmax(0,1fr))}.dc .c-switch a{font-size:12px;padding:10px 0}.dc .c-switch{gap:1px;padding:3px}.dc #results #history{width:100%}.dc #plan :is(#popCard,#pairPanel){padding:12px}.dc .lab-banner p{display:none}}
 </style>
-<div class="c-switch" role="navigation" aria-label="فضای کار سناریوی C">
+<div class="c-switch" role="navigation" aria-label="فضای کار آزمایش پویای شبکهٔ سلولی 6G">
 <a href="#plan">طراحی</a><a href="#results">نتایج</a><a href="#atlas">نقشه</a><a href="#chart">نمودارها</a><a href="#events">رویدادها</a></div>
 <div id="c-bar"><small id="c-context"></small></div>
 <p id="c-empty" hidden>برای دیدن این بخش ابتدا یک اجرا را از <a href="#results">نتایج</a> انتخاب کنید یا در <a href="#plan">طراحی</a> پیش‌نمایش بگیرید.</p>
@@ -130,8 +132,8 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 #accessC #acReg{display:block;margin:.5rem 0}
 </style>
 <form id="plan">
-<div class="p18top"><h2>طراحی آزمایش</h2><a href="c-lab-guide.html?v=matrix28#population8">روش محاسبهٔ بار ↗</a></div>
-<p class="p18note">همکاری حسگرها و انتخاب بهترین سیگنال فعال‌اند. تکمیل هر مرحله به تخصیص معتبر همهٔ گوشی‌ها نیاز دارد. در صورت نیاز، پس از تخلیهٔ صف تا ۶ نوبت اضافی برای هر گوشی بدون سرویس روی دفترکل اجرا می‌شود. <a href="c-lab-guide.html?v=matrix28#phones22">روش تکمیل</a></p>
+<div class="p18top"><h2>طراحی آزمایش</h2><a href="c-lab-guide.html?v=cell36#population8">روش محاسبهٔ بار ↗</a></div>
+<p class="p18note">همکاری حسگرها و انتخاب بهترین سیگنال فعال‌اند. تکمیل هر مرحله به تخصیص معتبر همهٔ گوشی‌ها نیاز دارد. در صورت نیاز، پس از تخلیهٔ صف تا ۶ نوبت اضافی برای هر گوشی بدون سرویس روی دفترکل اجرا می‌شود. <a href="c-lab-guide.html?v=cell36#phones22">روش تکمیل</a></p>
 <section id="popCard"><b>۱　جمعیت و زمان</b>
 <div id="fields" class="grid"></div>
 <output id="popFormula" aria-live="polite"></output>
@@ -146,11 +148,11 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <button type="button" id="matrixFast" disabled>آماده‌سازی طرح سریع با دو قرارداد هم‌زمان</button>
 <p>در حالت سریع، تعداد مراحل و درخواست‌های ابزار ثابت است. هم‌زمانی بیشتر می‌تواند بار کل شبکه و تأخیر را تغییر دهد. این نتایج را جدا از اجرای عادی تحلیل کنید. پیش از تأیید، طرح را در پیش‌نمایش بررسی کنید.</p>
 <button type="button" id="matrixPlan"   disabled style="margin:.7rem 0;background:#a5f3db;color:#11394a">آماده‌سازی طرح جامع ۲۰۸ مرحله‌ای</button>
-<a style="color:white" href="c-lab-guide.html?v=matrix28#atlas8">راهنمای اجرا و ادامه ↗</a>
+<a style="color:white" href="c-lab-guide.html?v=cell36#atlas8">راهنمای اجرا و ادامه ↗</a>
 <div id="matrixHint" role="status"></div></section>
 <div id="pairPanel"><div class="row"><h2>۲　آزمون همراه</h2><a href="test-guide-fa.html?v=20#dc-tests">راهنمای ۱۶ آزمون</a></div>
-<label>نوع آزمایش<select id="pairName"><option value="">فقط سناریوی C</option><option value="suite">مجموعه آزمون‌های کل شبکهٔ پویا</option></select></label>
-<p><a id="labHelp" href="c-lab-guide.html?v=matrix28#menu" target="_blank" rel="noopener">مثال و تحلیل ۱۶ آزمون</a></p><p id="pairHint"></p><div id="suiteSetup" hidden><div class="row"><strong id="suiteCount"></strong><button type="button" id="suiteAll">هر ۱۶ آزمون</button><button type="button" id="suiteClear">پاک کردن انتخاب</button><a href="test-guide-fa.html#dc-suite">راهنمای اجرای مجموعه</a></div><div id="suiteList"></div>
+<label>نوع آزمایش<select id="pairName"><option value="">فقط ترافیک دستگاه‌ها</option><option value="suite">مجموعه آزمون‌های کل شبکهٔ پویا</option></select></label>
+<p><a id="labHelp" href="c-lab-guide.html?v=cell36#menu" target="_blank" rel="noopener">مثال و تحلیل ۱۶ آزمون</a></p><p id="pairHint"></p><div id="suiteSetup" hidden><div class="row"><strong id="suiteCount"></strong><button type="button" id="suiteAll">هر ۱۶ آزمون</button><button type="button" id="suiteClear">پاک کردن انتخاب</button><a href="test-guide-fa.html#dc-suite">راهنمای اجرای مجموعه</a></div><div id="suiteList"></div>
 <small>آزمون موازی مستقل از انتخاب عرض دسته، ۱ و ۲ هدف را مقایسه می‌کند. آزمون‌های قطع گره در انتهای برنامه و با تأیید جداگانه اجرا می‌شود.</small></div>
 <label id="restBox" hidden>استراحت بین مراحل مجموعه (ثانیه)<input id="rest" type="number" value="60" min="10" max="600" disabled></label>
 <details id="testDetails" class="c-fold" hidden><summary>تنظیمات آزمون همراه</summary><div class="grid" id="pairFields"></div></details>
@@ -159,16 +161,16 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div id="advancedC" class="grid"><label>درخواست هر گوشی در ثانیه<input id="phoneRate" type="number" value="0.2" min="0.001" max="20" step="0.001" required dir="ltr"></label>
 <label>درخواست هر حسگر در ثانیه<input id="sensorRate" type="number" value="0.1" min="0.001" max="20" step="0.001" required dir="ltr"></label></div>
 <label><input type="checkbox" id="recordHeights" checked> ثبت ارتفاع ۲۰ کانال پیش و پس از اجرا</label>
-<label><input id="popSeed" type="checkbox"> آماده‌سازی UpdatePolicy با CreateBenchmarkPolicy (ثبت جداگانه پیش از سنجش برای جریان C و در صورت نیاز برای ابزار همراه)</label>
+<label><input id="popSeed" type="checkbox"> آماده‌سازی UpdatePolicy با CreateBenchmarkPolicy (ثبت جداگانه پیش از سنجش برای ترافیک دستگاه‌ها و در صورت نیاز برای ابزار همراه)</label>
 </details><section style="background:#f2f8fb;border:1px solid #c4dae6;border-radius:16px;padding:1rem;margin:1rem 0">
 <div style="padding:1rem;background:#123851;color:white;border-radius:13px;margin-bottom:1em;line-height:2">
 <strong>طرح کوتاه نمودارها با ۱۳ اجرا</strong>
 <div>۶ محور · ۱۳ اجرا · یک شروع</div>
 <div>گوشی، حسگر، ترکیب جمعیت، سرعت، هم‌زمانی و نرخ کل. پایهٔ مشترک ۵ گوشی و ۱۰ حسگر، ۲۰۰ ثانیه، سرعت ۱۵، سقف ۳ و نرخ هر دستگاه ۰٫۲ و ۰٫۱ است. فاصلهٔ اجراها ۱۵ ثانیه است.</div>
 <div>در اجرای مستقل، ۷۰۲۰ نوبت و ۴۶ دقیقه و ۲۰ ثانیه زمان اسمی، پیش از تخلیه و تکمیل سرویس.</div><button type="button" id="atlasPlan" disabled style="margin:.65em 0;background:#a5f3db;color:#11394a">آماده‌سازی نمودارها با ۱۳ اجرا</button>
-<div>این دکمه تنظیمات بالا و سطوح را جایگزین و ثبت ارتفاع را روشن می‌کند. آزمون همراه تکی حفظ می‌شود. مجموعهٔ ۱۶ آزمون به «فقط C» تغییر می‌کند. شروع پس از تأیید پایین فرم است. نمودارهای وابسته به رویداد فقط با وقوع آن داده دارند.</div></div>
+<div>این دکمه تنظیمات بالا و سطوح را جایگزین و ثبت ارتفاع را روشن می‌کند. آزمون همراه تکی حفظ می‌شود. مجموعهٔ ۱۶ آزمون به «فقط ترافیک دستگاه‌ها» تغییر می‌کند. شروع پس از تأیید پایین فرم است. نمودارهای وابسته به رویداد فقط با وقوع آن داده دارند.</div></div>
 <label><input type="checkbox" id="seriesOn"> <strong>۳　ساخت منحنی‌ها با یک شروع</strong></label>
-<p class="p18note">از یک تنظیم پایه، چند اجرای پیاپی بسازید یا فقط گزارش‌های قبلی را بخوانید. <a href="c-lab-guide.html?v=matrix28#atlas8" target="_blank" rel="noopener">روش طراحی سری ↗</a></p>
+<p class="p18note">از یک تنظیم پایه، چند اجرای پیاپی بسازید یا فقط گزارش‌های قبلی را بخوانید. <a href="c-lab-guide.html?v=cell36#atlas8" target="_blank" rel="noopener">روش طراحی سری ↗</a></p>
 <fieldset id="seriesSettings" disabled hidden style="min-width:0;border:0;padding:0">
 <p>برای هر محوری که می‌خواهید، مقادیر را با ویرگول بنویسید. بقیه را خالی بگذارید. تنظیم بالای فرم پایهٔ مشترک است و در هر تکرار فقط یک بار اجرا می‌شود.</p>
 <div id="levels" class="grid"></div>
@@ -184,7 +186,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div id="ecoStatus" role="status"></div><section id="ecoResume" hidden><h2>ادامه از نقطهٔ ذخیره‌شده</h2><p id="remaining"></p>
 <button type="button" id="resume">بررسی و ادامهٔ مراحل شروع‌نشده</button></section>
 <section id="redoBox" hidden><h3>بازبینی مراحل ناقص</h3><p id="redoNote"></p><button type="button" id="redo">آماده‌سازی اجرای جدید فقط برای مراحل ناقص</button></section>
-<section id="pairResult"  hidden></section><section id="results"><div class="scroll" hidden id="seriesReport" style="max-height:23rem;line-height:2.2"></div><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><div id="orgSummary" hidden style="overflow:auto;padding-block:1rem"></div><div class="c-meters" id="cMeters" hidden>
+<section id="pairResult"  hidden></section><section id="results"><div class="scroll" hidden id="seriesReport" style="max-height:min(68vh,42rem);overflow:auto;line-height:2.2"></div><div class="row"><h2>اجراها</h2><select id="history" aria-label="تاریخچه"><option value="">اجرای انتخابی</option></select><span id="state" aria-live="polite"></span></div><small id="meta"></small><div id="orgSummary" hidden style="overflow:auto;padding-block:1rem"></div><div class="c-meters" id="cMeters" hidden>
 <div><label for="goalProgress"><span id="goalTitle">پیشرفت اهداف آزمایش</span> <b id="goalPercent"></b></label><progress id="goalProgress" max="100" value="0"></progress><small id="goalNote"></small></div>
 <div><label for="progress"><span id="budgetTitle">مصرف ظرفیت نوبت‌ها</span> <b id="budgetPercent"></b></label><progress id="progress" max="100" value="0"></progress><small id="budgetNote"></small></div>
 <details id="liveHelp" hidden><summary>چگونه دو نوار را بخوانم؟</summary>نوار دستگاه‌ها تعداد نوبت‌های تعیین‌تکلیف‌شده را بر تعداد تولیدشده تا همین لحظه تقسیم می‌کند. با ورود نوبت تازه ممکن است درصد کاهش یابد. تعیین تکلیف شامل پاسخ ناموفق هم می‌شود. نوار ابزار سهم ردیف‌های کامل را نشان می‌دهد. اگر شمار ردیف معلوم نباشد، تا پایان مطالعه درصدی اعلام نمی‌شود.</details><details id="fixedHelp"><summary>چرا ممکن است دو درصد متفاوت باشند؟</summary>
@@ -192,9 +194,9 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 
 <section id="queueLive" hidden aria-live="polite"><h3>صف دستگاه‌ها</h3><p id="queueLine"></p><small>طول صف، تعداد نوبت‌های رسیده‌ای است که هنوز وارد پیوند رادیویی یا درگاه نشده‌اند. نرخ‌ها بر کل زمان سپری‌شده محاسبه می‌شوند. نمودار طول صف را در «روند بار» ببینید.</small></section>
 <div id="accessC" hidden role="region" aria-labelledby="acTitle">
-<div class="row"><h3 id="acTitle">وضعیت دسترسی و سرویس‌دهی دستگاه‌ها</h3><a href="c-lab-guide.html?v=matrix28#accessGuide">تعریف سنجه‌ها ↗</a></div>
+<div class="row"><h3 id="acTitle">وضعیت دسترسی و سرویس‌دهی دستگاه‌ها</h3><a href="c-lab-guide.html?v=cell36#accessGuide">تعریف سنجه‌ها ↗</a></div>
 <div id="phoneGate" hidden>
-<div class="row"><strong id="phoneScore"></strong><a href="c-lab-guide.html?v=matrix28#phones22">شرط تکمیل مرحله ↗</a></div>
+<div class="row"><strong id="phoneScore"></strong><a href="c-lab-guide.html?v=cell36#phones22">شرط تکمیل مرحله ↗</a></div>
 <progress id="phoneMeter" aria-label="سهم گوشی‌های دارای تخصیص معتبر" style="width:100%;accent-color:#00796c"></progress>
 <small id="phonePhase"></small><p id="phoneMissing" style="overflow-wrap:anywhere"></p></div>
 <div class="acTop"><div><b id="acRate"></b><span id="acCount"></span></div><div>احراز هویت موفق<b id="acAuth"></b></div><div>بدون تأیید سرویس<b id="acMissing"></b></div><div>حسگرهای واسط مؤثر<b id="acRelay"></b></div></div>
@@ -208,7 +210,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div class="row"><button type="button" id="acSvg">نمودارهای سرویس‌دهی SVG</button><button type="button" id="acCsv">گزارش همهٔ دستگاه‌ها CSV</button></div></div>
 <section id="popReport" hidden><div class="row"><h3>کارنامهٔ دستگاه‌ها</h3><button type="button" id="popCsv">CSV دستگاه‌ها</button></div>
 <p id="popNote"></p><div class="scroll" tabindex="0"><table><thead id="popHead"></thead><tbody id="popBody"></tbody></table></div></section>
-<p><a href="c-lab-guide.html?v=matrix28#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html?v=matrix28#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>مقایسه سنجه‌ها بین اجراها و گره‌ها ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<p><a href="c-lab-guide.html?v=cell36#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html?v=cell36#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>مقایسه سنجه‌ها بین اجراها و گره‌ها ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
 <section id="cf-panel">
 <style>
 #cf-panel{padding:0;overflow:hidden;scroll-margin-top:100px;border:1px solid #cbdde5}
@@ -235,14 +237,14 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 #cf-panel #cf-note{background:#ecf8f4;padding:12px;border-inline-start:4px solid #108274;border-radius:10px}
 @media print{#cf-plot svg{min-width:0}#cf-panel .cf-title *{color:#123!important}}
 </style>
-<div class="cf-title"><small>پژوهش شبکهٔ پویا　/　تحلیل جریان C</small><h2>مقایسه سنجه‌ها بین اجراها و گره‌ها</h2><p id="cf-state" role="status">در انتظار گزارش اجرا</p>
+<div class="cf-title"><small>پژوهش شبکهٔ پویا　/　تحلیل ترافیک دستگاه‌ها</small><h2>مقایسه سنجه‌ها بین اجراها و گره‌ها</h2><p id="cf-state" role="status">در انتظار گزارش اجرا</p>
 <label style="color:white">مبنای مقایسه <select id="cf-source"><option value="">اجرای انتخابی</option></select></label></div>
 <div id="cf-body" hidden><p id="cf-ref" style="margin:1em 1.5em"></p>
 <div class="cf-content"><div class="row"><strong>هر ۸ همتا و ۳ ترتیب‌دهنده</strong>
 <button type="button" id="cf-causes">علت و نرخ عدم موفقیت</button><button type="button" id="cf-cpu">پردازندهٔ گره‌ها</button><button type="button" id="cf-memory">حافظهٔ گره‌ها</button></div><details id="cf-indexPanel" hidden open><summary>فهرست نمودارهای سری و وضعیت داده‌ها</summary>
 <label>محور مقایسهٔ فهرست<select id="cf-indexAxis"></select></label>
 <div id="cf-inventory" aria-live="polite"></div></details><p>برای مقایسهٔ نمودارهای بالا، یک محور مثل تعداد گوشی‌ها انتخاب کنید. برای مقایسهٔ همتاها و ترتیب‌دهنده‌ها، «پردازندهٔ گره‌ها» یا «حافظهٔ گره‌ها» را انتخاب و نمایش کامل را روشن کنید. موضوع‌های «اجرای انتخابی» در انتهای فهرست قرار دارند. محورهای دستگاه فعال، کانال، قرارداد، نوع دستگاه و سازمان به یک اجرا محدودند.</p>
-<div class="row"><a href="c-lab-guide.html?v=matrix28#atlas8" target="_blank" rel="noopener">اطلس نمودارها</a><a href="c-lab-guide.html?v=matrix28#metrics8" target="_blank" rel="noopener">راهنمای سنجه‌ها</a><a href="c-lab-guide.html?v=matrix28#population8" target="_blank" rel="noopener">طرح آزمایش جمعیت</a><a href="c-lab-guide.html?v=matrix28#selection8" target="_blank" rel="noopener">انتخاب اجرای ناقص</a></div><div class="cf-fields">
+<div class="row"><a href="c-lab-guide.html?v=cell36#atlas8" target="_blank" rel="noopener">اطلس نمودارها</a><a href="c-lab-guide.html?v=cell36#metrics8" target="_blank" rel="noopener">راهنمای سنجه‌ها</a><a href="c-lab-guide.html?v=cell36#population8" target="_blank" rel="noopener">طرح آزمایش جمعیت</a><a href="c-lab-guide.html?v=cell36#selection8" target="_blank" rel="noopener">انتخاب اجرای ناقص</a></div><div class="cf-fields">
 <label>محور افقی و دامنه<select id="cf-axis"></select></label>
 <label>موضوع نمودار<select id="cf-topic"></select></label>
 <label>سنجهٔ محور عمودی<select id="cf-metric"></select></label>
@@ -253,9 +255,9 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div class="row"><button type="button" class="primary" id="cf-load">بررسی ۲۰ اجرای بعدی تاریخچه</button><a id="cf-paper"></a><a href="#cs-panel">نمودارهای اجرای جاری ↑</a></div>
 <div class="cf-options"><label id="cf-policy"><input id="cf-partial" type="checkbox" style="display:inline-block;width:auto;min-height:0"> اجراهای «ناقص» را هم در مقایسه حساب کن</label><p id="cf-info" role="status"></p>
 <details><summary>برای رسم منحنی چند اجرا لازم است؟</summary>
-<p>با یک اجرا، «گوشی فعال» یا «حسگر فعال» را برای تحلیل زمانی انتخاب کنید. برای سنجش اثر جمعیت تنظیم‌شده، در فرم بالا «فقط سناریوی C» را انتخاب کنید. یک بار با ۵ گوشی و ۱۰ حسگر و بعد با ۱۰، ۲۰ و ۴۰ گوشی و همان ۱۰ حسگر اجرا بگیرید. نرخ، زمان، مدل، بذر، سرعت، سقف و وزن‌ها را ثابت نگه دارید. هر سطح را ترجیحاً حداقل سه بار تکرار کنید. سپس یکی از این اجراها را انتخاب کنید و تاریخچه را بررسی کنید. بررسی فقط گزارش‌ها را می‌خواند.</p>
+<p>با یک اجرا، «گوشی فعال» یا «حسگر فعال» را برای تحلیل زمانی انتخاب کنید. برای سنجش اثر جمعیت تنظیم‌شده، در فرم بالا «فقط ترافیک دستگاه‌ها» را انتخاب کنید. یک بار با ۵ گوشی و ۱۰ حسگر و بعد با ۱۰، ۲۰ و ۴۰ گوشی و همان ۱۰ حسگر اجرا بگیرید. نرخ، زمان، مدل، بذر، سرعت، سقف و وزن‌ها را ثابت نگه دارید. هر سطح را ترجیحاً حداقل سه بار تکرار کنید. سپس یکی از این اجراها را انتخاب کنید و تاریخچه را بررسی کنید. بررسی فقط گزارش‌ها را می‌خواند.</p>
 <p>برای منحنی حسگر، گوشی را ثابت بگذارید. برای مطالعهٔ همزیستی با ۴۰ دستگاه، ترکیب گوشی/حسگر را به‌ترتیب ۳۰/۱۰، ۲۰/۲۰ و ۱۰/۳۰ بگیرید. در بار هدف ثابت، افزایش جمعیت الزاماً نرخ ورودی را بیشتر نمی‌کند. برای یافتن نقطهٔ اشباع، بار هدف را جداگانه تغییر دهید.</p>
-<p>پیش‌فرض فقط اجراهای کامل هم‌شرط است. برای تحلیل حذف نوبت و خطا، ورود اجراهای ناقص را فعال کنید و تعداد آن‌ها را گزارش کنید. اجراهای متوقف یا ناموفق وارد میانگین نمی‌شوند. خط عمودی کمینه تا بیشینه، n تعداد اجرا و SD انحراف معیار نمونه است. مقدار SD برای یک اجرا تعریف نمی‌شود. شمارهٔ بذر، مختصات آنتن‌ها، تنظیمات دیگر و مشخصات ثبت‌شدهٔ ابزار همراه باید یکسان باشند. وضعیت اولیهٔ دفترکل، منابع و نسخهٔ نرم‌افزار را جدا کنترل کنید. خروجی ریز اجراها علت کنار گذاشتن هر گزارش را نشان می‌دهد. درخواست‌های ابزار همراه در نرخ‌های C جمع نمی‌شوند.</p>
+<p>پیش‌فرض فقط اجراهای کامل هم‌شرط است. برای تحلیل حذف نوبت و خطا، ورود اجراهای ناقص را فعال کنید و تعداد آن‌ها را گزارش کنید. اجراهای متوقف یا ناموفق وارد میانگین نمی‌شوند. خط عمودی کمینه تا بیشینه، n تعداد اجرا و SD انحراف معیار نمونه است. مقدار SD برای یک اجرا تعریف نمی‌شود. شمارهٔ بذر، مختصات آنتن‌ها، تنظیمات دیگر و مشخصات ثبت‌شدهٔ ابزار همراه باید یکسان باشند. وضعیت اولیهٔ دفترکل، منابع و نسخهٔ نرم‌افزار را جدا کنترل کنید. خروجی ریز اجراها علت کنار گذاشتن هر گزارش را نشان می‌دهد. درخواست‌های ابزار همراه در نرخ‌های دستگاه‌ها جمع نمی‌شوند.</p>
 </details></div>
 <div class="row" style="margin:15px 0"><label hidden><input type="checkbox" id="cf-full" style="width:auto;min-height:0"> نمایش کامل اجراها کنار هم · هر رنگ یک اجرا</label>
 <div id="cf-pages" hidden><button type="button" id="cf-back">قبلی</button> <span id="cf-number" aria-live="polite"></span> <button type="button" id="cf-next">بعدی</button></div></div>
@@ -287,14 +289,14 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div class="cs-main"><div class="row"><select id="cs-pick" aria-label="انتخاب نمودار پژوهشی"></select><button type="button" id="cf-mirror" hidden>مقایسهٔ همین نمودار بین اجراها ↓</button><button id="cs-svg" class="primary">دریافت SVG</button><button id="cs-png">تصویر PNG</button><button id="cs-csv">داده‌های نمودار CSV</button></div>
 <details open id="cs-causes"><summary>تفکیک پوشش رادیویی، ارتباط با Fabric و خطای قرارداد</summary>
 <div class="scroll"><table id="cs-breakdown"></table></div>
-<p>درصدهای جریان C بر مبنای درخواست‌های ارسال‌شده و درصدهای Caliper بر مبنای مجموع موفق و ردشده در ردیف‌های دارای شمارش معتبر است. هر درخواست یک بار با نتیجهٔ نهایی شمرده می‌شود. دیرکرد پیش از ارسال و تلاش‌های بازیابی‌شده در رد نهایی منظور نمی‌شوند.</p>
-<p id="cs-evidence"></p></details><div id="cs-graph"></div><p id="cs-note"></p><details><summary>جدول مقادیر و دریافت همهٔ نمودارهای این اجرا</summary><div class="row"><button id="cs-all">همهٔ داده‌ها CSV</button><a href="c-lab-guide.html?v=matrix28#atlas8">راهنمای تفسیر</a></div><div style="overflow:auto;max-height:22rem"><table dir="ltr" id="cs-data"></table></div></details><div class="row"><a id="cs-ref"></a><a href="papers.html#plan">طرح آزمایش‌های جفتی</a></div>
+<p>درصدهای ترافیک دستگاه‌ها بر مبنای درخواست‌های ارسال‌شده و درصدهای Caliper بر مبنای مجموع موفق و ردشده در ردیف‌های دارای شمارش معتبر است. هر درخواست یک بار با نتیجهٔ نهایی شمرده می‌شود. دیرکرد پیش از ارسال و تلاش‌های بازیابی‌شده در رد نهایی منظور نمی‌شوند.</p>
+<p id="cs-evidence"></p></details><div id="cs-graph"></div><p id="cs-note"></p><details><summary>جدول مقادیر و دریافت همهٔ نمودارهای این اجرا</summary><div class="row"><button id="cs-all">همهٔ داده‌ها CSV</button><a href="c-lab-guide.html?v=cell36#atlas8">راهنمای تفسیر</a></div><div style="overflow:auto;max-height:22rem"><table dir="ltr" id="cs-data"></table></div></details><div class="row"><a id="cs-ref"></a><a href="papers.html#plan">طرح آزمایش‌های جفتی</a></div>
 <details><summary>مقایسه با اجرای دیگر و دریافت جدول سنجه‌ها</summary>
 <div class="row"><label>اجرای مبنا <select id="cs-base"></select></label><button id="cs-report">جدول سنجه‌ها CSV</button></div><p id="cs-diff"></p>
 <div class="scroll"><table dir="ltr" id="cs-table"></table></div>
 <p>ستون Delta حاصل کسر مقدار مبنا از اجرای انتخابی است. برای درصدها، اختلاف برحسب واحد درصد است. خانهٔ خالی در CSV و خط تیره در جدول یعنی مقدار ناموجود. نسبت ارسال از کل بودجه و نسبت موفقیت از تعداد ارسال محاسبه می‌شود.</p></details>
 <details><summary>چگونه نتیجه را در مقاله گزارش کنم؟</summary>
-<p>این بخش فقط جریان C را تحلیل می‌کند. درخواست‌های ابزار همراه و آماده‌سازی سیاست جدا هستند. سقف نوبت با تعداد درخواست ارسالی فرق دارد. در حالت انتظار، حذف کمتر ممکن است با طولانی شدن اجرا همراه شود. نرخ ارسال و ثبت برابر تعداد مربوط تقسیم بر کل زمان سپری‌شده تا پایان انتظار پاسخ‌هاست. نرخ داده، بیت آرگومان‌های ثبت معتبر تقسیم بر هزار و بر ثانیه است و پهنای باند رادیویی را نشان نمی‌دهد.</p>
+<p>این بخش فقط ترافیک دستگاه‌ها را تحلیل می‌کند. درخواست‌های ابزار همراه و آماده‌سازی سیاست جدا هستند. سقف نوبت با تعداد درخواست ارسالی فرق دارد. در حالت انتظار، حذف کمتر ممکن است با طولانی شدن اجرا همراه شود. نرخ ارسال و ثبت برابر تعداد مربوط تقسیم بر کل زمان سپری‌شده تا پایان انتظار پاسخ‌هاست. نرخ داده، بیت آرگومان‌های ثبت معتبر تقسیم بر هزار و بر ثانیه است و پهنای باند رادیویی را نشان نمی‌دهد.</p>
 <p>برای P95، زمان‌های معتبر را صعودی مرتب کنید و رتبهٔ گرد‌شده به بالای ۰٫۹۵ ضربدر تعداد را بردارید. مثلاً برای ۲۰ ثبت، زمان نوزدهم ملاک است. wait_P95 انتظار ظرفیت پیش از ارسال را برای تمام ارسال‌های دارای این سنجه می‌سنجد. جمع دو صدک بیانگر صدک کل نیست. n تعداد زمان‌های معتبر نوشتن است.</p>
 <p>وضعیت، بذر، بار، تعداد دستگاه، تعداد بی‌تأیید و تعداد نمونه را کنار نمودار بیاورید. در اجرای ناتمام، نرخ‌ها موقت‌اند. اختلاف یک جفت را با چند بذر مستقل تکرار کنید و اجراهای ناقص را در گزارش تکمیل حفظ کنید. مقالات الگوی انتخاب سنجه‌اند و اعدادشان در نتایج شما وارد نمی‌شود.</p></details></div></section>
 <section id="events" hidden>
@@ -312,13 +314,13 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <div class="tree-wrap"><svg id="tree-one" role="img"></svg></div>
 <details><summary>رشد دفترکل هر کانال و مبنای اندازه‌گیری</summary>
 <p>ارتفاع تعداد کل بلوک‌هاست. اختلاف دو نمونهٔ همتای سازمان اول شامل بار همراه و سایر فعالیت‌ها هم می‌شود. ابتدا پس از آماده‌سازی و انتها پس از دریافت پاسخ‌ها نمونه‌برداری می‌شود. خط تیره یعنی اندازه‌گیری در دسترس نیست.</p>
-<div class="scroll"><table><thead><tr><th>کانال</th><th>ارتفاع ابتدا</th><th>ارتفاع انتها</th><th>رشد</th><th>بلوک‌های C</th><th>اولین شمارهٔ واقعی</th><th>آخرین شمارهٔ واقعی</th></tr></thead><tbody id="tree-heights"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>کانال</th><th>ارتفاع ابتدا</th><th>ارتفاع انتها</th><th>رشد</th><th>بلوک‌های دستگاه‌ها</th><th>اولین شمارهٔ واقعی</th><th>آخرین شمارهٔ واقعی</th></tr></thead><tbody id="tree-heights"></tbody></table></div>
 </details>
 <details><summary>شروع تازه و حفظ تاریخچه</summary><p>برای مقایسهٔ اجرای جدید با قبلی، شمارش نسبی را انتخاب کنید. داده‌های پیشین همچنان روی وضعیت قراردادها اثر دارند. برای حذف این اثر باید یک دفترکل تازه ایجاد و قراردادها دوباره مستقر شوند. بلوک واقعی صفر متعلق به ایجاد کانال است. تعویض دفترکل فقط در کنسول مدیریتی با نگهداری نسخهٔ قبلی ممکن است. <a href="https://github.com/mohammadlohrasbi/6g-network-raft/blob/full-network-ui/docs/c-ledger-fa.md" target="_blank" rel="noopener">راهنمای شروع تازه و بازیابی</a></p></details>
 </div>
 <div class="row"><h3>تاریخچهٔ دستگاه</h3><select id="tree-device" aria-label="دستگاه رویداد"></select></div>
 
-<p>هر ردیف یک نوبت جریان C یا ثبت اولیهٔ سیاست است. برای دیدن تابع، شناسه، زمان پاسخ و علت خطا ردیف را باز کنید. زمان‌ها از شروع بار و ترتیب بر اساس نوبت هستند. نتایج ابزار همراه در گزارش جداگانهٔ همان آزمون قرار دارند.</p>
+<p>هر ردیف یک نوبت ترافیک دستگاه‌ها یا ثبت اولیهٔ سیاست است. برای دیدن تابع، شناسه، زمان پاسخ و علت خطا ردیف را باز کنید. زمان‌ها از شروع بار و ترتیب بر اساس نوبت هستند. نتایج ابزار همراه در گزارش جداگانهٔ همان آزمون قرار دارند.</p>
 <div class="row"><input type="search" id="ev-search" aria-label="جست‌وجوی رویداد" placeholder="قرارداد، دستگاه، بلوک یا شناسه">
 <select id="ev-filter" aria-label="نتیجهٔ درخواست"><option value="">همهٔ نتایج</option><option value="valid">ثبت معتبر</option><option value="read_ok">خواندن موفق</option><option value="invalid">نامعتبر</option><option value="unconfirmed">بی‌تأیید</option><option value="pending">در انتظار پاسخ</option><option value="skipped">ارسال نشده</option></select>
 <select id="ev-order" aria-label="ترتیب نوبت"><option value="first">از اولین نوبت</option><option value="last">از آخرین نوبت</option></select></div>
@@ -330,14 +332,14 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش خدمات و قراردادهای شبکه</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
-<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=access21"></script><script src="dynamic-tests.js?v=quality34"></script><script src="c-trees.js?v=1"></script><script src="c-events.js?v=signal16"></script><script src="c-figures.js?v=quality34"></script><script src="c-study.js?v=causes31"></script><script src="c-progress.js?v=quality34"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=quality34"></script><script>
+<script src="c-backlog.js?v=signal16"></script><script src="dynamic-suite.js?v=cell36"></script><script src="dynamic-tests.js?v=cell36"></script><script src="c-trees.js?v=cell36"></script><script src="c-events.js?v=cell36"></script><script src="c-figures.js?v=cell36"></script><script src="c-study.js?v=cell36"></script><script src="c-progress.js?v=quality34"></script><script src="c-access.js?v=22"></script><script src="dynamic-c.js?v=cell36"></script><script>
 (()=>{
  const picker=document.getElementById('pairName'),link=document.getElementById('labHelp');
  function syncHelp(){
   const key=picker.value;
   const single=key && key!=='suite';
-  link.href='c-lab-guide.html?v=matrix28#'+(single?encodeURIComponent(key):key?'menu':'start');
-  link.textContent=single?'راهنمای ورودی، مثال و تفسیر '+picker.selectedOptions[0].textContent:key?'تحلیل جداگانهٔ ۱۶ آزمون':'از اولین اجرای C تا تفسیر نتیجه';
+  link.href='c-lab-guide.html?v=cell36#'+(single?encodeURIComponent(key):key?'menu':'start');
+  link.textContent=single?'راهنمای ورودی، مثال و تفسیر '+picker.selectedOptions[0].textContent:key?'تحلیل جداگانهٔ ۱۶ آزمون':'از اولین اجرای دستگاه‌ها تا تفسیر نتیجه';
  }
  picker.addEventListener('change',syncHelp);
  window.addEventListener('pageshow',syncHelp);

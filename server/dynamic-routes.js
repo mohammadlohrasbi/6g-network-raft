@@ -86,7 +86,7 @@ function mount(router,ready){
    if(!uuid.test(id))return res.sendStatus(404);
    const respond=run=>{
      if(run.series?.matrix&&run.series.status==='running')run.series.eta=require('./matrix-flow').eta(run.series);
-     return res.json(require('./rejection-causes').report(run,path.dirname(dir)));
+     return res.json(require('./execution-quality').present(require('./rejection-causes').report(run,path.dirname(dir))));
    };
    if(current?.id===id||current?.series?.id===id||current?.suite?.id===id)return respond(current);
    if(last?.id===id&&!last.suite)return respond(last);

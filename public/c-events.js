@@ -7,7 +7,7 @@ const CEvents=(()=>{
  ManageAntenna:'مدیریت آنتن',ManageIoTDevice:'مدیریت حسگر',ManageNetwork:'مدیریت شبکه',ManageSession:'مدیریت نشست',ManageUser:'مدیریت کاربر',MonitorInterference:'پایش تداخل',MonitorIoT:'پایش حسگر',MonitorNetwork:'پایش شبکه',MonitorResourceUsage:'پایش مصرف منابع',MonitorTraffic:'پایش ترافیک',OptimizeNetwork:'بهینه‌سازی شبکه',RegisterIoT:'ثبت حسگر',RegisterUser:'ثبت کاربر',RevokeIoT:'لغو دسترسی حسگر',RevokeUser:'لغو دسترسی کاربر',SecureCommunication:'ارتباط امن',SetPolicy:'تعریف سیاست',UpdatePolicy:'به‌روزرسانی سیاست',VerifyIdentity:'بررسی هویت'
  };
  const labels={radio_rejected:'رد پوشش رادیویی',valid:'ثبت معتبر',read_ok:'خواندن موفق',invalid:'نامعتبر',pending:'در انتظار پاسخ',unconfirmed:'بی‌تأیید',busy:'ارسال نشد · ظرفیت پر',late:'ارسال نشد · دیرکرد',planned:'فقط پیش‌نمایش'};
- const kinds={priority:'پوشش اولیه',coverage:'پوشش',weighted:'انتخاب وزنی',flow:'مسیر دستگاه',retry:'تلاش تکمیلی',setup:'آماده‌سازی C',paired:'آماده‌سازی همراه'};
+ const kinds={priority:'پوشش اولیه',coverage:'پوشش',weighted:'انتخاب وزنی',flow:'مسیر دستگاه',retry:'تلاش تکمیلی',setup:'آماده‌سازی دستگاه‌ها',paired:'آماده‌سازی همراه'};
  function purpose(x){
    if(x.fn==='CreateBenchmarkPolicy')return 'ایجاد سیاست آزمایشی';
    if(!x.contract)return 'نوبت بدون انتخاب قرارداد';
@@ -130,7 +130,7 @@ const CEvents=(()=>{
      item.append(head);
      const record=lookup.get(x.seq);
      if(record&&CTrees.relative())time.append(make('small','بلوک نسبی '+record.relative));
-     const lines=[['مرحلهٔ خطا',x.failureStage==='endorsement'?'اخذ تأیید همتا':null],['جزئیات تأیید',reasons(x)],['درخواست‌های C در بلوک',record?.count],['مرحلهٔ بار',x.phase],['نوبت قبلی مسیر',x.previous==null?null:x.previous+1],['زمان برنامه (ms)',x.due],['شروع (ms)',x.start],['پایان (ms)',x.end],['مسیر فراخوانی',[x.channel,x.contract,x.fn].filter(Boolean).join(' / ')],['دستگاه',x.device],['کلید آماده‌سازی',x.key],['شناسه تراکنش یا پیشنهاد',x.txid],['شماره بلوک',x.block],['کد اعتبار',x.code],['زمان پاسخ (ms)',x.ms],['انتظار ظرفیت (ms)',x.waitMs],['علت',d.detail]];
+     const lines=[['مرحلهٔ خطا',x.failureStage==='endorsement'?'اخذ تأیید همتا':null],['جزئیات تأیید',reasons(x)],['درخواست‌های دستگاه‌ها در بلوک',record?.count],['مرحلهٔ بار',x.phase],['نوبت قبلی مسیر',x.previous==null?null:x.previous+1],['زمان برنامه (ms)',x.due],['شروع (ms)',x.start],['پایان (ms)',x.end],['مسیر فراخوانی',[x.channel,x.contract,x.fn].filter(Boolean).join(' / ')],['دستگاه',x.device],['کلید آماده‌سازی',x.key],['شناسه تراکنش یا پیشنهاد',x.txid],['شماره بلوک',x.block],['کد اعتبار',x.code],['زمان پاسخ (ms)',x.ms],['انتظار ظرفیت (ms)',x.waitMs],['علت',d.detail]];
      if(x.relay){
        const z=x.relay;
        const meaning={search:'بررسی',pending:'در انتظار',valid:'ثبت معتبر',declined:'رد اقتصادی یا رادیویی',no_nearby:'حسگر متصل و آزاد در محدوده نبود',no_eligible:'نامزد مناسب نبود',invalid:'ثبت نامعتبر',lookup_failed:'خطای استعلام',unconfirmed:'ثبت نامعلوم',endorsement_error:'خطای تأیید همتا',stopped:'توقف'};
@@ -155,7 +155,7 @@ const CEvents=(()=>{
  return {show(r){
    if(run?.id!==r.id){opened.clear();page=0;el('search').value=el('filter').value='';}
    run=r;lookup=CTrees.show(r);document.getElementById('events').hidden=false;
-   el('run').textContent=[r.mode==='preview'?'پیش‌نمایش':'جریان C',r.test?.name,r.id].filter(Boolean).join(' · ');
+   el('run').textContent=[r.mode==='preview'?'پیش‌نمایش':'ترافیک دستگاه‌ها',r.test?.name,r.id].filter(Boolean).join(' · ');
    paint();
  }};
 })();

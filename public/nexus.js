@@ -10,7 +10,7 @@ const groups=[
  ['explorer','کاوشگر بلوک','M11 2l8 4v8l-8 4-8-4V6zM3 6l8 4 8-4M11 10v8m6-2 5 5'],
  ['ledger-admin','مدیریت فضا','M3 6C3 1 21 1 21 6S3 11 3 6V18C3 23 21 23 21 18V6M3 12c0 5 18 5 18 0']]],
  ['آزمایش‌ها',[
- ['dynamic-c','سناریوی C','M2 12h5l3-8 4 16 3-8h5'],
+ ['dynamic-c','آزمایش پویای 6G','M2 12h5l3-8 4 16 3-8h5'],
  ['research','آزمایشگاه پژوهش','M9 3h6m-5 0v7L4 20h16l-6-10V3M8 14h8'],
  ['scenario','شبیه‌سازی سلولی','M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16'],
  ['gossip','آزمایش Gossip','M4 9a10 10 0 0 1 16 0M7 12a6 6 0 0 1 10 0M10 15a3 3 0 0 1 4 0M12 18v3'],
@@ -18,7 +18,7 @@ const groups=[
  ['test-dashboard','گزارش بنچمارک','M3 3v18h18M8 16V9m5 7V5m5 11v-4']]],
  ['دانشنامه',[
  ['papers','مقالات علمی','M6 3h14v16H6zM3 7v15h13M10 8h6m-6 4h6m-6 4h3'],
- ['c-lab-guide','راهنمای سناریوی C','M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14'],
+ ['c-lab-guide','راهنمای آزمایش 6G','M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14'],
  ['test-guide-fa','راهنمای آزمون‌ها','M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 8v8']]]
 ];
 const all=groups.flatMap(([g,ls])=>ls.map(([id,label,path])=>({g,id,label,path}))),here=all.find(p=>p.id===page);
@@ -96,7 +96,7 @@ window.addEventListener('scroll',scroll,{passive:true});scroll();
 body.prepend(rail,top);body.append(popup,home);
 const health=document.querySelector('.console-rail .health');
 if(health)top.insertBefore(health,top.lastChild);
-const quick={gossip:['#guide','راهنمای اجرا'],'dynamic-c':['c-lab-guide.html?v=9','راهنمای C'],'ledger-admin':['network-ops.html','مرکز عملیات'],research:['test-guide-fa.html','راهنمای پژوهش']}[page];
+const quick={gossip:['#guide','راهنمای اجرا'],'dynamic-c':['c-lab-guide.html?v=cell36','راهنمای آزمایش 6G'],'ledger-admin':['network-ops.html','مرکز عملیات'],research:['test-guide-fa.html','راهنمای پژوهش']}[page];
 if(quick){
  const link=node('a','nx-help',icon(all.at(-1).path)+'<span>'+quick[1]+'</span>');
  link.title=quick[1];link.setAttribute('aria-label',quick[1]);link.href=quick[0];

@@ -46,7 +46,9 @@ function finish(r){
  if(r.status==='partial'&&!q&&!r.rows.some(x=>['invalid','endorsement_error'].includes(x.outcome))&&!issues.length)issues.push('اجرای ناقص');
  const final=issues.length?'partial':'finished';
  if(final!==r.status){r.originalStatus=r.status;r.status=final}
- r.execution={deviceSuccess:outcomes.success,deviceTotal:outcomes.total,devicePct:pct(outcomes.success,outcomes.total),
+ r.execution={incomplete:!!(r.windowExpired||r.generation?.truncated||r.unstarted||!r.rows.length||r.rows.length<r.planned||
+   r.phoneService?.missing?.length||r.phoneService?.mainPlanned===0||r.rows.some(x=>['pending','busy','late'].includes(x.outcome))),
+   deviceSuccess:outcomes.success,deviceTotal:outcomes.total,devicePct:pct(outcomes.success,outcomes.total),
    toolSuccess:q?.success,toolRejected:q?.rejected,toolPct:q?.successPct,executedRows:q?.executed,expectedRows:q?.expected,
    issues,withRejections:!!q?.rejected||outcomes.total>outcomes.success||r.rows.some(x=>x.outcome==='radio_rejected')};
 }
@@ -75,4 +77,23 @@ function pilot(report,dir,selected){
  }
 }
 function valid(id){return typeof id==='string'&&/^[a-f0-9-]{36}$/.test(id)}
-module.exports={summarize,finish,pilot};
+// Keep the raw quality status, including partial, for eligibility in research charts.
+function endState(t){
+ if(t.status!=='partial')return t.status;
+ const e=t.execution;
+ if(!e||e.incomplete!==false||t.error||t.reason||t.stop||t.test?.error||(t.name??t.test?.name)==='raft'||t.unstarted!==0||t.windowExpired||t.generation?.truncated)return 'incomplete';
+ if((['load','reads'].includes(t.name??t.test?.name)&&!e.expectedRows)||(e.expectedRows>0&&e.executedRows!==e.expectedRows))return 'incomplete';
+ if((t.toolStatus??t.test?.status)!=='finished')return 'incomplete';
+ return 'completed_errors';
+}
+function done(t){return t?.status==='finished'||(t&&endState(t)==='completed_errors')}
+function present(r){
+ const result={...r,endState:endState(r)};
+ if(r.series?.matrix){
+   const stages=r.series.stages.map(t=>({...t,endState:endState(t)}));
+   const end=r.series.status==='partial'?(stages.every(done)?'completed_errors':'incomplete'):r.series.status;
+   result.series={...r.series,stages,endState:end};
+ }
+ return result;
+}
+module.exports={summarize,finish,pilot,endState,done,present};

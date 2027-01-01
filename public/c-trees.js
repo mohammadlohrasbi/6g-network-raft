@@ -93,7 +93,7 @@ const CTrees=(()=>{
    const i=data.lookup.get(rows[0].seq).relative;
    box(w/2,14,325,ch,number(i,b),'#10364f',true);
    line(w/2,81,w/2,125,'#52658a');
-   box(w/2,125,300,'ثبت در دفترکل کانال',rows.length+' درخواست C · '+rows.filter(x=>x.outcome==='valid').length+' معتبر','#08796d',true);
+   box(w/2,125,300,'ثبت در دفترکل کانال',rows.length+' درخواست دستگاه‌ها · '+rows.filter(x=>x.outcome==='valid').length+' معتبر','#08796d',true);
    rows.forEach((x,j)=>{
      const col=x.outcome==='valid'?'#08796d':'#ae3c32',n=Math.min(rows.length,4);
      const x0=w-(j%n+.5)*w/n,y=240+102*Math.floor(j/4);

@@ -243,14 +243,14 @@ function gatewayClient(){
    const cc=await contract(1,'datachannel','LocationBasedSignalStrength');
    return layout(JSON.parse(Buffer.from(await cc.evaluateTransaction('NetworkStatus')).toString()));
   },
-  async lookup(r,fn,key){
+  async lookup(r,fn,key,timeout=8000){
    if(!['EnergyOf','RelayOf'].includes(fn))throw Error('Unsupported relay query');
    const cc=await contract(r.org,r.channel,r.contract);
-   return JSON.parse(Buffer.from(await cc.evaluateTransaction(fn,key)).toString());
+   return JSON.parse(Buffer.from(await cc.newProposal(fn,{arguments:[key]}).evaluate({deadline:Date.now()+timeout})).toString());
   },
-  async rank(r){
+  async rank(r,timeout=8000){
    const cc=await contract(r.org,r.channel,r.contract);
-   return JSON.parse(Buffer.from(await cc.evaluateTransaction('RankCells',r.device,String(r.x),String(r.y))).toString());
+   return JSON.parse(Buffer.from(await cc.newProposal('RankCells',{arguments:[r.device,String(r.x),String(r.y)]}).evaluate({deadline:Date.now()+timeout})).toString());
   },
   async send(r,args){
    const cc=await contract(r.org,r.channel,r.contract);
@@ -355,7 +355,10 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
    if(c.recordHeights&&!r.stop)await require('./c-ledger').snapshot(r,'before');
    if(r.stop)return r;
    const plan=planner(c,r.sites,r.id);
-   const relay=c.population?.relay?require('./c-relay').coordinator(client,r.id,c.population.bestSignal):null;
+   const reads=c.population?.adaptive?require('./c-reads').controller(client,c.limit,sleep,clock):null;
+   if(reads)r.readControl=reads.stats;
+   const effectiveLimit=()=>reads?.stats.current??c.limit;
+   const relay=c.population?.relay?require('./c-relay').coordinator(client,r.id,c.population.bestSignal,reads):null;
    if(pair&&!staged){
      sample(r);
      if(r.stop)return r;
@@ -452,7 +455,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
          if(!r.stop&&elapsed()<cap&&!(phase==='phone_service'&&elapsed()>=phones.info.deadlineMs))return false;
          row.diagnostic=r.stop?'cancel_before_gateway':'link_deadline';return true;
        };
-       return require('./c-adaptive').transmit({row,task,client,sleep,elapsed,halt,relay,smart:c.population?.adaptive});
+       return require('./c-adaptive').transmit({row,task,client,sleep,elapsed,halt,relay,reads,smart:c.population?.adaptive});
      }).then(status=>{row.outcome=status;})
       .catch(e=>{row.outcome='unconfirmed';
         if(Array.isArray(e.details)&&e.details.some(x=>/policy .* does not exist/i.test(x?.message)))row.diagnostic='policy_missing';
@@ -494,7 +497,7 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
      const arrived=elapsed();
      // Drain the first 90 confirmations before admitting any device step.
      const barrier=()=>staged&&!launched&&seq>=targets.length&&covered.size<targets.length&&pending.size>0;
-     const blocked=()=>((queued||c.waitForSlot)&&pending.size>=c.limit)||(queued&&actors.has(slot.actor));
+     const blocked=()=>((queued||c.waitForSlot)&&pending.size>=effectiveLimit())||(queued&&actors.has(slot.actor));
      while((blocked()||barrier())&&!r.stop&&!complete()&&elapsed()<cap){
        r.elapsed=elapsed();
        if(r.elapsed>=check){sample(r);check=r.elapsed+3000;}
@@ -551,15 +554,17 @@ async function execute(r,client,sample,clock=()=>performance.now(),sleep=wait,pa
          const todo=phones.remaining().filter(x=>!x.unsafe);
          if(!todo.length)break;
          if(round)await sleep(Math.min(1000,until-elapsed()));
-         for(let i=0;i<todo.length&&canSend();i+=c.limit){
+         for(let i=0;i<todo.length&&canSend();){
+           const width=effectiveLimit();
            r.elapsed=elapsed();
            if(r.elapsed>=check||i===0){sample(r);check=r.elapsed+3000;}
-           for(const {actor} of todo.slice(i,i+c.limit)){
+           for(const {actor} of todo.slice(i,i+width)){
              if(!canSend())break;
              const due=elapsed(),seq=r.planned;
              r.arrivals.push(due);r.planned++;info.extra++;
              submit(seq,{actor},'phone_service',due,due);
            }
+           i+=width;
            await Promise.allSettled(pending);
          }
        }

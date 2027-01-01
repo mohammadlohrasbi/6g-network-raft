@@ -105,7 +105,7 @@ const pairedUI=(()=>{
    if(t.scope==='contract')line('p',t.channel+' / '+t.contract).dir='ltr';
    if(t.conditions)line('small',t.conditions.map(c=>[c.tool,c.tps+' TPS',c.workers&&'W'+c.workers,c.argBytes&&c.argBytes+' B',c.width&&'×'+c.width,c.burst&&'B'+c.burst+' C'+c.connections+' U'+c.clientsPerConn].filter(Boolean).join(' ')).join('  |  ')).dir='ltr';
    if(t.minPreparation)line('p','حداقل '+t.minPreparation+' نوبت آماده‌سازی · زودترین شروع نظری ابزار در ثانیهٔ '+t.earliestSeconds+' · تأخیر پاسخ و رومینگ می‌تواند شروع را عقب بیندازد.');
-   if(!t.id){line('p',r.mode==='preview'?'فقط طرح آزمون · نمودار زیر مربوط به یک چرخهٔ C است.':t.status==='not_started'?'آزمون همراه شروع نشد. علت را در نتایج ببینید.':'آزمون همراه هنوز شروع نشده است.');return;}
+   if(!t.id){line('p',r.mode==='preview'?'فقط طرح آزمون · نمودار زیر مربوط به یک چرخهٔ دستگاه‌ها است.':t.status==='not_started'?'آزمون همراه شروع نشد. علت را در نتایج ببینید.':'آزمون همراه هنوز شروع نشده است.');return;}
    if(r.execution){
      const e=r.execution;
      line('p','درخواست‌های دستگاه‌ها · '+e.deviceSuccess+' موفق از '+e.deviceTotal+' ارسال · '+(e.devicePct==null?'—':e.devicePct+'٪'));
@@ -121,7 +121,7 @@ const pairedUI=(()=>{
    if(research&&t.conditions.some(c=>c.tool==='caliper'))formats['transactions.csv']='زمان و بایت';
    if(research&&t.name!=='reads')formats['network.csv']='نرخ شبکه';
    for(const [k,v] of Object.entries(formats))link(v,'/api/network-ops/'+t.type+'/'+encodeURIComponent(t.id)+'/'+k);
-   line('small','خروجی‌های بخش بعد فقط برای جریان C هستند. توقف را از همین صفحه انجام دهید.');
+   line('small','خروجی‌های بخش بعد فقط برای ترافیک دستگاه‌ها هستند. توقف را از همین صفحه انجام دهید.');
  }
  return {init,values,show,width:n=>{inputs.width.value=String(n)}};
 })();

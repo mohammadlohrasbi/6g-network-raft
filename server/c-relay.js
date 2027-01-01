@@ -7,7 +7,7 @@ function firstHopDb(m){
  const loss=20*Math.log10(3500)+30*Math.log10(Math.max(1,m))-27.6;
  return Math.round((23-loss-(-174+10*Math.log10(100000)+7))*1000)/1000;
 }
-function coordinator(client,id,bestSignal=false){
+function coordinator(client,id,bestSignal=false,reads){
  const pool=new Map(),locks=new Set(),isolated=new Set();
  function observe(r){
    if(!r.sensor)return;
@@ -24,8 +24,11 @@ function coordinator(client,id,bestSignal=false){
      .filter(s=>(bestSignal?s.range:s.meters)<=1500).sort((l,r)=>l.meters-r.meters||l.device.localeCompare(r.device)).slice(0,bestSignal?pool.size:3);
    if(!near.length){a.status='no_nearby';return;}
    const score=[];
+   const control=reads??require('./c-reads').controller(client,1,ms=>new Promise(resolve=>setTimeout(resolve,ms)),elapsed);
+   const rank=t=>control.read(row,halt,'RankCells',t);
+   const lookup=(t,fn,key)=>control.read(row,halt,fn,t,key);
    try{
-     const direct=bestSignal||row.contract===market.contract?top:(await client.rank({...row,...market}))[0];
+     const direct=bestSignal||row.contract===market.contract?top:(await rank({...row,...market}))[0];
      for(const s of near){
        if(halt()){a.status='stopped';return;}
        const hop=bestSignal?firstHopDb(s.range):null;
@@ -33,7 +36,7 @@ function coordinator(client,id,bestSignal=false){
        if(bestSignal&&(hop< -6||(ready(top)&&hop<=a.directDb))){
          a.candidates.push({...s,hopDb:hop,reason:'first_hop'});continue;
        }
-       const cells=await client.rank({...s,...market});
+       const cells=await rank({...s,...market});
        const c=cells[0];
        const entry={...s,sinrDb:c.sinrMilliDb/1000,cell:c.servingCell,energy:c.energyMicroJ};
        a.candidates.push(entry);
@@ -44,12 +47,12 @@ function coordinator(client,id,bestSignal=false){
        }
        if(!ready(c)||(!bestSignal&&c.sinrMilliDb<=direct.sinrMilliDb)||!Number.isFinite(c.energyMicroJ)||c.energyMicroJ<0||
           !/^antenna-[1-8]$/.test(c.servingCell)){entry.reason='link';continue;}
-       const battery=await client.lookup({...market,org:s.org},'EnergyOf',s.device);
+       const battery=await lookup({...market,org:s.org},'EnergyOf',s.device);
        entry.remaining=battery.remainingMicroJ;
        if(!Number.isSafeInteger(entry.remaining)||entry.remaining<=0){entry.reason='battery';continue;}
        score.push(entry);
      }
-   }catch{a.status='lookup_failed';return;}
+   }catch(e){a.status=halt()?'stopped':'lookup_failed';a.error=String(e.message).slice(0,150);return;}
    // Screen by link energy, then distance. RelayFor checks the exact two-hop budget and price.
    if(bestSignal)score.sort((l,r)=>r.routeDb-l.routeDb||l.energy-r.energy||l.range-r.range||l.device.localeCompare(r.device));
    else score.sort((l,r)=>l.energy-r.energy||l.meters-r.meters||r.sinrDb-l.sinrDb);
@@ -62,8 +65,8 @@ function coordinator(client,id,bestSignal=false){
        const tx={...market,org,op:'write',fn:'RelayFor'};
        const args=[a.dealID,row.device,row.x,row.y,s.device,s.x,s.y].map(String);
        let before;
-       try{before=(await client.lookup(tx,'EnergyOf',s.device)).remainingMicroJ;}
-       catch{a.status='lookup_failed';return;}
+       try{before=(await lookup(tx,'EnergyOf',s.device)).remainingMicroJ;}
+       catch(e){a.status=halt()?'stopped':'lookup_failed';a.error=String(e.message).slice(0,150);return;}
        if(!Number.isSafeInteger(before)||before<=0){s.reason='battery';continue;}
        if(halt()){a.status='stopped';return;}
        s.submittedAt=elapsed();
@@ -84,12 +87,12 @@ function coordinator(client,id,bestSignal=false){
          txid:tx.txid,block:tx.block,code:tx.code,end:elapsed()});
        if(a.status!=='valid')return;
        try{
-         const d=await client.lookup(tx,'RelayOf',a.dealID);
+         const d=await lookup(tx,'RelayOf',a.dealID);
          if(d.dealID!==a.dealID||d.edgeEntity!==row.device||d.relayEntity!==s.device||
             ![d.directEnergyMicroJ,d.relayedEnergyMicroJ,d.savedMicroJ,d.paidMicro].every(n=>Number.isSafeInteger(n)&&n>=0)||
             d.directEnergyMicroJ-d.relayedEnergyMicroJ!==d.savedMicroJ)throw Error('deal mismatch');
          a.savedMicroJ=d.savedMicroJ;a.directMicroJ=d.directEnergyMicroJ;a.paidMicro=d.paidMicro;
-         const after=(await client.lookup(tx,'EnergyOf',s.device)).remainingMicroJ;
+         const after=(await lookup(tx,'EnergyOf',s.device)).remainingMicroJ;
          if(Number.isSafeInteger(after)&&after>=0&&after<before&&before-after<d.savedMicroJ){
            a.sensorMicroJ=before-after;a.netMicroJ=d.savedMicroJ-a.sensorMicroJ;
          }
