@@ -296,19 +296,29 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <style>
 #xyPanel{margin:18px 0;padding:clamp(12px,2vw,24px);background:white;border:1px solid #bed7dd;border-radius:16px}
 #xyPanel h3{margin:0;color:#075e5a}#xyPanel .chart-pickers{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+#xyLegend{display:flex;flex-wrap:wrap;gap:8px;max-height:210px;overflow:auto;direction:ltr}
+#xyLegend label{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:8px;background:#f3f7fa;font-size:14px;cursor:pointer;overflow-wrap:anywhere}
+#conditions #xyLegend input{margin:0;min-height:0;width:17px;height:17px;accent-color:#08776d}
+#xyMissing{background:#fff7e7;padding:12px;border-radius:10px;color:#754016}
+#xyGapList{white-space:pre-wrap;max-height:200px;overflow:auto;line-height:2}
 #xyPlot svg{min-width:760px}#xyMsg{color:#164962;line-height:1.9}
 </style>
 <h3>انتخاب محورها · کل شبکه</h3>
 <div class="chart-pickers">
 <label>محور افقی X<select id="xyX"></select></label>
 <label>محور عمودی Y<select id="xyY"></select></label>
-<label id="xyLevelBox" hidden>شرط ثابت ابزار<select id="xyLevel"></select></label>
+<label>تفکیک منحنی‌ها بر اساس<select id="xyGroup"></select></label>
+<label>نوع نمودار<select id="xyStyle"><option value="line">خطی</option><option value="bar">ستونی گروهی</option><option value="scatter">پراکندگی</option></select></label>
+<label id="xyScopeBox">منبع مقایسه<select id="xyScope"><option value="series">همین سری</option><option value="history">سری و ۲۰ گزارش اخیر</option></select></label>
+<label id="xyLevelBox"  hidden>شرط ثابت ابزار<select id="xyLevel"></select></label>
 <label id="xyNodeBox" hidden>گرهٔ شبکه<select id="xyNode"></select></label>
 </div>
 <div class="row"><button type="button" class="primary" id="xyDraw">رسم نمودار</button>
 <span id="xyFiles" hidden><button type="button" id="xySvg">SVG</button> <button type="button" id="xyPng">PNG</button> <button type="button" id="xyCsv">CSV</button></span></div>
 <p class="chart-help" id="xyHelp"></p><p role="status" id="xyMsg"></p>
+<div id="xyKey" hidden><div class="row"><strong>نمایش منحنی‌ها</strong><button type="button" id="xyAll">همه</button><button type="button" id="xyNone">هیچ‌کدام</button></div><div id="xyLegend"></div></div>
 <div id="xyPlot" class="scroll"></div>
+<details id="xyMissing" hidden><summary id="xyGapTitle"></summary><p>برای هر ترکیب زیر، گزارش کامل با سایر تنظیمات ثابت و سنجهٔ معتبر لازم است. ابتدا وضعیت مراحل و خطاهای دریافت را بررسی کنید. این فهرست به سطح‌های موجود در طرح یا گزارش‌های بررسی‌شده محدود است.</p><div id="xyGapList"></div></details>
 </div>
 <div id="condOptions" hidden>
 <div class="chart-pickers"><label class="field">نمای نمودار<select id="figureScope"><option value="target">شرایط هدف انتخابی</option><option value="channel">مقایسهٔ کانال‌ها</option><option value="contracts">مقایسهٔ همهٔ هدف‌ها</option></select></label><label class="field" id="conditionField" hidden>شرایط آزمایش<select id="figureCondition"></select></label><label class="field">هدف<select id="chartTarget"></select></label><label class="field">سنجه<select id="chartMetric"></select></label></div>
@@ -570,6 +580,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
    let baseRun,xyVersion=0;
    function resetXY(){
      ++xyVersion;
+     legend.replaceChildren();by('xyKey').hidden=by('xyMissing').hidden=true;stylePick.onchange=null;
      by('xyFiles').hidden=true;plot.replaceChildren();msg.textContent='';
      by('xyDraw').disabled=false;
    }
@@ -579,15 +590,18 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
      fill(Y,Object.entries(vertical).filter(([k])=>nodeMetric(k)?multi:k==='rate'?data.profile!=='reads':k==='read'?data.profile==='reads':true).map(([k,v])=>[k,desc(v)]),Y.value);
      const node=nodeMetric(Y.value);
      by('xyNodeBox').hidden=!node;by('xyLevelBox').hidden=!multi||node;
-     by('xyHelp').textContent=(multi?'فقط مراحل کامل همین آزمون با سایر تنظیمات یکسان بررسی می‌شوند. '+(node?'مصرف گره در کل مرحله اندازه‌گیری می‌شود. ۱۰۰٪ پردازنده معادل یک هسته است.':'شرط ابزار در همهٔ مراحل ثابت است.'):'شرایط همین مرحله با یکدیگر مقایسه می‌شوند. زمان دسته‌های هم‌زمان فقط یک بار محاسبه می‌شود.')+
+     by('xyHelp').textContent=(multi?'فقط مراحل کامل همین آزمون با سایر تنظیمات یکسان بررسی می‌شوند. '+(node?'مصرف گره در کل مرحله اندازه‌گیری می‌شود. ۱۰۰٪ پردازنده معادل یک هسته است.':'تنظیمات آزمون همراه در همهٔ مراحل یکسان است.'):'شرایط همین مرحله با یکدیگر مقایسه می‌شوند. زمان دسته‌های هم‌زمان فقط یک بار محاسبه می‌شود.')+
        (['p50_ms','p95_ms','p99_ms'].includes(Y.value)?' میانگین صدک‌های هدف‌ها با صدک تجمیعی تفاوت دارد.':'')+
        (['users','iot','devices'].includes(X.value)&&baseRun.config?.population?' با ثابت بودن نرخ هر دستگاه، بار کل با جمعیت تغییر می‌کند.':'');
+     groupChoices();
+     by('xyScopeBox').hidden=!(multi||groupAxes.includes(G.value))||!baseRun.series?.stages;
+     if(!baseRun.series?.stages&&(multi||groupAxes.includes(G.value)))by('xyHelp').textContent+=' در نبود سری، ۲۰ گزارش اخیر بررسی می‌شود.';
    }
    function setupXY(r,report,keep){
      baseRun=r;resetXY();
      by('xyPanel').hidden=report.scope!=='network';
      if(report.scope!=='network')return;
-     const keys=Object.entries(horizontal).filter(([k])=>cross(k)||report.conditions.every(c=>Number.isFinite(c[k]))&&new Set(report.conditions.map(c=>c[k])).size===report.conditions.length);
+     const keys=Object.entries(horizontal).filter(([k])=>cross(k)||k==='tps'&&report.profile==='tools'||report.conditions.every(c=>Number.isFinite(c[k]))&&new Set(report.conditions.map(c=>c[k])).size===report.conditions.length);
      fill(X,keys.map(([k,v])=>[k,desc(v)]),keep?X.value:({payload:'argBytes',parallel:'width',workers:'workers',tapeConnections:'connections',tapeBurst:'burst',tapeClients:'clientsPerConn'}[report.profile]||'tps'));
      fill(levelPick,report.conditions.map((c,i)=>[String(i),[i+1,c.tool,c.tps+' req/s',c.argBytes&&c.argBytes+' B',c.width&&'×'+c.width,c.workers&&'W'+c.workers].filter(Boolean).join(' · ')]),keep?levelPick.value:'0');
      chooseXY();
@@ -595,17 +609,6 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
    X.onchange=Y.onchange=chooseXY;
    levelPick.onchange=nodePick.onchange=resetXY;
    const average=vs=>vs.reduce((a,b)=>a+b,0)/vs.length;
-   function measureXY(report,level,key){
-     const n=report.targets.length*report.txNumber;
-     const items=networkReport(report).rows.filter(o=>o.level===level);
-     const values=items.map(o=>{
-       const ok=o.responses_ok??o.committed;
-       if(key==='success')return Number.isFinite(ok)&&n>0?100*ok/n:null;
-       if(key==='reject')return Number.isFinite(o.rejected)&&n>0?100*o.rejected/n:null;
-       return o[{rate:'throughput_tps',read:'response_tps'}[key]||key];
-     });
-     return values.length===report.repeat&&values.every(Number.isFinite)?average(values):null;
-   }
    function matchXY(r,x){
      const t=r.test,axis=x==='devices'?'users':x==='traffic'?'tps':x;
      return CFigures.signature({config:r.config,site:r.sites,layout:r.layoutSeed,managed:!!r.generation?.managed,readVersion:r.readControl?.version,
@@ -614,20 +617,208 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
    function saveXY(text,type,filename){
      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
    }
+   const G=by('xyGroup'),stylePick=by('xyStyle'),legend=by('xyLegend');
+   const groupAxes=['users','iot','speed','limit','traffic','model'];
+   function groupChoices(){
+     const x=X.value,node=nodeMetric(Y.value);
+     if(x==='tps'&&data.profile==='tools'){
+       fill(G,[['tool','ابزار آزمایش · Caliper / Tape']],'tool');
+       by('xyHelp').textContent='هر ابزار جداگانه رسم می‌شود. در صورت وجود تنها یک نرخ، هر ابزار فقط یک نقطه دارد. برای مقایسهٔ بهتر نوع ستونی را انتخاب کنید.';
+       return;
+     }
+     const opts=[['none','بدون تفکیک']];
+     for(const k of groupAxes){
+       if(k===x||x==='devices'&&['users','iot'].includes(k))continue;
+       opts.push([k,k==='model'?'مدل اتصال':horizontal[k][0]]);
+     }
+     if(node)opts.push(['node','گره‌های شبکه']);
+     else{
+       if(cross(x)&&data.conditions.length>1)opts.push(['condition','شرط و ابزار آزمایش']);
+       if(Y.value!=='energy_counter_j')opts.push(['contract','کانال و قرارداد']);
+     }
+     fill(G,opts,G.value);
+     by('xyLevelBox').hidden=!cross(x)||node||G.value==='condition';
+     by('xyNodeBox').hidden=!node||G.value==='node';
+     by('xyHelp').textContent+=(G.value==='condition'?' همهٔ شرط‌های ابزار جدا رسم می‌شوند.':G.value==='contract'?' مقادیر هر قرارداد از گزارش خود ابزار گرفته می‌شوند.':'')+
+       (groupAxes.includes(G.value)?' فقط محور افقی و متغیر تفکیک اجازهٔ تغییر دارند.':'');
+   }
+   G.onchange=chooseXY;
+   by('xyScope').onchange=resetXY;
+   const axisKey=k=>k==='devices'?'users':k==='traffic'?'tps':k;
+   function configValue(c,key){
+     if(key==='devices')return c.users+c.iot;
+     if(key==='model')return c.population?(c.population.bestSignal?3:c.population.relay?2:Number(!!c.population.adaptive)):null;
+     return c[axisKey(key)];
+   }
+   function matched(r,x,g){
+     const dims=[...(cross(x)?[x]:[]),...(groupAxes.includes(g)?[g]:[])];
+     const config={...r.config};
+     if(dims.includes('model')&&config.population){
+       config.population={...config.population};
+       for(const k of ['adaptive','relay','bestSignal'])delete config.population[k];
+     }
+     if(config.population&&dims.some(k=>['users','iot','devices'].includes(k)))delete config.tps;
+     for(const k of dims)if(k!=='model'&&k!=='traffic')delete config[axisKey(k)];
+     return matchXY({...r,config},dims.includes('traffic')?'traffic':'__fixed');
+   }
+   const esc42=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+   const fmt42=v=>Number.isFinite(v)?String(+v.toPrecision(5)):'—';
+   function observations(report,rows,key,perTarget){
+     const n=report.txNumber*(perTarget?1:report.targets.length);
+     return rows.map(o=>{
+       const ok=o.responses_ok??o.committed;
+       const value=key==='success'?ok:key==='reject'?o.rejected:o[{rate:'throughput_tps',read:'response_tps'}[key]||key];
+       return [o.rep,Number.isFinite(value)&&['success','reject'].includes(key)?100*value/n:value];
+     });
+   }
+   function render42(ctx){
+     const {groups,x,y,g,r,report,errors,checked,context}=ctx;
+     const [xf,xe,xu]=horizontal[x],[yf,ye,yu]=vertical[y];
+     const xs=[...ctx.levels].sort((a,b)=>a-b);
+     const names=[...groups.keys()].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
+     const muted=new Set(),colors=['#00665d','#c34e13','#3455c1','#a23077','#63800e','#7844b4','#0e7897','#a37706'];
+     const color=i=>i<colors.length?colors[i]:'hsl('+((137*i)%360)+' 64% 36%)';
+     const marks=['●','■','▲','◆','✚'];
+     const points=names.map((name,i)=>xs.map(n=>{
+       const obs=groups.get(name).get(n)||[],values=obs.map(o=>o.value);
+       const mean=values.length?average(values):null;
+       const sd=values.length>1?Math.sqrt(values.reduce((a,v)=>a+(v-mean)**2,0)/(values.length-1)):null;
+       return {name,i,n,mean,sd,count:values.length,obs};
+     }));
+     const gap=points.flat().filter(p=>!p.count);
+     const missing=by('xyMissing');
+     missing.hidden=!gap.length;
+     by('xyGapTitle').textContent=gap.length+' ترکیب بدون مقدار قابل رسم';
+     by('xyGapList').textContent=gap.map(p=>p.name+' · '+xf+' = '+p.n+' '+xu).join('\n');
+     const info='بررسی‌شده '+checked+' · تعداد سطوح '+xs.length+' · خطای دریافت '+errors+' · ';
+     const controls=[];
+     function repaint(){
+       const shown=names.map((_,i)=>i).filter(i=>!muted.has(i));
+       controls.forEach((b,i)=>b.checked=!muted.has(i));
+       const drawable=shown.flatMap(i=>points[i]).filter(p=>p.count);
+       by('xyFiles').hidden=!drawable.length;plot.replaceChildren();
+       msg.textContent=info+shown.length+' از '+names.length+' سری · '+drawable.length+' نقطه'+(xs.length===1?' · فقط یک سطح موجود است.':'')+
+         (!drawable.length?' · دادهٔ قابل رسم نداریم. انتخاب‌ها و وضعیت گزارش‌ها را بررسی کنید.':' · میانگین و یک انحراف معیار نمونه. برای تک‌نمونه انحراف معیار تعریف نمی‌شود.');
+       if(!drawable.length)return;
+       const style=stylePick.value,bar=style==='bar';
+       const W=Math.max(990,148+xs.length*(bar?Math.max(72,shown.length*16):78)),L=108,R=W-48,T=120,B=458;
+       const max=Math.max(yu==='%'?100:0,...drawable.map(p=>p.mean+(p.sd||0)))*1.08||1;
+       const min=Math.min(0,...drawable.map(p=>p.mean-(p.sd||0)));
+       const Yv=v=>B-(B-T)*(v-min)/(max-min);
+       const step=(R-L)/xs.length;
+       const Xv=(n,j)=>bar||xs.length===1?L+step*(j+.5):L+(R-L)*(n-xs[0])/(xs.at(-1)-xs[0]);
+       const H=562+shown.length*25;
+       let s='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'" viewBox="0 0 '+W+' '+H+'" direction="ltr" font-family="Arial, sans-serif" role="img" aria-label="'+esc42(ye+' by '+xe)+'"><rect width="100%" height="100%" fill="white"/>';
+       const text=(a,b,t,size=14,anchor='start',col='#193b50')=>'<text x="'+a+'" y="'+b+'" font-size="'+size+'" text-anchor="'+anchor+'" fill="'+col+'">'+esc42(t)+'</text>';
+       const line=(a,b,c,d,col,w=1)=>'<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+w+'"/>';
+       s+=text(28,34,ye+' ('+yu+')',21)+text(W-30,34,yf+' ('+yu+')',18,'end')+text(28,64,context+'   /   '+report.profile+'   /   '+r.id,13)+text(28,91,'Mean ± sample SD   ·   gaps = no comparable measurement',13);
+       for(let j=0;j<=5;j++){
+         const v=min+(max-min)*j/5,b=Yv(v);
+         s+=line(L,b,R,b,'#d6e2ea')+text(L-12,b+4,fmt42(v),13,'end');
+       }
+       s+=line(L,Yv(0),R,Yv(0),'#7996a8');
+       xs.forEach((n,j)=>s+=text(Xv(n,j),B+24,fmt42(n),13,'middle'));
+       s+=text(W/2,B+53,xe+' ('+xu+')   /   '+xf+' ('+xu+')',16,'middle');
+       shown.forEach((i,index)=>{
+         const col=color(i),mark=marks[i%marks.length],bw=Math.min(38,step*.78/shown.length);
+         let previous;
+         points[i].forEach((p,j)=>{
+           if(!p.count){previous=null;return}
+           const a=Xv(p.n,j)+(bar?(index-(shown.length-1)/2)*bw:0),b=Yv(p.mean);
+           s+='<g><title>'+esc42(p.name+' · '+p.n+' : '+fmt42(p.mean)+' | n='+p.count+' | SD='+fmt42(p.sd))+'</title>';
+           if(bar)s+='<rect x="'+(a-bw*.44)+'" y="'+b+'" width="'+bw*.88+'" height="'+Math.max(.8,Yv(0)-b)+'" fill="'+col+'"/>';
+           if(style==='line'&&previous)s+=line(previous[0],previous[1],a,b,col,2.4);
+           if(p.sd!=null){
+             const lo=Yv(p.mean-p.sd),hi=Yv(p.mean+p.sd);
+             s+=line(a,lo,a,hi,'#263746',1.5)+line(a-4,lo,a+4,lo,'#263746')+line(a-4,hi,a+4,hi,'#263746');
+           }
+           if(!bar)s+=text(a,b+5,mark,17,'middle',col);
+           s+='</g>';previous=[a,b];
+         });
+         const ly=544+25*index;
+         s+=line(L,ly-5,L+30,ly-5,col,3)+text(L+15,ly,mark,16,'middle',col)+text(L+43,ly,names[i],14);
+       });
+       plot.innerHTML=s+'</svg>';
+       const svg=plot.querySelector('svg'),file=['network',r.id,x,y,g,style].join('-');
+       by('xySvg').onclick=()=>saveXY(svg.outerHTML,'image/svg+xml;charset=utf-8',file+'.svg');
+       by('xyPng').onclick=()=>exportCPlot(svg,file,msg);
+       by('xyCsv').onclick=()=>{
+         const rows=[['group',x+' ('+xu+')',y+' mean ('+yu+')','sample_sd','n','source_ids','observations']];
+         for(const i of shown)for(const p of points[i])rows.push([p.name,p.n,p.mean,p.sd,p.count,p.obs.map(o=>o.id).join('|'),p.obs.map(o=>o.value).join('|')]);
+         const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"';
+         saveXY('\uFEFF'+rows.map(a=>a.map(cell).join(',')).join('\r\n'),'text/csv;charset=utf-8',file+'.csv');
+       };
+     }
+     by('xyKey').hidden=!names.length;
+     names.forEach((name,i)=>{
+       const label=document.createElement('label'),check=document.createElement('input');
+       check.type='checkbox';check.checked=true;controls.push(check);
+       check.onchange=()=>{if(check.checked)muted.delete(i);else muted.add(i);repaint()};
+       label.style.color=color(i);label.append(check,marks[i%marks.length]+' '+name);legend.append(label);
+     });
+     by('xyAll').onclick=()=>{muted.clear();repaint()};
+     by('xyNone').onclick=()=>{names.forEach((_,i)=>muted.add(i));repaint()};
+     stylePick.onchange=repaint;
+     repaint();
+   }
    async function drawXY(){
      resetXY();
-     const ticket=xyVersion,r=baseRun,report=data,x=X.value,y=Y.value,level=Number(levelPick.value),node=Number(nodePick.value);
-     const entries=[],multi=cross(x);
+     const ticket=xyVersion,r=baseRun,report=data,x=X.value,y=Y.value,g=G.value,level=Number(levelPick.value),node=Number(nodePick.value);
+     const varying=groupAxes.includes(g),multi=cross(x)||varying,groups=new Map(),levels=new Set();
+     const fixedLabel=nodeMetric(y)?(g==='node'?'Fabric':nodePick.options[node].textContent):cross(x)&&g!=='condition'?levelPick.options[level].textContent:'All conditions';
+     const context=(g==='contract'?'Contract':'Network')+' / '+fixedLabel;
      let errors=0,checked=0;
-     function add(a,b,id){if(Number.isFinite(a)&&Number.isFinite(b))entries.push([a,b,id])}
+     const groupName=v=>g==='model'?['Base','Adaptive','Relay','Best signal'][v]:horizontal[g][1]+' · '+v+' '+horizontal[g][2];
+     function bucket(name){if(!groups.has(name))groups.set(name,new Map());return groups.get(name)}
+     function add(name,n,value,id){
+       if(!Number.isFinite(n)||!name)return;
+       levels.add(n);const map=bucket(name);
+       if(!Number.isFinite(value))return;
+       if(!map.has(n))map.set(n,[]);
+       map.get(n).push({value,id});
+     }
+     function collect(a,b){
+       const n=configValue(a.config,x),v=varying?configValue(a.config,g):null;
+       if(varying&&!Number.isFinite(v))return;
+       const name=varying?groupName(v):fixedLabel;
+       if(nodeMetric(y)){
+         const p=CFigures.nodePlots({rows:[],samples:(a.samples||[]).map(s=>s?.fabric?.nodes?s:{fabric:{time:s?.fabric?.time,nodes:{}}})});
+         (y==='cpu'?p.nodeCpu:p.nodeMem).data.forEach(([label,value],i)=>{
+           if(g==='node'||i===node)add(g==='node'?label:name,n,value,a.id);
+         });
+         return;
+       }
+       const net=g==='contract'?[]:networkReport(b).rows;
+       b.conditions.forEach((c,i)=>{
+         if(cross(x)&&g!=='condition'&&i!==level)return;
+         const at=cross(x)?n:c[x];
+         function record(label,rows){
+           add(label,at,null,a.id);
+           for(const [rep,value] of observations(b,rows,y,g==='contract'))add(label,at,value,a.id+'/'+b.id+'/'+rep);
+         }
+         if(g==='contract'){
+           for(const t of b.targets)record(t.channel+' / '+t.contract,b.rows.filter(o=>o.level===i&&o.channel===t.channel&&o.contract===t.contract));
+         }else record(g==='tool'?c.tool:g==='condition'?levelPick.options[i].textContent:name,net.filter(o=>o.level===i));
+       });
+     }
+     if(!cross(x))for(const c of report.conditions)if(Number.isFinite(c[x]))levels.add(c[x]);
+     if(g==='condition')for(const opt of levelPick.options)bucket(opt.textContent);
+     if(g==='node')for(const opt of nodePick.options)bucket(opt.textContent);
+     if(g==='contract')for(const t of report.targets)bucket(t.channel+' / '+t.contract);
+     if(!varying&&g==='none')bucket(fixedLabel);
+     if(varying&&Number.isFinite(configValue(r.config,g)))bucket(groupName(configValue(r.config,g)));
+     if(cross(x)&&Number.isFinite(configValue(r.config,x)))levels.add(configValue(r.config,x));
      by('xyDraw').disabled=true;
      try{
-       if(!multi){
-         report.conditions.forEach((c,i)=>add(c[x],measureXY(report,i,y),report.id));
-       }else{
-         const sig=matchXY(r,x);
-         const stages=r.series?.stages?.filter(t=>t.id&&(!t.name||t.name===r.test.name)&&t.status==='finished').map(t=>t.id);
-         const ids=[...new Set([r.id,...(stages||catalog.files.slice(0,20).map(f=>f.id))])];
+       if(!multi){collect(r,report);checked=1}
+       else{
+         const sig=matched(r,x,g),stages=r.series?.stages?.filter(t=>!t.name||t.name===r.test.name);
+         const history=by('xyScope').value==='history'||!stages;
+         for(const t of stages||[]){
+           if(cross(x)&&(!t.axis||t.axis==='base'||t.axis===axisKey(x))&&Number.isFinite(configValue(t,x)))levels.add(configValue(t,x));
+           if(varying&&(!t.axis||t.axis==='base'||t.axis===axisKey(g))&&Number.isFinite(configValue(t,g)))bucket(groupName(configValue(t,g)));
+         }
+         const ids=[...new Set([r.id,...(stages||[]).filter(t=>t.id&&t.status==='finished').map(t=>t.id),...(history?catalog.files.slice(0,20).map(f=>f.id):[])])];
          for(const id of ids){
            if(ticket!==xyVersion)return;
            msg.textContent='بررسی گزارش '+(++checked)+' از '+ids.length;
@@ -635,48 +826,21 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
              const a=id===r.id?r:await call('/'+encodeURIComponent(id));
              if(ticket!==xyVersion)return;
              if(a.id!==id){errors++;continue}
-             if(a.mode!=='fabric'||a.status!=='finished'||a.test?.status!=='finished'||a.test.scope!=='network'||matchXY(a,x)!==sig)continue;
-             const c=a.config,n=x==='devices'?c.users+c.iot:x==='traffic'?c.tps:c[x];
-             if(nodeMetric(y)){
-               const p=CFigures.nodePlots({rows:[],samples:(a.samples||[]).map(s=>s?.fabric?.nodes?s:{fabric:{time:s?.fabric?.time,nodes:{}}})});
-               add(n,(y==='cpu'?p.nodeCpu:p.nodeMem).data[node][1],id);
-             }else{
-               let b=report;
-               if(id!==r.id){
-                 const res=await fetch('/api/network-ops/research/'+encodeURIComponent(a.test.id),{cache:'no-store'});
-                 if(!res.ok)throw Error();
-                 b=await res.json();
-               }
-               if(b.id!==a.test.id||b.scope!=='network'||b.status!=='finished'||b.txNumber!==report.txNumber||CFigures.stable(b.conditions)!==CFigures.stable(report.conditions))continue;
-               const targets=q=>q.targets.map(t=>t.channel+'/'+t.contract).sort().join('|');
-               if(targets(b)===targets(report))add(n,measureXY(b,level,y),id);
+             if(a.mode!=='fabric'||a.status!=='finished'||a.test?.status!=='finished'||a.test.scope!=='network'||matched(a,x,g)!==sig)continue;
+             if(nodeMetric(y)){collect(a);continue}
+             let b=report;
+             if(id!==r.id){
+               const res=await fetch('/api/network-ops/research/'+encodeURIComponent(a.test.id),{cache:'no-store'});
+               if(!res.ok)throw Error();
+               b=await res.json();
              }
+             if(b.id!==a.test.id||b.scope!=='network'||b.status!=='finished'||b.txNumber!==report.txNumber||CFigures.stable(b.conditions)!==CFigures.stable(report.conditions))continue;
+             const targets=q=>q.targets.map(t=>t.channel+'/'+t.contract).sort().join('|');
+             if(targets(b)===targets(report))collect(a,b);
            }catch{errors++}
          }
        }
-       if(ticket!==xyVersion)return;
-       const xs=[...new Set(entries.map(a=>a[0]))].sort((a,b)=>a-b);
-       const series=xs.map(n=>{
-         const vals=entries.filter(a=>a[0]===n).map(a=>a[1]);
-         return [n,average(vals),vals.length,null,Math.min(...vals),Math.max(...vals)];
-       });
-       msg.textContent=(multi?'بررسی‌شده '+checked+' · ':'')+'تعداد سطوح '+xs.length+' · خطای دریافت '+errors+
-         (xs.length===0?' · دادهٔ کامل برای این ترکیب موجود نیست. مرحله یا سنجهٔ دیگری انتخاب کنید.':xs.length===1?' · برای نمایش روند، سطح دوم با شرایط یکسان لازم است.':' · هر نقطه میانگین نمونه‌های همان سطح است.');
-       if(!xs.length)return;
-       const [xf,xe,xu]=horizontal[x],[yf,ye,yu]=vertical[y];
-       const context=nodeMetric(y)?nodePick.options[node].textContent:multi?levelPick.options[level].textContent:'All targets';
-       const axis=xe+' ('+xu+')';
-       const file='network-'+r.id+'-'+x+'-'+y+(multi?nodeMetric(y)?'-node'+(node+1):'-level'+(level+1):'');
-       plot.innerHTML=CFigures.graph(series,[xf,axis],[y,yf,ye,yu],r,'Network  /  '+report.profile+'  /  '+context+'  /  n = '+(multi?'stages':'conditions'),false);
-       const svg=plot.querySelector('svg');
-       const label=document.createElementNS(svg.namespaceURI,'text');
-       label.setAttribute('x','935');label.setAttribute('y','90');label.setAttribute('text-anchor','end');label.setAttribute('font-size','14');label.setAttribute('fill','#075e5a');
-       label.textContent='X · '+xf+' ('+xu+')     |     Y · '+yf+' ('+yu+')';
-       svg.append(label);
-       by('xySvg').onclick=()=>saveXY(svg.outerHTML,'image/svg+xml;charset=utf-8',file+'.svg');
-       by('xyPng').onclick=()=>exportCPlot(svg,file,msg);
-       by('xyCsv').onclick=()=>saveXY(['x_'+x+' ('+xu+'),y_'+y+' ('+yu+'),source_id',...entries.map(a=>a.join(','))].join('\r\n'),'text/csv;charset=utf-8',file+'.csv');
-       by('xyFiles').hidden=false;
+       if(ticket===xyVersion)render42({groups,levels,x,y,g,r,report,errors,checked,context});
      }catch{if(ticket===xyVersion)msg.textContent='رسم نمودار ممکن نشد. گزارش مرحله را بازخوانی کنید.'}
      finally{if(ticket===xyVersion)by('xyDraw').disabled=false}
    }
@@ -738,7 +902,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
        draw();
        if(sameLive){
          baseRun=r;
-         if(!by('xyFiles').hidden&&!cross(X.value))drawXY();
+         if(!by('xyFiles').hidden&&!cross(X.value)&&G.value==='none')drawXY();
        }else setupXY(r,report,keep);
        state.textContent=label+(report.scope==='network'?'':'برای انتخاب محورهای کل شبکه یک مرحلهٔ سراسری انتخاب کنید. ')+'شناسهٔ ابزار '+report.id.slice(0,8)+' · '+report.rows.length+' ردیف'+(report.status==='running'?' · نتایج موقت':'');
        csv.href=url+'/csv';
