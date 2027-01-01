@@ -284,6 +284,50 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <section id="popReport" hidden><div class="row"><h3>کارنامهٔ دستگاه‌ها</h3><button type="button" id="popCsv">CSV دستگاه‌ها</button></div>
 <p id="popNote"></p><div class="scroll" tabindex="0"><table><thead id="popHead"></thead><tbody id="popBody"></tbody></table></div></section>
 <p><a href="c-lab-guide.html?v=cell36#outputs" target="_blank" rel="noopener">تفسیر خروجی، پوشش و صدک‌ها</a> · <a href="c-lab-guide.html?v=cell36#recovery" target="_blank" rel="noopener">چرا اجرا ناقص است؟</a></p><p><a href="#cf-panel" id="cf-jump" hidden>مقایسه سنجه‌ها بین اجراها و گره‌ها ↓</a></p><p id="health"></p><div class="row"><button id="csv" disabled>CSV درخواست‌ها</button><button id="json" disabled>JSON کامل</button><button id="svg" disabled>نمودار SVG</button></div></section>
+<style id="charts44">
+#studio44,.view44{--ink:#102c45;--teal:#00685e;--edge:#d6e3eb;--pale:#f3f8fb;scroll-margin-top:90px;min-width:0}
+#studio44{display:block;margin:16px 0 0;border-radius:21px;background:#fff;border:1px solid var(--edge);overflow:hidden;box-shadow:0 8px 26px #163d5b0a}
+#studio44 .cover44{background:linear-gradient(112deg,#094e56,#0d243d 70%);padding:clamp(16px,3vw,30px);display:flex;align-items:center;justify-content:space-between;gap:20px;color:white}
+#studio44 .cover44 svg{width:230px;max-width:25%;height:auto}
+#studio44 h2{color:white;font-size:clamp(21px,2.4vw,29px);line-height:1.6;margin:0}
+#studio44 .cover44 small{color:#89e8d4;font:bold 12px/2 monospace;letter-spacing:2px}
+#studio44 .cover44 p{color:#d5e8f2;font-size:15px;margin:6px 0 0}
+#studio44 .links44{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:12px}
+#studio44 .links44 a{background:var(--pale);border-radius:12px;padding:13px;text-decoration:none;display:grid;gap:4px;color:var(--ink);border:1px solid transparent;line-height:1.7}
+#studio44 .links44 a:hover,#studio44 .links44 a:focus-visible{background:#e5f8f2;border-color:#299788}
+#studio44 .links44 b{margin:0;color:#00685e;font-size:16px}#studio44 .links44 span{font-size:13px;color:#415b70}
+#studio44 details{padding:10px 18px 17px}#studio44 summary{color:#14586a;font-weight:bold}
+#checks44{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:9px}
+#checks44 article{border:1px solid var(--edge);border-radius:12px;padding:13px;line-height:1.8;font-size:14px;background:#fff}
+#checks44 article strong{display:block;color:var(--ink);font-size:16px}
+#checks44 article p{color:#405b71;margin:6px 0}
+#checks44 article a{font-size:14px;display:inline-block;margin-inline-end:12px;color:#075e6e}
+#checks44 article span,.state44{display:inline-block;border-radius:8px;background:#eaf1f7;color:#28485f;padding:3px 10px;font-size:13px}
+#checks44 article span.ready44,.state44.ready44{color:#075e4e;background:#d9f6ed}
+#checks44 article span.wait44,.state44.wait44{background:#fff0d9;color:#844100}
+body.dc #conditions,body.dc #cf-panel,body.dc #cs-panel,body.dc #trend44{border:1px solid #cfdee7;background:#fff;border-radius:20px;box-shadow:0 6px 22px #0a385408;overflow:hidden}
+body.dc #conditions,body.dc #trend44{padding:clamp(13px,2.5vw,26px)}
+body.dc #xyPanel,body.dc #condOptions{border-radius:16px;background:#f5f9fc;border:1px solid #d7e6ef;padding:clamp(10px,2vw,21px);margin-top:18px}
+body.dc .view44 :is(input,select,button):focus-visible{outline:3px solid #3a93c9;outline-offset:3px}
+body.dc .view44 select{max-width:100%;min-width:0;min-height:44px;border-radius:10px;border:1px solid #bbcfdf;background:#fff;color:#153652}
+body.dc .view44 button{border-radius:10px;min-height:40px}
+body.dc .view44 button.primary{background:#00675e;color:white}
+body.dc .view44 button:enabled:hover{box-shadow:0 2px 8px #153d5717;border-color:#2e8579}
+body.dc .view44 :is(.cf-title,.cs-head){background:linear-gradient(110deg,#0b5259,#112b46);padding:22px}
+body.dc .view44 :is(.cs-head,.cf-title) h2{color:white}
+body.dc .view44 :is(#cs-graph,#researchFigure .paper-frame,#cf-plot,#xyPlot,#trend44 .scroll):has(svg){background:white;border-radius:13px;border:1px solid #d8e4ed;overflow:auto;margin:14px 0}
+.view44 .insight44{margin:15px 0;padding:15px clamp(12px,2vw,22px);border:1px solid #cee0e8;background:white;border-radius:14px;box-shadow:inset -4px 0 #138679}
+.insight44 .head44{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--ink)}
+.insight44 .guide44{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:12px}
+.insight44 .guide44>div+div{border-inline-start:1px solid #dbe8ec;padding-inline-start:20px}
+.insight44 .guide44 b{font-size:14px;color:var(--teal)}
+.insight44 .guide44 p,#studio44 details>p{color:#324e63;font-size:15px;line-height:1.95;margin:3px 0}
+.insight44 .observed44{background:#eaf6f3;border-radius:9px;padding:8px 12px;color:#124f4b;font-size:14px;margin-top:10px}
+body.dc #conditions .insight44[hidden],.insight44 [hidden],#studio44[hidden]{display:none!important}
+body.dc #xyPanel h3,body.dc #condOptions h3{margin:0;color:#133854;font-size:18px}
+@media(max-width:760px){#studio44 .links44{grid-template-columns:1fr 1fr;padding:8px;gap:6px}#studio44 .links44 a{padding:9px}#studio44 .cover44 svg{display:none}.insight44 .guide44{grid-template-columns:1fr;gap:10px}.insight44 .guide44>div+div{border:0;border-top:1px solid #dbe8ec;padding:9px 0 0}body.dc .view44 .row{gap:8px}body.dc .view44 .row>label{max-width:100%}}
+@media print{#studio44,.view44 button{display:none!important}.insight44{break-inside:avoid}}
+.insight44:empty{display:none}</style>
 <section id="conditions" aria-labelledby="comparisonTitle">
 <style>
 #conditions{scroll-margin-top:110px;background:linear-gradient(120deg,#f2f7ff,#f4fbf9);border:1px solid #d0dfe9;padding:clamp(14px,3vw,30px)}
@@ -301,7 +345,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <p>این نمودار از نتایج ابزار همراه رسم می‌شود. برای بررسی ترافیک گوشی‌ها و حسگرها به <a href="#cf-panel">مقایسهٔ اجراها و گره‌ها</a> بروید.</p>
 <div class="row"><label style="flex:1">مرحلهٔ شبکهٔ پویا<select id="condStage"><option value="">همگام با اجرای انتخابی</option></select></label>
 <button type="button" id="condReload">بازخوانی گزارش</button></div>
-<p id="condState" role="status">در انتظار انتخاب اجرا</p>
+<p id="condState" role="status">در انتظار انتخاب اجرا</p><div class="insight44" id="conditionGuide44"></div>
 <div class="row"><a hidden id="condStudy">تحلیل آزمون همراه ↗</a><a hidden id="condCsv">دانلود ردیف‌های آزمون CSV</a><a hidden id="netCsv">خلاصهٔ شبکه CSV</a></div>
 <div id="xyPanel" hidden>
 <style>
@@ -327,15 +371,15 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <div class="row"><button type="button" class="primary" id="xyDraw">رسم نمودار</button>
 <span id="xyFiles" hidden><button type="button" id="xySvg">SVG</button> <button type="button" id="xyPng">PNG</button> <button type="button" id="xyCsv">CSV</button></span></div>
 <p class="chart-help" id="xyHelp"></p><p role="status" id="xyMsg"></p>
-<div id="xyKey" hidden><div class="row"><strong>نمایش منحنی‌ها</strong><button type="button" id="xyAll">همه</button><button type="button" id="xyNone">هیچ‌کدام</button></div><div id="xyLegend"></div></div>
+<div class="insight44" id="xyGuide44"></div><div id="xyKey" hidden><div class="row"><strong>نمایش منحنی‌ها</strong><button type="button" id="xyAll">همه</button><button type="button" id="xyNone">هیچ‌کدام</button></div><div id="xyLegend"></div></div>
 <div id="xyPlot" class="scroll"></div>
 <details id="xyMissing" hidden><summary id="xyGapTitle"></summary><p>برای هر ترکیب زیر، گزارش کامل با سایر تنظیمات ثابت و سنجهٔ معتبر لازم است. ابتدا وضعیت مراحل و خطاهای دریافت را بررسی کنید. این فهرست به سطح‌های موجود در طرح یا گزارش‌های بررسی‌شده محدود است.</p><div id="xyGapList"></div></details>
 </div>
-<div id="condOptions" hidden>
+<div id="condOptions" hidden><h3>تحلیل ابزار همراه</h3>
 <div class="chart-pickers"><label class="field">نمای نمودار<select id="figureScope"><option value="target">شرایط هدف انتخابی</option><option value="channel">مقایسهٔ کانال‌ها</option><option value="contracts">مقایسهٔ همهٔ هدف‌ها</option></select></label><label class="field" id="conditionField" hidden>شرایط آزمایش<select id="figureCondition"></select></label><label class="field">هدف<select id="chartTarget"></select></label><label class="field">سنجه<select id="chartMetric"></select></label></div>
 <div class="chart-pickers"><label class="field">موضوع نمودار<select id="metricTopic"><option value="all">همهٔ سنجه‌ها</option><option value="rate">TPS و نرخ پاسخ</option><option value="latency">تأخیر</option><option value="data">نرخ داده</option><option value="tape">Tape و بلوک‌ها</option><option value="energy">انرژی</option></select></label>
 <label class="field" id="powerField" hidden>توان متوسط فرضی برای مدل انرژی (وات)<input type="number" id="figureWatts" min="0" step="any" placeholder="اختیاری"></label></div>
-<p class="chart-help" id="tapeWarning" hidden>خلاصهٔ Tape شمار گزارش‌شدهٔ ابزار را نشان می‌دهد. برای تأیید ثبت معتبر هر تراکنش، کد اعتبارسنجی آن را بررسی کنید.</p>
+<div class="insight44" id="toolGuide44"></div><p class="chart-help" id="tapeWarning" hidden>خلاصهٔ Tape شمار گزارش‌شدهٔ ابزار را نشان می‌دهد. برای تأیید ثبت معتبر هر تراکنش، کد اعتبارسنجی آن را بررسی کنید.</p>
 <p id="topicHint" class="chart-help"></p>
 <p id="netHint" class="chart-help" hidden></p><p id="rowHint" class="chart-help">هر نقطه میانگین ردیف‌های دارای مقدار عددی است. ستون n تعداد این ردیف‌ها و ستاره وجود اجرای ناقص را نشان می‌دهد. میانگین صدک‌ها، صدک تجمیعی نیست.</p><div id="researchFigure"></div></div>
 </section>
@@ -369,7 +413,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <label style="color:white">مبنای مقایسه <select id="cf-source"><option value="">اجرای انتخابی</option></select></label></div>
 <div id="cf-body" hidden><p id="cf-ref" style="margin:1em 1.5em"></p>
 <div class="cf-content"><div class="row"><strong>هر ۸ همتا و ۳ ترتیب‌دهنده</strong>
-<button type="button" id="cf-causes">علت و نرخ عدم موفقیت</button><button type="button" id="cf-cpu">پردازندهٔ گره‌ها</button><button type="button" id="cf-memory">حافظهٔ گره‌ها</button></div><details id="cf-indexPanel" hidden open><summary>فهرست نمودارهای سری و وضعیت داده‌ها</summary>
+<button type="button" id="cf-causes">علت و نرخ عدم موفقیت</button><button type="button" id="cf-cpu">پردازندهٔ گره‌ها</button><button type="button" id="cf-memory">حافظهٔ گره‌ها</button></div><details id="cf-indexPanel" hidden><summary>فهرست نمودارهای سری و وضعیت داده‌ها</summary>
 <label>محور مقایسهٔ فهرست<select id="cf-indexAxis"></select></label>
 <div id="cf-inventory" aria-live="polite"></div></details><p>برای مقایسهٔ نمودارهای بالا، یک محور مثل تعداد گوشی‌ها انتخاب کنید. برای مقایسهٔ همتاها و ترتیب‌دهنده‌ها، «پردازندهٔ گره‌ها» یا «حافظهٔ گره‌ها» را انتخاب و نمایش کامل را روشن کنید. موضوع‌های «اجرای انتخابی» در انتهای فهرست قرار دارند. محورهای دستگاه فعال، کانال، قرارداد، نوع دستگاه و سازمان به یک اجرا محدودند.</p>
 <div class="row"><a href="c-lab-guide.html?v=cell36#atlas8" target="_blank" rel="noopener">اطلس نمودارها</a><a href="c-lab-guide.html?v=cell36#metrics8" target="_blank" rel="noopener">راهنمای سنجه‌ها</a><a href="c-lab-guide.html?v=cell36#population8" target="_blank" rel="noopener">طرح آزمایش جمعیت</a><a href="c-lab-guide.html?v=cell36#selection8" target="_blank" rel="noopener">انتخاب اجرای ناقص</a></div><div class="cf-fields">
@@ -389,7 +433,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 </details></div>
 <div class="row" style="margin:15px 0"><label hidden><input type="checkbox" id="cf-full" style="width:auto;min-height:0"> نمایش کامل اجراها کنار هم · هر رنگ یک اجرا</label>
 <div id="cf-pages" hidden><button type="button" id="cf-back">قبلی</button> <span id="cf-number" aria-live="polite"></span> <button type="button" id="cf-next">بعدی</button></div></div>
-<div id="cf-plot"></div><p id="cf-note"></p>
+<div class="insight44" id="cfGuide44"></div><div id="cf-plot"></div><p id="cf-note"></p>
 <div class="row"><button id="cf-svg">برداری SVG</button><button id="cf-png">تصویر PNG</button><button id="cf-csv">جدول نمودار CSV</button><button id="cf-audit">ریز اجراها CSV</button></div>
 <details><summary>جدول مشاهدات و تعداد نمونه‌ها</summary><div class="scroll"><table dir="ltr" id="cf-rows"></table></div></details>
 </div></div></section>
@@ -415,7 +459,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 </style>
 <div class="cs-head"><div class="row"><h2>نمودارهای اجرای انتخابی</h2><span id="cs-badge"></span></div><p id="cs-story"></p></div>
 <div class="cs-main"><div class="row"><select id="cs-pick" aria-label="انتخاب نمودار پژوهشی"></select><button type="button" id="cf-mirror" hidden>مقایسهٔ همین نمودار بین اجراها ↓</button><button id="cs-svg" class="primary">دریافت SVG</button><button id="cs-png">تصویر PNG</button><button id="cs-csv">داده‌های نمودار CSV</button></div>
-<details open id="cs-causes"><summary>تفکیک پوشش رادیویی، ارتباط با Fabric و خطای قرارداد</summary>
+<div class="insight44" id="csGuide44"></div><details id="cs-causes"><summary>تفکیک پوشش رادیویی، ارتباط با Fabric و خطای قرارداد</summary>
 <div class="scroll"><table id="cs-breakdown"></table></div>
 <p>درصدهای ترافیک دستگاه‌ها بر مبنای درخواست‌های ارسال‌شده و درصدهای Caliper بر مبنای مجموع موفق و ردشده در ردیف‌های دارای شمارش معتبر است. هر درخواست یک بار با نتیجهٔ نهایی شمرده می‌شود. دیرکرد پیش از ارسال و تلاش‌های بازیابی‌شده در رد نهایی منظور نمی‌شوند.</p>
 <p id="cs-evidence"></p></details><div id="cs-graph"></div><p id="cs-note"></p><details><summary>جدول مقادیر و دریافت همهٔ نمودارهای این اجرا</summary><div class="row"><button id="cs-all">همهٔ داده‌ها CSV</button><a href="c-lab-guide.html?v=cell36#atlas8">راهنمای تفسیر</a></div><div style="overflow:auto;max-height:22rem"><table dir="ltr" id="cs-data"></table></div></details><div class="row"><a id="cs-ref"></a><a href="papers.html#plan">طرح آزمایش‌های جفتی</a></div>
@@ -456,7 +500,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
 <div id="ev-list"></div>
 <small>ثبت معتبر، تأیید تراکنش در Fabric است. مقادیر منتخب از روی نوشتن عمومی و نسخهٔ خوانده‌شده در بلوک پیشین قابل استعلام‌اند. اگر قرارداد نسخهٔ قبل را نخوانده باشد، آن مقدار نامعلوم می‌ماند. گام‌ها مربوط به مدل حرکت دستگاه هستند و تغییر فیزیکی آنتن یا کیفیت سیگنال را اثبات نمی‌کنند. شمارهٔ نوبت در صفحه از ۱ و seq در CSV از صفر شروع می‌شود.</small>
 </section>
-<div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><div class="row" style="flex-wrap:wrap"><button id="trend-svg">برداری SVG</button><button id="trend-png">تصویر PNG</button><button id="trend-csv">جدول CSV</button></div><p id="trend-info"></p><small>محور افقی زمان برحسب ثانیه است. حین اجرا بازهٔ ناتمام پنهان است. پس از پایان، نرخ آن بر زمان واقعی همان بازه تقسیم می‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
+<div class="pair"><section><div class="row"><h2>روند بار</h2><select id="metric" aria-label="نمودار"></select></div><div class="insight44" id="trendGuide44"></div><div class="scroll"><svg id="chart" viewBox="0 0 660 312" xmlns="http://www.w3.org/2000/svg"></svg></div><div class="row" style="flex-wrap:wrap"><button id="trend-svg">برداری SVG</button><button id="trend-png">تصویر PNG</button><button id="trend-csv">جدول CSV</button></div><p id="trend-info"></p><small>محور افقی زمان برحسب ثانیه است. حین اجرا بازهٔ ناتمام پنهان است. پس از پایان، نرخ آن بر زمان واقعی همان بازه تقسیم می‌شود. برای ثبت معتبر از زمان دریافت تأیید استفاده شده است.</small></section>
 <section><h2>آخرین موقعیت مشاهده‌شده</h2><svg id="map" viewBox="0 0 300 300"></svg><small>مربع سرمه‌ای آنتن، دایرهٔ سبز گوشی و مثلث نارنجی حسگر است. در پیش‌نمایش جای آنتن‌ها فرضی است.</small></section></div>
 <section id="targets"><div class="lab-title"><h2>پوشش خدمات و قراردادهای شبکه</h2><span id="shown"></span></div>
 <div class="lab-filter"><input id="findTarget" type="search" placeholder="نام کانال یا قرارداد" aria-label="جست‌وجوی هدف"><select id="targetFilter" aria-label="وضعیت هدف"><option value="all">همهٔ هدف‌ها</option><option value="none">بدون فراخوانی یا برنامه</option><option value="failed">دارای نامعتبر یا بی‌تأیید</option><option value="ok">حداقل یک موفقیت</option></select></div><p id="coverage"></p><div class="scroll"><table dir="ltr"><thead><tr><th>Channel / Contract</th><th>Plan / Sent</th><th>Valid</th><th>Read OK</th><th>Invalid</th><th>Unknown</th><th>P95 write (ms)</th></tr></thead><tbody id="table"></tbody></table></div></section>
@@ -479,12 +523,23 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
  const by=id=>document.getElementById(id),nav=document.querySelector('.c-switch'),links=[...nav.children];
  const chart=by('chart').closest('section'),map=by('map').closest('section');
  const pages={plan:[by('plan')],results:['results','pairResult','ecoResume','redoBox','ecoStatus'].map(by),atlas:[map],chart:[chart,by('conditions'),by('cf-panel'),by('cs-panel')],events:[by('events'),by('targets')]};
- const aliases={conditions:'chart',accessC:'results',popCard:'plan',pairPanel:'plan',targets:'events','cf-panel':'chart','cs-panel':'chart',pairResult:'results',history:'results'};
+ const aliases={trend44:'chart',conditions:'chart',accessC:'results',popCard:'plan',pairPanel:'plan',targets:'events','cf-panel':'chart','cs-panel':'chart',pairResult:'results',history:'results'};
  const key=()=>location.hash.slice(1);
  let page;
  const jump=document.createElement('nav');
- jump.className='row';jump.setAttribute('aria-label','بخش‌های نمودار');
- jump.innerHTML='<a href="#conditions">مقایسهٔ شرایط آزمایش</a><a href="#cf-panel">مقایسه سنجه‌ها بین اجراها و گره‌ها</a><a href="#cs-panel">نمودارهای اجرای انتخابی</a><a href="#chart">روند بار</a>';
+ jump.id='studio44';jump.setAttribute('aria-label','بخش‌های نمودار');
+ jump.innerHTML=`<div class="cover44"><div><small dir="ltr">6G  /  FABRIC</small><h2>تحلیل عملکرد شبکهٔ پویا</h2><p id="summary44">برای تحلیل، یک گزارش واقعی از بخش نتایج انتخاب کنید.</p></div>
+<svg viewBox="0 0 240 92" aria-hidden="true" fill="none"><g stroke="#b9e8fa" opacity=".2"><path d="M5 16H234M5 46H234M5 76H234"/></g><path d="M7 73L52 55 98 61 143 25 188 36 232 10" stroke="#73f2d4" stroke-width="3"/><path d="M7 78L52 73 98 44 143 53 188 25 232 41" stroke="#ffd698" stroke-width="2" stroke-dasharray="5 4"/><g fill="#73f2d4"><circle cx="52" cy="55" r="4"/><circle cx="98" cy="61" r="4"/><circle cx="143" cy="25" r="4"/><circle cx="188" cy="36" r="4"/><circle cx="232" cy="10" r="4"/></g></svg></div>
+<div class="links44">
+<a href="#conditions"><b>۰۱　شرایط آزمایش</b><span>کل شبکه، قراردادها و منحنی‌های هم‌زمان</span></a>
+<a href="#cf-panel"><b>۰۲　اجراها و گره‌ها</b><span>مقایسهٔ دستگاه‌ها، همتاها و ترتیب‌دهنده‌ها</span></a>
+<a href="#cs-panel"><b>۰۳　اجرای انتخابی</b><span>تأخیر، پوشش، جابه‌جایی و انرژی</span></a>
+<a href="#trend44"><b>۰۴　روند بار</b><span>تغییرات صف، ارسال و ثبت در زمان</span></a>
+</div>
+<details id="tests44"><summary>برای هر نمودار کدام آزمون لازم است؟　·　وضعیت ۱۶ آزمون</summary>
+<p>شمارنده‌ها از گزارش سریِ نمایش‌داده‌شده در نتایج به دست می‌آیند. «کامل» یعنی مرحله پایان یافته است. وجود نمونهٔ معتبر برای سنجهٔ انتخابی را جداگانه بررسی کنید. انتخاب گزارش در این فهرست هیچ آزمونی را شروع نمی‌کند.</p><div id="checks44"></div></details>
+`;
+ chart.id='trend44';for(const panel of pages.chart)panel.classList.add('view44');
  by('conditions').before(jump);pages.chart.push(jump);
  by('c-bar').append(by('stop'));
  nav.after(by('note'));
@@ -493,6 +548,192 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
    const panel=by(id),fold=document.createElement('details'),summary=document.createElement('summary');
    fold.className='c-report';summary.textContent=label;panel.before(fold);fold.append(summary,panel);
    if(id==='targets')pages.events[1]=fold;
+ }
+ const profiles44={
+ load:['بار و تأخیر','نرخ هدف را بالا ببرید و تغییر گذردهی را کنار P95 بخوانید. ثابت ماندن گذردهی همراه با رشد تأخیر نشانهٔ احتمالی اشباع است.','حداقل دو نرخ متفاوت برای یک مجموعهٔ ثابت از هدف‌ها.'],
+ reads:['خواندن','نرخ پاسخ‌های موفق را با نرخ درخواست مقایسه کنید. پاسخ خواندن چیزی دربارهٔ تعداد ثبت‌های دفترکل نمی‌گوید.','دو نرخ خواندن با قراردادهای یکسان و شمار پاسخ‌های موفق.'],
+ payload:['اندازهٔ آرگومان','اگر با پیام بزرگ‌تر، تعداد ثبت ثابت و نرخ داده بیشتر شود، شبکه بایت بیشتری منتقل کرده است.','حداقل دو اندازهٔ آرگومان با نرخ هدف ثابت.'],
+ workers:['تعداد کارگرهای Caliper','بهبود گذردهی با افزایش کارگر می‌تواند محدودیت مولد بار را نشان دهد. مصرف CPU را هم بررسی کنید.','دو تعداد کارگر در نرخ و حجم درخواست یکسان.'],
+ tools:['Caliper و Tape','اختلاف دو ابزار ممکن است از روش اندازه‌گیری یا زمان راه‌اندازی باشد. اعداد را فقط با تعریف یکسان مقایسه کنید.','هر دو ابزار روی هدف و نرخ یکسان. فقط سنجه‌های مشترک قابل مقایسه‌اند.'],
+ parallel:['اجرای موازی','گذردهی کل را در کنار نرخ رد بررسی کنید. افزایش هم‌زمانی، بار تجمیعی را هم تغییر می‌دهد.','اجرای سراسری با دست‌کم دو اندازهٔ دستهٔ هم‌زمان.'],
+ blocks:['بار و بلوک','با افزایش نرخ، اندازه و تعداد بلوک‌ها را کنار هم بخوانید. فاصلهٔ دو بلوک با تأخیر یک تراکنش فرق دارد.','آزمون Tape در دو نرخ و نمونه‌های بلوک روی همتا.'],
+ tapeBurst:['جهش اولیهٔ Tape','جهش اولیه می‌تواند گذردهی یک بازهٔ کوتاه را بالاتر از نرخ پایدار نشان دهد.','دو اندازهٔ جهش با اتصال و نرخ یکسان.'],
+ tapeConnections:['اتصال‌های Tape','بهبود نرخ با اتصال بیشتر می‌تواند نشانهٔ محدودیت مسیر ارسال باشد.','دو تعداد اتصال با تعداد کلاینت ثابت در هر اتصال.'],
+ tapeClients:['کلاینت‌های Tape','اگر کلاینت بیشتر فقط ردها را افزایش دهد، افزایش بار به ثبت بیشتر نینجامیده است.','دو تعداد کلاینت به ازای هر اتصال و تعداد اتصال ثابت.'],
+ freshness:['تازگی هنگام جابه‌جایی','فاصلهٔ ثبت تغییر تا خواندن وضعیت تازه را با مهلت سرویس بسنجید.','ثبت جابه‌جایی و نمونه‌های خواندن پس از آن در گزارش تخصصی تازگی.'],
+ spread:['انتشار بین همتاها','اختلاف زمان مشاهدهٔ یک ثبت در همتاها، ناهم‌زمانی دید آن‌ها را نشان می‌دهد.','مشاهدهٔ همان ثبت در چند همتا در گزارش تخصصی انتشار.'],
+ hotspot:['تمرکز روی آنتن','تمرکز ترافیک روی یک آنتن را با سهم درخواست‌های موفق همان آنتن مقایسه کنید.','گزارش تخصصی تمرکز بار و دادهٔ آنتن‌های مورد مقایسه.'],
+ interference:['تداخل کانال‌ها','افت نرخ هم‌زمان با فعالیت کانال دیگر را در کنار بار مبنا بررسی کنید.','نمونه‌های بار مبنا و بار هم‌زمان از مطالعهٔ تداخل.'],
+ growth:['رشد دفترکل','تغییر حجم ذخیره‌سازی را در کنار تعداد ثبت‌ها بررسی کنید.','اندازه‌گیری‌های پیش و پس از بار در گزارش رشد دفترکل.'],
+ raft:['تاب‌آوری Raft','بازهٔ افت سرویس و زمان بازیابی را با دورهٔ پایدار پیش از اختلال مقایسه کنید.','آزمون مستقل Raft با مجوز جداگانه. برای نمودارهای عادی به قطع گره نیاز ندارید.']
+ };
+ const studies44={
+ causeRate:['درصد عدم موفقیت را با مخرج هر جریان بخوانید. جریان کوچک ممکن است با یک خطا درصد بالایی نشان دهد.','ارسال‌های دارای طبقه‌بندی علت و برای ستون ابزار، نتایج Caliper.'],
+ causeCount:['تعداد خطا را کنار شمار ارسال‌ها ببینید. بار بیشتر می‌تواند تعداد خطا را بالا ببرد.','ثبت علت پیامدها و برای مقایسهٔ ابزار، یک مرحلهٔ Caliper.'],
+ load:['اگر نرخ تولید از ارسال جلو بزند، صف یا حذف نوبت‌ها را بررسی کنید. تأخیر می‌تواند ثبت را به بازهٔ بعد منتقل کند.','یک اجرای واقعی با زمان تولید، ارسال و تأیید.'],
+ slots:['نوبت‌های پرظرفیت و دیرکرد پیش از ارسال از دست می‌روند. آن‌ها را جدا از رد شبکه بشمارید.','گزارش زمان‌بندی دستگاه‌ها با وضعیت هر نوبت.'],
+ result:['بی‌تأیید یعنی نتیجه نامعلوم است. آن را شکست قطعی یا ثبت موفق تلقی نکنید.','ارسال واقعی و وضعیت نهایی درخواست‌ها.'],
+ wait:['رشد انتظار با تأخیر ثبت ثابت، احتمال محدودیت پیش از ارسال را مطرح می‌کند.','زمان ورود و ارسال، و نوشتن‌های معتبر دارای زمان تأیید.'],
+ cdf:['در زمان مورد نظر، ارتفاع منحنی سهم ثبت‌هایی است که تا آن زمان تأیید شده‌اند. در مهلت ثابت، سهم بیشتر بهتر است.','نوشتن معتبر زمان‌دار در یک اجرای واقعی.'],
+ device:['صدک گوشی و حسگر را با توجه به تعداد نمونه و نوع درخواست هر گروه مقایسه کنید.','نوشتن معتبر برای هر دو گروه گوشی و حسگر.'],
+ handover:['فاصلهٔ صدک‌های عادی و جابه‌جایی، تفاوت زمان ثبت دو گروه را نشان می‌دهد.','گوشی متحرک با ثبت معتبر عادی و تغییر آنتن. برای تازگی وضعیت، مطالعهٔ تازگی لازم است.'],
+ org:['اختلاف ارسال و موفقیت را در هر سازمان بخوانید. سهم بالای ارسال به معنی سرعت بیشتر همتا نیست.','ارسال‌های دارای شناسهٔ سازمان در چند سازمان.'],
+ coverage:['فاصلهٔ پوشش فراخوانی و موفقیت نشان می‌دهد چه سهمی از هدف‌ها با وجود تلاش، موفق نشده‌اند.','گردش کار دستگاه‌ها روی کانال‌ها و قراردادهای موردنظر.'],
+ service:['افت تعداد از احراز هویت تا تخصیص و پهنای باند، محل ریزش دستگاه‌ها را مشخص می‌کند.','اجرای دستگاه‌ها با شناسه و رویدادهای سرویس‌دهی.'],
+ routes:['هر گوشی را بر اساس آخرین تخصیص معتبر بخوانید. سهم مسیر واسطه با کل معاملات واسطه یکسان نیست.','گزارش تخصیص گوشی با مسیر ثبت‌شده. برای مسیر حسگری، همکاری حسگرها فعال باشد.'],
+ signal:['برای هر بازهٔ سیگنال، سهم مسیر حسگری را در همان بازه مقایسه کنید.','مدل بهترین سیگنال و تخصیص معتبر با SINR و مسیر مشخص در نخستین تلاش.'],
+ savings:['اگر هزینهٔ حسگر از صرفه‌جویی گوشی بیشتر باشد، همکاری صرفه‌جویی خالص ندارد.','همکاری حسگرها و معاملهٔ معتبر دارای مقادیر انرژی.'],
+ extra:['بار تکمیلی زیاد نشان می‌دهد بخشی از گوشی‌ها در فاز اصلی سرویس نگرفته‌اند.','اجرای با تکمیل سرویس گوشی‌ها و ثبت فاز اصلی و تکمیلی.'],
+ served:['زمان رسیدن شمار گوشی‌های باقی‌مانده به صفر، زمان تکمیل سرویس در این اجراست.','گزارش سرویس‌دهی و زمان نخستین تخصیص معتبر هر گوشی.'],
+ latency:['افزایش P95 با میانهٔ ثابت یعنی بخش کندتر درخواست‌ها بیشتر منتظر مانده است.','ثبت معتبر زمان‌دار در چند بازه و تعداد نمونهٔ کافی برای صدک‌ها.'],
+ payload:['شکاف بین بایت ارسالی و ثبت‌شده ممکن است ناشی از تأخیر، خواندن یا رد درخواست باشد.','اطلاعات بایت آرگومان و زمان ارسال و ثبت در اجرای دستگاه‌ها.'],
+ active:['تعداد فرستندگان یکتا را با نرخ ارسال مقایسه کنید. یک دستگاه ممکن است بارها ارسال کند.','شناسه و نوع دستگاه با زمان شروع ارسال.'],
+ air:['افزایش انرژی کل ممکن است فقط از افزایش تعداد ارسال‌ها باشد. هزینهٔ هر ارسال را نیز بسنجید.','مدل جمعیتی با رادیو و انرژی تخمینی هر ارسال.'],
+ cpu:['هم‌زمانی اوج پردازنده و تأخیر را بررسی کنید. مصرف میزبان شامل سایر سرویس‌ها نیز هست.','حداقل دو نمونهٔ متوالی پردازندهٔ میزبان.'],
+ memory:['افت منحنی به معنی کاهش ظرفیت آزاد است. برای تفسیر رشد دفترکل به گزارش تخصصی رشد مراجعه کنید.','نمونه‌برداری از RAM، دیسک و Swap میزبان.'],
+ block:['نسبت ثبت‌های معتبر به بلوک‌های متمایز، تراکم ثبت‌های دستگاه‌ها را نشان می‌دهد.','ثبت معتبر با شناسهٔ بلوک و کانال. برای اندازهٔ کامل بلوک، آزمون بار و بلوک Tape را ببینید.'],
+ nodeCpu:['مصرف ۱۰۰٪ یعنی معادل یک هسته. اوج‌های کوتاه را از میانگین وزنی زمان جدا کنید.','دو نمونهٔ متوالی CPU برای هر همتا یا ترتیب‌دهندهٔ موردنظر.'],
+ nodeMem:['اوج و میانگین RAM را در هر گره مقایسه کنید. حافظهٔ کانتینر می‌تواند شامل کش باشد.','نمونهٔ مصرف حافظه برای هر کانتینر موردنظر.']
+ };
+ studies44.orgRate=studies44.org;studies44.orgDelay=studies44.latency;studies44.orgQuality=studies44.result;
+ const trend44={
+ planned:['نرخ نوبت‌های برنامه‌ریزی‌شده را با نرخ واقعی ارسال مقایسه کنید.','طرح آزمایش برای پیش‌نمایش کافی است. برای مقایسه با ارسال، اجرای واقعی لازم است.'],
+ sent:['افت نرخ ارسال با بار برنامه‌ریزی‌شدهٔ ثابت می‌تواند از صف یا سقف هم‌زمانی باشد.','درخواست‌های دارای زمان شروع.'],
+ valid:['ثبت‌های معتبر با زمان تأیید شمرده می‌شوند. افت یک بازه را همراه با بازهٔ بعد بخوانید.','نوشتن معتبر با زمان پایان.'],
+ queue:['رشد پیاپی بیشینهٔ صف می‌تواند نشانهٔ عقب‌افتادن پذیرش از تولید باشد.','اجرای جمعیتی دارای صف و ثبت زمان ورود و پذیرش.'],
+ generated:['این نرخ، ورودی واقعی نوبت‌ها را نشان می‌دهد. کند شدن تولید هنگام پر شدن صف را بررسی کنید.','اجرای جمعیتی با زمان ورود نوبت‌ها.'],
+ kbps:studies44.payload,p50:studies44.latency,p95:studies44.latency,p99:studies44.latency
+ };
+ const topics44={
+ service:studies44.service,rate:studies44.load,delay:studies44.wait,quality:studies44.result,data:studies44.payload,
+ block:studies44.block,resources:studies44.cpu,energy:['برآورد با توان ثابت به مدت اجرا وابسته است. برای مقایسه، توان فرضی یکسان وارد کنید.','مدت واقعی اجرا و توان مثبت بر حسب وات. برای انرژی هر ثبت، حداقل یک ثبت معتبر لازم است.'],
+ relay:studies44.savings,link:['نرخ رد و بازیابی را کنار هم ببینید تا موفقیت پس از تلاش مجدد با موفقیت بار اول اشتباه نشود.','مدل رادیویی با ثبت تلاش‌ها، نتیجهٔ پوشش و اطلاعات بازیابی.']
+ };
+ const val44=id=>by(id)?.value||'';
+ const label44=id=>by(id)?.selectedOptions?.[0]?.textContent||'';
+ const fa44=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:3});
+ function guide44(id,title,meaning,need,status,tone='',fact=''){
+   const box=by(id);
+   if(!box)return;
+   const next=JSON.stringify([title,meaning,need,status,tone,fact]);
+   if(box.dataset.last===next)return;
+   box.dataset.last=next;
+   box.innerHTML='<div class="head44"><strong></strong><span class="state44"></span></div><div class="guide44"><div><b>چگونه بخوانیم؟</b><p></p></div><div><b>آزمون و دادهٔ لازم</b><p></p></div></div><div class="observed44"></div>';
+   const nodes=box.querySelectorAll('strong,span,p,.observed44');
+   [title,status,meaning,need,fact].forEach((v,i)=>nodes[i].textContent=v);
+   nodes[1].className='state44 '+tone;nodes[4].hidden=!fact;
+ }
+ function overview44(r){
+   const stages=r?.series?.stages||r?.suite?.stages||[];
+   const count=k=>stages.filter(t=>(t.stageStatus||t.status)===k).length;
+   const running=count('running'),partial=count('partial');
+   const current=r?.test?.name;
+   by('summary44').textContent=stages.length?fa44(count('finished'))+' مرحلهٔ کامل از '+fa44(stages.length)+'　·　'+fa44(partial)+' ناقص　·　'+fa44(running)+' در حال اجرا　·　'+(profiles44[current]?.[0]||'ترافیک دستگاه‌ها'):r?.mode==='fabric'?'گزارش '+r.id.slice(0,8)+'　·　'+(profiles44[current]?.[0]||'ترافیک دستگاه‌ها'):'پیش‌نمایش طرح · برای تحلیل عملکرد، یک گزارش واقعی انتخاب کنید.';
+   const grid=by('checks44'),sig=JSON.stringify([r?.id,r?.status,r?.mode,stages.map(t=>[t.name,t.id,t.dynamicId,t.stageStatus,t.status])]);
+   if(grid.dataset.sig===sig)return;
+   grid.dataset.sig=sig;grid.replaceChildren();
+   for(const [k,[title,meaning,need]] of Object.entries(profiles44)){
+     const list=stages.filter(t=>(t.name||current)===k);
+     if(!list.length&&current===k&&r.mode==='fabric')list.push({status:r.status,id:r.id});
+     const done=list.filter(t=>(t.stageStatus||t.status)==='finished');
+     const status=s=>list.filter(t=>(t.stageStatus||t.status)===s).length;
+     const box=document.createElement('article');
+     const item=(tag,value)=>{const n=document.createElement(tag);n.textContent=value;box.append(n);return n};
+     item('strong',title);
+     const progress=list.length?fa44(done.length)+' از '+fa44(list.length)+' کامل'+(status('partial')?' · '+fa44(status('partial'))+' ناقص':'')+(status('running')?' · در جریان':''):k==='raft'?'مستقل از سری عادی':'خارج از این گزارش';
+     item('span',progress).className=!list.length?'':done.length===list.length?'ready44':'wait44';
+     item('p',meaning);item('p',need);
+     const link=item('a','روش آزمون ↗');link.href='c-lab-guide.html?v=cell36#'+k;link.target='_blank';link.rel='noopener';
+     const choice=done.map(t=>t.dynamicId||t.id).find(id=>id&&(id===r.id||id!==r.series?.id&&id!==r.suite?.id));
+     if(choice&&r.mode==='fabric'){
+       const open=item('button','نمایش گزارش');open.type='button';
+       open.onclick=()=>{
+         const select=by('condStage');
+         if(![...select.options].some(o=>o.value===choice))select.add(new Option(title+' · '+choice.slice(0,8),choice));
+         select.value=choice;select.dispatchEvent(new Event('change',{bubbles:true}));
+         by('conditions').scrollIntoView({block:'start'});
+       };
+     }
+     grid.append(box);
+   }
+ }
+ function explain44(key){
+   if(['read','response_tps','read95'].includes(key))return profiles44.reads[1];
+   if(['p50_ms','p95_ms','p99_ms','latency_avg_ms','mean','p50','p95','p99','due95'].includes(key))return 'مقدار کمتر یعنی پاسخ سریع‌تر. P95 زمانی است که ۹۵٪ نمونه‌ها تا آن زمان پاسخ گرفته‌اند. میانگین صدک‌های چند هدف، صدک تجمیعی آن‌ها نیست.';
+   if(['success','on_time','timely'].includes(key))return 'درصد بالاتر مطلوب است. تعداد درخواست‌های مبنا و مهلت پاسخ را ثابت نگه دارید و تعداد رد و بی‌تأیید را نیز ببینید.';
+   if(['reject','rejected','invalid','unknown','drop','rejectRate'].includes(key))return 'برای تشخیص افت کیفیت، تعداد خطا را در کنار کل تلاش‌ها و علت رد بخوانید. بی‌تأیید بودن به‌تنهایی شکست قطعی را ثابت نمی‌کند.';
+   if(['energy_counter_j','meter_per_success','modeled_j','model_per_success'].includes(key))return key.startsWith('model')?'برآورد انرژی از توان فرضی و مدت اجرای ابزار به دست می‌آید. توان را برای مقایسه ثابت بگذارید.':'دامنهٔ شمارنده و طول بازه را یکسان بگیرید. انرژی کل به تعداد درخواست‌ها وابسته است.';
+   if(/bps$|^good$|^offered$/.test(key))return 'نرخ بالاتر می‌تواند حاصل پیام بزرگ‌تر یا ثبت بیشتر باشد. بایت آرگومان‌ها همهٔ سربار شبکه را شامل نمی‌شود.';
+   if(/block|gap_mean/.test(key))return profiles44.blocks[1];
+   if(/tape_ratio|tool_duration/.test(key))return profiles44.tapeBurst[1];
+   if(/cpu/.test(key))return studies44.cpu[0];
+   if(/host_peak|^ram$|^swap$/.test(key))return 'میزان مصرف را از ظرفیت آزاد تفکیک کنید. افزایش اوج مصرف یا کاهش حافظهٔ آزاد را کنار زمان افزایش بار بررسی کنید.';
+   if(['valid','rate','throughput_tps','send','trace_send_tps','per'].includes(key))return 'نرخ ارسال، بار ورودی است. برای تشخیص اشباع، نرخ ثبت معتبر را کنار نرخ ارسال، ردها و تأخیر بخوانید.';
+   return '';
+ }
+ function metricNeed44(key){
+   if(key==='energy_counter_j'||key==='meter_per_success')return ' ثبت انرژی با شمارندهٔ فعال میزبان لازم است. بدون شمارنده مقدار واقعی در دسترس نیست.';
+   if(key.startsWith('model'))return ' توان فرضی مثبت و زمان هر اجرای تک‌هدف لازم است.';
+   if(/p[59][059]_ms|latency_avg_ms/.test(key))return ' گزارش زمان درخواست‌ها، ترجیحاً از Caliper، لازم است.';
+   if(/peer_|block|tape_|tool_duration/.test(key))return ' گزارش Tape و برای سنجه‌های همتا، ثبت مشاهدهٔ بلوک‌ها لازم است.';
+   if(key==='committed_args_bps'||key==='offered_args_bps'||key==='trace_send_tps')return ' رد زمان و بایت درخواست‌ها در Caliper لازم است.';
+   return '';
+ }
+ function guideXY44(r,data,points=null){
+   const x=val44('xyX'),y=val44('xyY'),g=val44('xyGroup'),style=val44('xyStyle');
+   const isNode=['ram','cpu'].includes(y);
+   const profile=profiles44[data.profile]||profiles44[r.test?.name];
+   if(!profile)return;
+   const stages=['users','iot','devices','speed','limit','traffic','model'];
+   const across=stages.includes(x)||stages.includes(g);
+   const shape={line:'خطی · شیب بین سطوح اندازه‌گیری‌شده را بخوانید. شکاف به معنی نبود داده است.',scatter:'پراکندگی · هر نقطه میانگین یک گروه در یک سطح است. همبستگی به‌تنهایی علت را مشخص نمی‌کند.',bar:'ستونی · ارتفاع ستون‌ها را در یک مقدار یکسان از محور افقی مقایسه کنید.'}[style];
+   const kind=isNode?studies44[y==='cpu'?'nodeCpu':'nodeMem']:null;
+   const multi=g!=='none';
+   let need='آزمون «'+profile[0]+'» با دامنهٔ کل شبکه. '+(across?'گزارش کامل مراحل هم‌شرط لازم است. برای روند، دست‌کم دو مقدار متفاوت از «'+label44('xyX').split(' · ')[0]+'» در هر سری نیاز دارید.':profile[2]);
+   if(multi)need+=g==='node'?' دادهٔ هر گره باید جداگانه ثبت شود.':g==='contract'?' هر قرارداد باید در سطوح مقایسه‌شده نمونه داشته باشد.':g==='tool'?' برای مقایسهٔ یک نرخ از حالت ستونی استفاده کنید.':' برای مقایسهٔ منحنی‌ها، سطوح مشترک برای «'+label44('xyGroup')+'» لازم است.';
+   need+=kind?' '+kind[1]:metricNeed44(y);
+   let status=across?'نیازمند مقایسهٔ مراحل':'دادهٔ همین مرحله',tone='',fact='';
+   if(points){
+     const valid=points.filter(p=>p.count),gaps=points.length-valid.length;
+     const groups=new Map();
+     for(const p of valid){if(!groups.has(p.name))groups.set(p.name,[]);groups.get(p.name).push(p)}
+     const paired=[...groups.values()].filter(a=>a.length>=2);
+     const enough=paired.length>=(multi?2:1)&&!gaps;
+     status=!points.length?'سری قابل نمایش انتخاب نشده':!valid.length?'نمونهٔ معتبر نداریم':gaps?fa44(gaps)+' ترکیب فاقد داده':enough?'سطوح قابل مقایسه':'مقایسهٔ محدود';
+     tone=enough?'ready44':'wait44';
+     if(paired.length){
+       const line=paired[0],a=line[0],b=line.at(-1),unit=label44('xyY').match(/\(([^)]+)\)$/)?.[1]||'';
+       fact='در سری «'+a.name+'» با تغییر محور X از '+fa44(a.n)+' به '+fa44(b.n)+'، مقدار میانگین از '+fa44(a.mean)+' به '+fa44(b.mean)+' '+unit+' رسید. '+(gaps?'ترکیب‌های فاقد داده را زیر نمودار بررسی کنید.':'');
+     }else if(valid.length)fact='برای روند، یک سطح کافی نیست. در این انتخاب '+fa44(valid.length)+' نقطه دارای مقدار است.';
+     else if(points.length)fact='ابتدا گزارش‌های کامل، سنجهٔ موجود و دامنهٔ انتخاب را بررسی کنید. نبود داده به معنی مقدار صفر نیست.';
+     if(valid.some(p=>p.count===1))fact+=' برای نقطهٔ تک‌نمونه، انحراف معیار نمونه تعریف نمی‌شود.';
+   }
+   guide44('xyGuide44',label44('xyY').split(' · ')[0]+' بر حسب '+label44('xyX').split(' · ')[0],shape+' '+(kind?.[0]||explain44(y)||profile[1]),need,status,tone,fact);
+ }
+ function research44(data){
+   const k=val44('chartMetric'),scope=val44('figureScope'),profile=profiles44[data.profile];
+   if(!profile)return;
+   const network=scope==='target'&&val44('chartTarget')==='network';
+   const how=network?'هر نقطه به یک شرط با پوشش تمام هدف‌های شبکه مربوط است.':{target:'شرایط مختلف هدف انتخابی را کنار هم بخوانید.',channel:'برای شرط ثابت، مقدار کانال‌ها را با توجه به تعداد هدف‌های هر کانال مقایسه کنید.',contracts:'در یک شرط ثابت، اختلاف میان قراردادها را با تعداد نمونه و نوع عملیات بسنجید.'}[scope];
+   const need=network?'برای هر شرط و تکرار، ردیف تمام هدف‌ها لازم است. '+profile[2]:scope==='target'?profile[2]:scope==='channel'?'گزارش سراسری با نمونه‌های دست‌کم دو کانال در یک شرط.':'دست‌کم دو هدف دارای نمونه در همان شرط.';
+   const ok=!!by('researchFigure').querySelector('svg');
+   guide44('toolGuide44',label44('chartMetric')||'سنجهٔ ابزار',how+' '+(explain44(k)||profile[1]),'آزمون «'+profile[0]+'». '+need+metricNeed44(k),!ok?'بدون داده':data.status==='finished'?'دارای داده':'گزارش نهایی نیست',ok&&data.status==='finished'?'ready44':'wait44');
+ }
+ function other44(){
+   const study=val44('cs-pick'),cs=studies44[study];
+   if(cs){
+     const valid=!by('cs-svg').disabled;
+     guide44('csGuide44',label44('cs-pick'),cs[0],'یک اجرای واقعی شبکهٔ پویا کافی است. '+cs[1],!valid?'فاقد نمونه':run?.status==='finished'?'دارای داده':'نتیجهٔ غیرنهایی یا ناقص',valid&&run?.status==='finished'?'ready44':'wait44');
+   }
+   const metric=val44('metric'),trend=trend44[metric];
+   if(trend)guide44('trendGuide44',label44('metric')+' در طول زمان','محور افقی زمان از شروع اجرا به ثانیه است. '+trend[0],trend[1]+' برای این نمودار به تکمیل کل سری نیاز ندارید.',run?.mode==='preview'?'فقط پیش‌نمایش':by('trend-svg').disabled?'فاقد نمونه':run?.status==='finished'?'گزارش کامل':'گزارش غیرنهایی یا ناقص');
+   const topic=val44('cf-topic'),key=val44('cf-metric'),axis=val44('cf-axis');
+   const one=['device','org','channel','contract'].includes(axis),windowed=['activeU','activeI'].includes(axis);
+   const pair=studies44[topic.split(':')[1]]||topics44[topic];
+   const scope=one?'یک گزارش واقعی با گروه‌های مورد مقایسه کافی است.':windowed?'یک اجرای واقعی با بازه‌های کامل ۱۰ ثانیه‌ای و شناسهٔ فرستندگان لازم است.':'برای روند، دو اجرای کامل با «'+label44('cf-axis')+'» متفاوت و سایر شرایط یکسان انتخاب کنید.';
+   const has=!by('cf-svg').disabled&&!!by('cf-plot').querySelector('svg');
+   const specific={read:'خواندن موفق دستگاه‌ها با زمان ثبت‌شده.',read95:'خواندن موفق و زمان پاسخ دستگاه‌ها.',wait95:'زمان انتظار ظرفیت پیش از ارسال.',roams:'حرکت گوشی و جابه‌جایی ثبت‌شده.',roam95:'جابه‌جایی معتبر با تأخیر ثبت.',peakQueue:trend44.queue[1],generated:trend44.generated[1],ram:studies44.memory[1],swap:studies44.memory[1],uplink:studies44.air[1],timely:'مهلت مثبت و زمان پاسخ درخواست‌ها.'};
+   if(pair)guide44('cfGuide44',label44('cf-topic')+' · '+label44('cf-metric'),explain44(key)||pair[0],scope+' '+(specific[key]||pair[1]),has?'دارای داده':'بدون نمونهٔ قابل رسم',has?'ready44':'wait44');
  }
  function conditionPanel(){
    const stage=by('condStage'), state=by('condState'), target=by('chartTarget');
@@ -556,10 +797,11 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
        note.textContent+='هر نقطه میانگین تکرارهای دارای داده است. n شمار تکرارها و ستاره نشانهٔ نتیجهٔ ناقص است. تأخیرها و مقادیر اختصاصی Tape میانگین هدف‌ها هستند. میانگین صدک‌ها صدک کل شبکه نیست.';
        if(by('metricTopic').value==='energy')by('topicHint').textContent='انرژی اندازه‌گیری‌شده برای هر دسته فقط یک بار شمرده می‌شود. مدل توان فرضی برای هدف مجزا در دسترس است.';
        if(!rows.length)by('researchFigure').textContent='هنوز همهٔ هدف‌های یک شرط در گزارش ثبت نشده‌اند.';
+       research44(data);
        return;
      }
      const [channel,contract]=target.value==='network'?[data.channel,data.contract]:JSON.parse(target.value);
-     ResearchFigures.research(data,channel,contract);
+     ResearchFigures.research(data,channel,contract);research44(data);
    }
    for(const id of ['chartTarget','figureScope','metricTopic','chartMetric','figureCondition'])by(id).onchange=draw;
    by('figureWatts').oninput=draw;
@@ -591,7 +833,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
    let baseRun,xyVersion=0;
    function resetXY(){
      ++xyVersion;
-     legend.replaceChildren();by('xyKey').hidden=by('xyMissing').hidden=true;stylePick.onchange=null;
+     legend.replaceChildren();by('xyKey').hidden=by('xyMissing').hidden=true;stylePick.onchange=()=>{if(data&&baseRun)guideXY44(baseRun,data)};
      by('xyFiles').hidden=true;plot.replaceChildren();msg.textContent='';
      by('xyDraw').disabled=false;
    }
@@ -604,7 +846,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
      by('xyHelp').textContent=(multi?'فقط مراحل کامل همین آزمون با سایر تنظیمات یکسان بررسی می‌شوند. '+(node?'مصرف گره در کل مرحله اندازه‌گیری می‌شود. ۱۰۰٪ پردازنده معادل یک هسته است.':'تنظیمات آزمون همراه در همهٔ مراحل یکسان است.'):'شرایط همین مرحله با یکدیگر مقایسه می‌شوند. زمان دسته‌های هم‌زمان فقط یک بار محاسبه می‌شود.')+
        (['p50_ms','p95_ms','p99_ms'].includes(Y.value)?' میانگین صدک‌های هدف‌ها با صدک تجمیعی تفاوت دارد.':'')+
        (['users','iot','devices'].includes(X.value)&&baseRun.config?.population?' با ثابت بودن نرخ هر دستگاه، بار کل با جمعیت تغییر می‌کند.':'');
-     groupChoices();
+     groupChoices();guideXY44(baseRun,data);
      by('xyScopeBox').hidden=!(multi||groupAxes.includes(G.value))||!baseRun.series?.stages;
      if(!baseRun.series?.stages&&(multi||groupAxes.includes(G.value)))by('xyHelp').textContent+=' در نبود سری، ۲۰ گزارش اخیر بررسی می‌شود.';
    }
@@ -618,7 +860,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
      chooseXY();
    }
    X.onchange=Y.onchange=chooseXY;
-   levelPick.onchange=nodePick.onchange=resetXY;
+   levelPick.onchange=nodePick.onchange=()=>{resetXY();guideXY44(baseRun,data)};
    const average=vs=>vs.reduce((a,b)=>a+b,0)/vs.length;
    function matchXY(r,x){
      const t=r.test,axis=x==='devices'?'users':x==='traffic'?'tps':x;
@@ -654,7 +896,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
        (groupAxes.includes(G.value)?' فقط محور افقی و متغیر تفکیک اجازهٔ تغییر دارند.':'');
    }
    G.onchange=chooseXY;
-   by('xyScope').onchange=resetXY;
+   by('xyScope').onchange=levelPick.onchange;
    const axisKey=k=>k==='devices'?'users':k==='traffic'?'tps':k;
    function configValue(c,key){
      if(key==='devices')return c.users+c.iot;
@@ -710,6 +952,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
        by('xyFiles').hidden=!drawable.length;plot.replaceChildren();
        msg.textContent=info+shown.length+' از '+names.length+' سری · '+drawable.length+' نقطه'+(xs.length===1?' · فقط یک سطح موجود است.':'')+
          (!drawable.length?' · دادهٔ قابل رسم نداریم. انتخاب‌ها و وضعیت گزارش‌ها را بررسی کنید.':' · میانگین و یک انحراف معیار نمونه. برای تک‌نمونه انحراف معیار تعریف نمی‌شود.');
+       guideXY44(r,report,shown.flatMap(i=>points[i]));
        if(!drawable.length)return;
        const style=stylePick.value,bar=style==='bar';
        const W=Math.max(990,148+xs.length*(bar?Math.max(72,shown.length*16):78)),L=108,R=W-48,T=120,B=458;
@@ -881,6 +1124,7 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
      const sameLive=!force&&!by('xyPanel').hidden&&t?.id&&t.id===dataId&&(!stage.value||stage.value===run.id)&&data?.scope==='network';
      if(!sameLive){data=null;resetXY();by('xyPanel').hidden=true}
      by('netCsv').hidden=box.hidden=csv.hidden=study.hidden=true;
+     by('conditionGuide44').replaceChildren();delete by('conditionGuide44').dataset.last;
      state.textContent='در حال دریافت گزارش…';
      try{
        const selected=stage.value;
@@ -888,6 +1132,9 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
        if(ticket!==sequence)return;
        if(selected&&r.id!==selected)throw Error();
        const test=r.test;
+       const p=profiles44[test?.name];
+       if(!p||r.mode==='preview')guide44('conditionGuide44','انتخاب گزارش برای تحلیل','برای مقایسهٔ شبکه، یک مرحلهٔ سراسری از فهرست بالا انتخاب کنید. برای تحلیل یک اجرا یا روند بار، بخش‌های بعدی را ببینید.','برای شروع، یک مرحلهٔ «بار و تأخیر» با نتایج ابزار کافی است. نمودارهای دستگاه‌ها وابسته به تکمیل همهٔ آزمون‌ها نیستند.','بدون گزارش ابزار');
+       else guide44('conditionGuide44',p[0],p[1],p[2],r.status==='finished'?'مرحلهٔ کامل':r.status==='partial'?'مرحلهٔ ناقص':r.status==='running'?'در جریان':'گزارش غیرنهایی',r.status==='finished'?'ready44':'wait44');
        const label=(r.id||'').slice(0,8)+' · ';
        if(!test||r.mode==='preview'){state.textContent='برای انتخاب محورهای کل شبکه، مرحله‌ای مانند بار و تأخیر یا خواندن با دامنهٔ کل شبکه انتخاب کنید.';return}
        if(!test.id){state.textContent=label+'هنوز گزارشی از ابزار همراه ثبت نشده است.';return}
@@ -921,15 +1168,21 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
      }catch{
        if(ticket!==sequence)return;
        resetXY();by('xyPanel').hidden=true;data=null;
+       guide44('conditionGuide44','گزارش در دسترس نیست','شناسهٔ مرحله و ارتباط با سرور را بررسی کنید.','یک گزارش ذخیره‌شده را انتخاب کنید.','خطای دریافت','wait44');
        state.textContent='نمایش گزارش ممکن نشد. «بازخوانی گزارش» را بزنید.';
      }
    }
    stage.onchange=by('condReload').onclick=()=>update(true);
    return update;
  }
+ overview44({mode:'preview'});
  const updateConditions=conditionPanel();
+ for(const id of ['cs-graph','cf-plot','chart','cf-state']){
+   new MutationObserver(()=>{if(page==='chart'&&typeof run!=='undefined'&&run)other44()}).observe(by(id),{childList:true});
+ }
  function refresh(){
    updateConditions();
+   if(page==='chart'&&typeof run!=='undefined'&&run){overview44(run);other44()}
    const ready=!!by('meta').textContent;
    by('c-empty').hidden=page==='plan'||page==='results'||(ready&&(page!=='events'||!by('events').hidden));
    by('c-context').textContent=page==='plan'||!ready?'':(by('state').textContent+'　·　'+(by('meta').textContent.match(/[a-f0-9]{8}(?=-[a-f0-9]{4}-)/i)?.[0]||'خروجی جاری'));
@@ -939,7 +1192,11 @@ html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-va
    page=aliases[id]|| (Object.hasOwn(pages,id)?id:'plan');
    for(const a of links)if(a.hash==='#'+page)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
    refresh();
-   const target=aliases[id]?by(id):null;
+   let target=aliases[id]?by(id):null;
+   if((target===by('cs-panel')||target===chart)&&(target.hidden||target.classList.contains('c-away'))){
+     target=jump;
+     by('summary44').textContent='برای دیدن این نمودار، ابتدا گزارش یک اجرای واقعی را در بخش نتایج انتخاب کنید.';
+   }
    if(target?.closest('details'))target.closest('details').open=true;
    if(scroll)(target||nav).scrollIntoView({block:'start'});
  }
