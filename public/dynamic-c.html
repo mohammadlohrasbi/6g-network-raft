@@ -61,7 +61,7 @@ input,button,select{font:inherit;border:1px solid #bbcfd9;border-radius:9px;padd
 .dc #seriesReport td:nth-child(11){min-width:16rem;white-space:normal}
 </style><link rel="stylesheet" href="lab.css?v=4"><script defer src="lab.js?v=cell36"></script><link rel="stylesheet" href="nexus.css?v=1"><script defer src="nexus.js?v=cell36" data-page="dynamic-c"></script><body class="dc">
 <nav><b dir="ltr">6G CELLULAR LAB</b><a href="gossip.html">آزمایش Gossip</a> <a href="research.html">آزمایشگاه</a><a href="network-ops.html">مرکز عملیات</a><a href="test-guide-fa.html#dynamic-c">راهنمای سناریو</a><a href="ledger-admin.html">مدیریت دفترکل</a></nav>
-<header class="lab-banner"><b>6G CELLULAR LAB  /  FABRIC</b><h1>آزمایش پویای شبکهٔ سلولی 6G</h1><p>یک جریان مشترک برای ۲۰ کانال، گوشی‌های متحرک و حسگرهای ثابت. ابتدا برنامه را بدون ارسال تراکنش بررسی کنید.</p></header>
+<header class="lab-banner"><svg class="cells37" aria-hidden="true" viewBox="0 0 300 152"><path d="M150 42l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.16" stroke="#74dfda" stroke-opacity=".38"/><path d="M90 7l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.035" stroke="#74dfda" stroke-opacity=".38"/><circle cx="90" cy="41" r="3" fill="#86edda"/><path d="M90 77l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.035" stroke="#74dfda" stroke-opacity=".38"/><circle cx="90" cy="111" r="3" fill="#86edda"/><path d="M210 7l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.035" stroke="#74dfda" stroke-opacity=".38"/><circle cx="210" cy="41" r="3" fill="#86edda"/><path d="M210 77l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.035" stroke="#74dfda" stroke-opacity=".38"/><circle cx="210" cy="111" r="3" fill="#86edda"/><path d="M150 -28l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.035" stroke="#74dfda" stroke-opacity=".38"/><path d="M150 112l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.035" stroke="#74dfda" stroke-opacity=".38"/><path d="M30 42l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.035" stroke="#74dfda" stroke-opacity=".38"/><circle cx="30" cy="76" r="3" fill="#86edda"/><path d="M270 42l30 17v34l-30 17-30-17v-34z" fill="#56f2d4" fill-opacity="0.035" stroke="#74dfda" stroke-opacity=".38"/><circle cx="270" cy="76" r="3" fill="#86edda"/><path stroke="#99ffea" fill="none" stroke-width="2.4" stroke-linecap="round" d="M143 95l7-26 7 26m-12-6h10m-14-28q-8 8 0 16m18-16q8 8 0 16m-22-21q-13 13 0 26m26-26q13 13 0 26"/><circle cx="150" cy="69" r="3.5" fill="#fff"/></svg><b dir="ltr">6G CELLULAR LAB &nbsp; / &nbsp; HYPERLEDGER FABRIC</b><h1>آزمایش پویای شبکهٔ سلولی 6G</h1><p>رفتار گوشی‌ها و حسگرها را در ۲۰ کانال بررسی کنید و نتایج اجراها را کنار هم ببینید.</p></header>
 <style>
 .dc .c-switch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:white;padding:5px;border:1px solid #d8e4eb;border-radius:16px;margin:16px 0}
 .dc .c-switch a{padding:12px 2px;color:#365371;text-decoration:none;text-align:center;border-radius:11px;font-weight:700}
@@ -94,7 +94,7 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 @media(max-width:760px){.dc #stats,.dc #c-extra{grid-template-columns:repeat(2,minmax(0,1fr))}.dc .c-switch a{font-size:12px;padding:10px 0}.dc .c-switch{gap:1px;padding:3px}.dc #results #history{width:100%}.dc #plan :is(#popCard,#pairPanel){padding:12px}.dc .lab-banner p{display:none}}
 </style>
 <div class="c-switch" role="navigation" aria-label="فضای کار آزمایش پویای شبکهٔ سلولی 6G">
-<a href="#plan">طراحی</a><a href="#results">نتایج</a><a href="#atlas">نقشه</a><a href="#chart">نمودارها</a><a href="#events">رویدادها</a></div>
+<a href="#plan"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h5m4 0h7M4 17h10m4 0h2M9 4v4h4V4zM14 15v4h4v-4z"/></svg>طراحی</a><a href="#results"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4"/></svg>نتایج</a><a href="#atlas"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></svg>نقشه</a><a href="#chart"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v16h18M7 15l4-5 4 2 5-7"/></svg>نمودارها</a><a href="#events"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>رویدادها</a></div>
 <div id="c-bar"><small id="c-context"></small></div>
 <p id="c-empty" hidden>برای دیدن این بخش ابتدا یک اجرا را از <a href="#results">نتایج</a> انتخاب کنید یا در <a href="#plan">طراحی</a> پیش‌نمایش بگیرید.</p>
 <style>
@@ -131,26 +131,87 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 #accessC #acFilter{margin:8px}
 #accessC #acReg{display:block;margin:.5rem 0}
 </style>
+<style>
+/* Cellular lab. Keep figures, exported charts and live status colours independent. */
+@media print{.dc .cells37,.dc .c-switch svg,.dc .preset37 svg{display:none}}
+@media screen{
+html[data-nexus] body.dc .lab-banner{background:linear-gradient(112deg,#0b535f,#102f52 56%,#112641);padding:22px clamp(18px,3vw,38px);border-radius:18px}
+html[data-nexus] body.dc .lab-banner::before{display:none}
+.dc .lab-banner .cells37{position:absolute;left:2%;width:32%;height:100%;top:0;pointer-events:none}
+html[data-nexus] body.dc .lab-banner h1{font-size:clamp(21px,2.1vw,31px)}
+.dc .c-switch{gap:6px;padding:6px;margin:14px 0;border-radius:15px}
+.dc .c-switch a{display:flex;justify-content:center;align-items:center;gap:9px;padding:10px 2px;font-size:15px}
+.dc .c-switch svg,.dc .preset37 svg{width:21px;height:21px;flex:none;pointer-events:none}
+.dc .c-switch a[aria-current]{background:#0b615e;box-shadow:0 3px 8px #05504b21}
+.dc :is(.c-switch a,#plan button,summary,input,select):focus-visible{outline:3px solid #3074cb;outline-offset:3px}
+.dc #plan .p18top a,.dc #plan #pairPanel .row a{font-size:14px;text-underline-offset:4px}
+.dc #plan .presets37{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:14px 0}
+.dc #plan .preset37{--ink:#126359;--wash:#e1f5ef;display:flex;flex-direction:column;align-items:stretch;padding:17px;gap:9px;border:1px solid #d6e2ea;border-radius:16px;background:linear-gradient(155deg,var(--wash) -60%,#fff 68%);min-width:0}
+.dc #plan .preset37:nth-child(2){--ink:#225592;--wash:#e4efff}
+.dc #plan .preset37:nth-child(3){--ink:#654097;--wash:#f0e9ff}
+.dc #plan .preset37 strong{display:flex;gap:9px;align-items:center;font-size:17px;color:#172e4c}
+.dc #plan .preset37 svg{background:var(--wash);color:var(--ink);padding:8px;border-radius:11px;width:37px;height:37px}
+.dc #plan .preset37 small{color:#415a73;font-size:14px;line-height:1.8}
+html[data-nexus] .dc #plan .preset37 button{font:700 14px/1.7 var(--nx-font);margin-top:auto;background:var(--wash);border:1px solid transparent;color:var(--ink);min-height:43px;border-radius:10px;width:100%;padding:8px}
+html[data-nexus] .dc #plan .preset37 button:enabled:hover{background:var(--ink);color:white}
+.dc #plan .notice37,.dc #plan #fault{display:block;color:#754511;background:#fff7e7;border-inline-start:4px solid #e0a233;border-radius:9px;padding:10px 14px;font-size:14px;line-height:1.9}
+.dc #plan #matrixHint:not(:empty),.dc #plan #popFormula{display:block;padding:10px 14px;color:#0f5653;background:#e8f6f3;border-radius:10px;line-height:1.9;font-size:15px}
+.dc #plan :is(#popCard,#pairPanel,.series37,.review37){padding:clamp(14px,1.6vw,23px);background:#f7fafc;border:1px solid #d9e4ed;border-radius:15px;margin:14px 0}
+.dc #plan .num37{display:inline-grid;place-items:center;width:29px;height:29px;border-radius:9px;background:#164764;color:white;font:700 15px/1 G,Tahoma;margin-inline-end:8px}
+.dc #plan #fields label{display:grid;gap:5px;color:#36526c;min-width:0}
+html[data-nexus] .dc #plan #fields input{background:white;font-size:17px;font-variant-numeric:tabular-nums}
+.dc #plan #suiteList>div{border:1px solid #e0e8f0}
+.dc #plan .review37{background:#fff;border:1px solid #b6d6d3;margin-bottom:0}
+.dc #plan .review37 .row{margin-top:14px}
+.dc #plan #preview{color:#0b665f;border-color:#8dbab4}
+.dc #seriesReport{border:1px solid #d8e5ec;border-radius:13px;padding:12px;margin-bottom:18px}
+.dc #seriesReport table{border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.8;font-variant-numeric:tabular-nums}
+.dc #seriesReport tbody tr:nth-child(even){background:#f6f9fc}
+.dc #seriesReport tbody tr:hover{background:#edf8f6}
+.dc #seriesReport tbody td{padding:12px 10px;vertical-align:middle}
+.dc #seriesReport tbody td:first-child{min-width:9rem;font-weight:700}
+.dc #seriesReport tbody td:nth-child(11){min-width:19rem}
+.dc #seriesReport td button{display:block;margin:6px 0 0;font-size:13px}
+.dc #seriesReport progress{accent-color:#0d8078}
+@media(max-width:960px){
+.dc #plan .presets37{gap:8px}
+.dc #plan .preset37{padding:11px}
+.dc #plan .preset37 strong{font-size:15px;gap:6px}
+}
+@media(max-width:760px){
+.dc .lab-banner .cells37{display:none}
+.dc .c-switch{gap:2px;padding:4px}
+.dc .c-switch a{flex-direction:column;gap:4px;font-size:12px;line-height:1.6;padding:8px 0}
+.dc #plan .presets37{grid-template-columns:1fr}
+.dc #plan .preset37{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.dc #plan .preset37 small{grid-column:1/-1;font-size:13px}
+.dc #plan .preset37 button{grid-row:1;grid-column:2}
+.dc #plan #fields label:last-child{grid-column:auto}
+.dc #plan .review37 button{width:100%}
+}
+@media(max-width:420px){.dc #plan .preset37{display:flex}.dc #plan #fields{grid-template-columns:1fr}}
+}
+</style>
 <form id="plan">
 <div class="p18top"><h2>طراحی آزمایش</h2><a href="c-lab-guide.html?v=cell36#population8">روش محاسبهٔ بار ↗</a></div>
-<p class="p18note">همکاری حسگرها و انتخاب بهترین سیگنال فعال‌اند. تکمیل هر مرحله به تخصیص معتبر همهٔ گوشی‌ها نیاز دارد. در صورت نیاز، پس از تخلیهٔ صف تا ۶ نوبت اضافی برای هر گوشی بدون سرویس روی دفترکل اجرا می‌شود. <a href="c-lab-guide.html?v=cell36#phones22">روش تکمیل</a></p>
-<section id="popCard"><b>۱　جمعیت و زمان</b>
+<p class="p18note">برای اجرای تکی، تنظیمات پایین را ویرایش کنید. انتخاب طرح آماده تنظیمات را جایگزین می‌کند و هیچ تراکنشی نمی‌فرستد.</p>
+<div class="presets37" role="group" aria-label="طرح‌های آماده">
+<div class="preset37"><strong><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12h3v8zM11 20V7h3v13zM18 20V3h3v17z"/></svg>نمودارهای مقایسه‌ای</strong><small>۱۳ اجرا روی ۶ محور، از جمعیت دستگاه‌ها تا نرخ درخواست</small><button type="button" id="atlasPlan" disabled>آماده‌سازی ۱۳ اجرا</button></div>
+<div class="preset37"><strong><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>جامع عادی</strong><small>۲۰۸ مرحله، شامل ۱۶ آزمون در ۱۳ وضعیت شبکه</small><button type="button" id="matrixPlan" disabled>آماده‌سازی جامع</button></div>
+<div class="preset37"><strong><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 10-13h-8z"/></svg>جامع سریع</strong><small>همان ۲۰۸ مرحله با دو قرارداد هم‌زمان در آزمون‌های پشتیبانی‌شده</small><button type="button" id="matrixFast" disabled>آماده‌سازی سریع</button></div>
+</div>
+<p class="notice37"><strong>پیش از اجرای جامع</strong> · ۱۳ مرحلهٔ پایانی هر کدام یک Orderer را موقتاً قطع می‌کنند. با برداشتن انتخاب Raft، طرح ۱۹۵ مرحله دارد. اجرای سریع می‌تواند تأخیر را تغییر دهد.</p>
+<details class="c-fold"><summary>تفاوت طرح‌ها، زمان اجرا و شرایط ادامه</summary>
+<strong>طرح نمودارها</strong><p>گوشی، حسگر، ترکیب جمعیت، سرعت، هم‌زمانی و نرخ کل. پایهٔ مشترک ۵ گوشی و ۱۰ حسگر، ۲۰۰ ثانیه، سرعت ۱۵، سقف ۳ و نرخ هر دستگاه ۰٫۲ و ۰٫۱ است. فاصلهٔ اجراها ۱۵ ثانیه است.</p><p>در اجرای مستقل، ۷۰۲۰ نوبت و ۴۶ دقیقه و ۲۰ ثانیه زمان اسمی، پیش از تخلیه و تکمیل سرویس.</p><p>این دکمه تنظیمات بالا و سطوح را جایگزین و ثبت ارتفاع را روشن می‌کند. آزمون همراه تکی حفظ می‌شود. مجموعهٔ ۱۶ آزمون به «فقط ترافیک دستگاه‌ها» تغییر می‌کند. شروع پس از تأیید پایین فرم است. نمودارهای وابسته به رویداد فقط با وقوع آن داده دارند.</p>
+<strong>طرح‌های جامع</strong><p>در طرح جامع، هنگام پر شدن صف، تولید بار دستگاه‌ها کند می‌شود. نرخ واقعی تولید را در جدول CSV با نرخ هدف مقایسه کنید. سقف تولید هر مرحله ۱۲٬۰۰۰ نوبت یا ۱۰ ساعت است. برای تخلیهٔ صف، بسته به سرعت پردازش، ۱۰ دقیقه تا ۴ ساعت زمان در نظر گرفته می‌شود.</p><p>پس از مرحلهٔ ناقص، در صورت سلامت گره‌ها و پایان عادی ابزار، سری ادامه می‌یابد. توقف دستی، خطای ابزار یا ناقص ماندن آزمون Raft سری را متوقف می‌کند. با انتخاب ادامه، فقط مراحل ناتمام از ابتدا اجرا می‌شوند.</p><p>اجرای کامل یعنی برای همهٔ درخواست‌ها نتیجه ثبت شده است. درخواست ردشده در نرخ موفقیت و علت‌های رد گزارش می‌شود. نتیجهٔ نامشخص یا مفقود همچنان نیاز به بررسی دارد.</p><p>در حالت سریع، تعداد مراحل و درخواست‌های ابزار ثابت است. هم‌زمانی بیشتر می‌تواند بار کل شبکه و تأخیر را تغییر دهد. این نتایج را جدا از اجرای عادی تحلیل کنید. پیش از تأیید، طرح را در پیش‌نمایش بررسی کنید.</p><a href="c-lab-guide.html?v=cell36#atlas8">راهنمای اجرا و ادامه ↗</a></details>
+<div id="matrixHint" role="status"></div>
+<section id="popCard"><b><span class="num37">۱</span>جمعیت و زمان</b>
 <div id="fields" class="grid"></div>
 <output id="popFormula" aria-live="polite"></output>
+<p class="p18note">همکاری حسگرها و انتخاب بهترین سیگنال فعال‌اند. تکمیل هر مرحله به تخصیص معتبر همهٔ گوشی‌ها نیاز دارد. در صورت نیاز، پس از تخلیهٔ صف تا ۶ نوبت اضافی برای هر گوشی بدون سرویس روی دفترکل اجرا می‌شود. <a href="c-lab-guide.html?v=cell36#phones22">روش تکمیل</a></p>
+
 </section>
-<section style="border-radius:18px;background:linear-gradient(115deg,#093153,#06655e);padding:1.25rem;color:white;line-height:2;margin-block:1rem">
-<strong style="font-size:1.25rem">آزمایش جامع پژوهشی شبکهٔ پویا</strong>
-<div>۱۳ وضعیت × ۱۶ آزمون همراه · ۲۰۸ مرحله با یک شروع</div>
-<div>هر بار یک آزمون اجرا می‌شود. این طرح طولانی است و ۱۳ قطع موقت Orderer در انتها دارد. با حذف Raft، ۱۹۵ مرحله باقی می‌ماند.</div>
-<p>در طرح جامع، هنگام پر شدن صف، تولید بار دستگاه‌ها کند می‌شود. نرخ واقعی تولید را در جدول CSV با نرخ هدف مقایسه کنید. سقف تولید هر مرحله ۱۲٬۰۰۰ نوبت یا ۱۰ ساعت است. برای تخلیهٔ صف، بسته به سرعت پردازش، ۱۰ دقیقه تا ۴ ساعت زمان در نظر گرفته می‌شود.</p>
-<p>پس از مرحلهٔ ناقص، در صورت سلامت گره‌ها و پایان عادی ابزار، سری ادامه می‌یابد. توقف دستی، خطای ابزار یا ناقص ماندن آزمون Raft سری را متوقف می‌کند. با انتخاب ادامه، فقط مراحل ناتمام از ابتدا اجرا می‌شوند.</p>
-<p>اجرای کامل یعنی برای همهٔ درخواست‌ها نتیجه ثبت شده است. درخواست ردشده در نرخ موفقیت و علت‌های رد گزارش می‌شود. نتیجهٔ نامشخص یا مفقود همچنان نیاز به بررسی دارد.</p>
-<button type="button" id="matrixFast" disabled>آماده‌سازی طرح سریع با دو قرارداد هم‌زمان</button>
-<p>در حالت سریع، تعداد مراحل و درخواست‌های ابزار ثابت است. هم‌زمانی بیشتر می‌تواند بار کل شبکه و تأخیر را تغییر دهد. این نتایج را جدا از اجرای عادی تحلیل کنید. پیش از تأیید، طرح را در پیش‌نمایش بررسی کنید.</p>
-<button type="button" id="matrixPlan"   disabled style="margin:.7rem 0;background:#a5f3db;color:#11394a">آماده‌سازی طرح جامع ۲۰۸ مرحله‌ای</button>
-<a style="color:white" href="c-lab-guide.html?v=cell36#atlas8">راهنمای اجرا و ادامه ↗</a>
-<div id="matrixHint" role="status"></div></section>
-<div id="pairPanel"><div class="row"><h2>۲　آزمون همراه</h2><a href="test-guide-fa.html?v=20#dc-tests">راهنمای ۱۶ آزمون</a></div>
+<div id="pairPanel"><div class="row"><h2><span class="num37">۲</span>آزمون همراه</h2><a href="test-guide-fa.html?v=20#dc-tests">راهنمای ۱۶ آزمون</a></div>
 <label>نوع آزمایش<select id="pairName"><option value="">فقط ترافیک دستگاه‌ها</option><option value="suite">مجموعه آزمون‌های کل شبکهٔ پویا</option></select></label>
 <p><a id="labHelp" href="c-lab-guide.html?v=cell36#menu" target="_blank" rel="noopener">مثال و تحلیل ۱۶ آزمون</a></p><p id="pairHint"></p><div id="suiteSetup" hidden><div class="row"><strong id="suiteCount"></strong><button type="button" id="suiteAll">هر ۱۶ آزمون</button><button type="button" id="suiteClear">پاک کردن انتخاب</button><a href="test-guide-fa.html#dc-suite">راهنمای اجرای مجموعه</a></div><div id="suiteList"></div>
 <small>آزمون موازی مستقل از انتخاب عرض دسته، ۱ و ۲ هدف را مقایسه می‌کند. آزمون‌های قطع گره در انتهای برنامه و با تأیید جداگانه اجرا می‌شود.</small></div>
@@ -162,14 +223,8 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <label>درخواست هر حسگر در ثانیه<input id="sensorRate" type="number" value="0.1" min="0.001" max="20" step="0.001" required dir="ltr"></label></div>
 <label><input type="checkbox" id="recordHeights" checked> ثبت ارتفاع ۲۰ کانال پیش و پس از اجرا</label>
 <label><input id="popSeed" type="checkbox"> آماده‌سازی UpdatePolicy با CreateBenchmarkPolicy (ثبت جداگانه پیش از سنجش برای ترافیک دستگاه‌ها و در صورت نیاز برای ابزار همراه)</label>
-</details><section style="background:#f2f8fb;border:1px solid #c4dae6;border-radius:16px;padding:1rem;margin:1rem 0">
-<div style="padding:1rem;background:#123851;color:white;border-radius:13px;margin-bottom:1em;line-height:2">
-<strong>طرح کوتاه نمودارها با ۱۳ اجرا</strong>
-<div>۶ محور · ۱۳ اجرا · یک شروع</div>
-<div>گوشی، حسگر، ترکیب جمعیت، سرعت، هم‌زمانی و نرخ کل. پایهٔ مشترک ۵ گوشی و ۱۰ حسگر، ۲۰۰ ثانیه، سرعت ۱۵، سقف ۳ و نرخ هر دستگاه ۰٫۲ و ۰٫۱ است. فاصلهٔ اجراها ۱۵ ثانیه است.</div>
-<div>در اجرای مستقل، ۷۰۲۰ نوبت و ۴۶ دقیقه و ۲۰ ثانیه زمان اسمی، پیش از تخلیه و تکمیل سرویس.</div><button type="button" id="atlasPlan" disabled style="margin:.65em 0;background:#a5f3db;color:#11394a">آماده‌سازی نمودارها با ۱۳ اجرا</button>
-<div>این دکمه تنظیمات بالا و سطوح را جایگزین و ثبت ارتفاع را روشن می‌کند. آزمون همراه تکی حفظ می‌شود. مجموعهٔ ۱۶ آزمون به «فقط ترافیک دستگاه‌ها» تغییر می‌کند. شروع پس از تأیید پایین فرم است. نمودارهای وابسته به رویداد فقط با وقوع آن داده دارند.</div></div>
-<label><input type="checkbox" id="seriesOn"> <strong>۳　ساخت منحنی‌ها با یک شروع</strong></label>
+</details><section class="series37">
+<label><input type="checkbox" id="seriesOn"> <strong><span class="num37">۳</span>ساخت منحنی‌ها با یک شروع</strong></label>
 <p class="p18note">از یک تنظیم پایه، چند اجرای پیاپی بسازید یا فقط گزارش‌های قبلی را بخوانید. <a href="c-lab-guide.html?v=cell36#atlas8" target="_blank" rel="noopener">روش طراحی سری ↗</a></p>
 <fieldset id="seriesSettings" disabled hidden style="min-width:0;border:0;padding:0">
 <p>برای هر محوری که می‌خواهید، مقادیر را با ویرگول بنویسید. بقیه را خالی بگذارید. تنظیم بالای فرم پایهٔ مشترک است و در هر تکرار فقط یک بار اجرا می‌شود.</p>
@@ -179,9 +234,9 @@ html[data-nexus] body.dc .lab-banner p{margin:3px 0}
 <button type="button" id="seriesSaved">رسم از تاریخچه بدون ارسال تراکنش</button>
 <p class="p18note">برای اجرای تازه از دکمهٔ شروع پایین فرم استفاده کنید. در طرح جامع هر آزمون انتخابی در همهٔ وضعیت‌ها اجرا می‌شود. تغییر نرخ کل، نسبت نرخ گوشی و حسگر را حفظ می‌کند.</p>
 </fieldset></section>
-<p id="budget"></p><p>اجرای واقعی می‌تواند داده‌های آزمایش و تراکنش‌های جداگانهٔ همکاری حسگر را روی دفترکل ثبت کند. پیش‌نمایش هیچ تراکنشی نمی‌فرستد.</p>
+<div class="review37"><strong><span class="num37">۴</span>بازبینی و اجرا</strong><p id="budget"></p><p>اجرای واقعی می‌تواند داده‌های آزمایش و تراکنش‌های جداگانهٔ همکاری حسگر را روی دفترکل ثبت کند. پیش‌نمایش هیچ تراکنشی نمی‌فرستد.</p>
 <label><input type="checkbox" id="allow"> ثبت واقعی و ماندگار را در شبکهٔ آزمایشگاهی تأیید می‌کنم.</label>
-<div class="row"><button type="submit" id="preview">پیش‌نمایش</button><button type="button" class="primary" id="start" disabled>شروع روی Fabric</button><button type="button" id="stop" disabled>توقف ارسال</button></div></form>
+<div class="row"><button type="submit" id="preview">پیش‌نمایش بدون ثبت</button><button type="button" class="primary" id="start" disabled>شروع روی Fabric</button><button type="button" id="stop" disabled>توقف ارسال</button></div></div></form>
 <div id="note" role="alert"></div>
 <div id="ecoStatus" role="status"></div><section id="ecoResume" hidden><h2>ادامه از نقطهٔ ذخیره‌شده</h2><p id="remaining"></p>
 <button type="button" id="resume">بررسی و ادامهٔ مراحل شروع‌نشده</button></section>
